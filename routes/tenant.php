@@ -7,6 +7,7 @@ use App\Http\Controllers\Tenant\AiSettingsController;
 use App\Http\Controllers\Tenant\AssistantController;
 use App\Http\Controllers\Tenant\AuditController;
 use App\Http\Controllers\Tenant\BillingController;
+use App\Http\Controllers\Tenant\BranchController;
 use App\Http\Controllers\Tenant\DepositRefundController;
 use App\Http\Controllers\Tenant\DraftingController;
 use App\Http\Controllers\Tenant\EditorImageController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Tenant\MoveOutNoticeController;
 use App\Http\Controllers\Tenant\MpesaCallbackController;
 use App\Http\Controllers\Tenant\OccupantController;
 use App\Http\Controllers\Tenant\OrganizationDashboardController;
+use App\Http\Controllers\Tenant\OrganizationSecurityController;
 use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PropertyController;
 use App\Http\Controllers\Tenant\ReportController;
@@ -237,6 +239,10 @@ Route::middleware([
                 ->name('tenant.occupants.create');
             Route::post('/{property:slug}/occupants', [OccupantController::class, 'store'])
                 ->name('tenant.occupants.store');
+            // Property-scoped like the form: units resolve within this
+            // property, so the file never has to name one.
+            Route::post('/{property:slug}/occupants/import', [OccupantController::class, 'import'])
+                ->name('tenant.occupants.import');
         });
 
         Route::middleware('sub-permission:inspection.manage')->group(function () {
@@ -481,6 +487,20 @@ Route::middleware([
                 ->name('tenant.land-parcel-sections.destroy');
         });
 
+        // Pre-lease section states: reserve a vacant section, release a
+        // reserved one. Leased sections end their lease instead.
+        Route::middleware('sub-permission:lease.manage')->group(function () {
+            Route::patch('/land-parcels/{land_parcel}/sections/{land_parcel_section}/status', [LandParcelSectionController::class, 'updateStatus'])
+                ->name('tenant.land-parcel-sections.status');
+        });
+
+        // Ending a section lease is destructive like ending a unit lease:
+        // password-confirmed via EndLeaseRequest, gated on lease.delete.
+        Route::middleware('sub-permission:lease.delete')->group(function () {
+            Route::post('/land-parcels/{land_parcel}/sections/{land_parcel_section}/leases/end', [LandParcelSectionController::class, 'endLease'])
+                ->name('tenant.land-parcel-sections.leases.end');
+        });
+
         Route::middleware('sub-permission:payment.manage')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index'])
                 ->name('tenant.payments.index');
@@ -524,6 +544,15 @@ Route::middleware([
 
         // Standalone roles have been folded into the staff section above:
         // sub-roles are managed under `staff.manage`, not a separate gate.
+        // The security-policy endpoint stands alone: ownership is enforced
+        // inside the action, not at the route gate.
+        Route::put('/security-policy', [OrganizationSecurityController::class, 'update'])
+            ->name('tenant.security-policy.update');
+
+        // Branch creation is owner-only (enforced in the controller): staff
+        // never reach it from the UI, which only offers it to owners.
+        Route::post('/branches', [BranchController::class, 'store'])
+            ->name('tenant.branches.store');
 
         Route::middleware('sub-permission:staff.create')->group(function () {
             Route::get('/staff/create', [StaffController::class, 'create'])

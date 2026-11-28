@@ -24,6 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
     Select,
     SelectContent,
@@ -31,8 +32,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
+import { update as updateSecurityPolicy } from '@/routes/tenant/security-policy';
 import * as roleRoutes from '@/routes/tenant/staff/roles';
 
 type PermissionRef = { value: string; label: string };
@@ -65,15 +68,111 @@ type Props = {
         search: string;
         type: string;
     };
+    security: {
+        require_staff_two_factor: boolean;
+        is_owner: boolean;
+        mode: string;
+    };
 };
 
 /** Debounce so a fast typist issues one request, not one per keystroke. */
 const SEARCH_DEBOUNCE_MS = 350;
 
+function SecurityPolicyCard({
+    security,
+}: {
+    security: {
+        require_staff_two_factor: boolean;
+        is_owner: boolean;
+        mode: string;
+    };
+}) {
+    const [required, setRequired] = useState(security.require_staff_two_factor);
+    const [mode, setMode] = useState(security.mode);
+
+    return (
+        <Card className="space-y-4 p-4">
+            <Form {...updateSecurityPolicy.form()}>
+                {({ processing }) => (
+                    <>
+                        <div className="flex items-center justify-between gap-4">
+                            <span className="flex-1">
+                                <span className="block text-sm font-medium">
+                                    Interface view
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    Simple hides advanced modules from the
+                                    sidebar. Every page stays reachable by link.
+                                </span>
+                            </span>
+                            <input type="hidden" name="mode" value={mode} />
+                            <RadioGroup
+                                value={mode}
+                                onValueChange={setMode}
+                                className="flex items-center gap-4"
+                                aria-label="Interface view"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <RadioGroupItem
+                                        value="simple"
+                                        id="policy-mode-simple"
+                                    />
+                                    <Label htmlFor="policy-mode-simple">
+                                        Simple
+                                    </Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <RadioGroupItem
+                                        value="pro"
+                                        id="policy-mode-pro"
+                                    />
+                                    <Label htmlFor="policy-mode-pro">Pro</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        <div className="flex items-center justify-between gap-4">
+                            <Label
+                                htmlFor="require_staff_two_factor"
+                                className="flex-1 cursor-pointer"
+                            >
+                                <span className="block text-sm font-medium">
+                                    Require two-factor authentication for staff
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    Staff without two-factor enabled are sent to
+                                    set it up at their next sign-in. Owners are
+                                    never blocked.
+                                </span>
+                            </Label>
+                            <Checkbox
+                                id="require_staff_two_factor"
+                                checked={required}
+                                onCheckedChange={(checked) =>
+                                    setRequired(checked === true)
+                                }
+                            />
+                            <input
+                                type="hidden"
+                                name="require_staff_two_factor"
+                                value={required ? '1' : '0'}
+                            />
+                            <Button type="submit" disabled={processing}>
+                                {processing && <Spinner />}
+                                Save policy
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+        </Card>
+    );
+}
+
 export default function StaffRolesIndex({
     roles,
     permissionCatalog,
     filters,
+    security,
 }: Props) {
     const { query, setOverlayParam } = useOverlayParam();
     const pageUrl = usePage().url;
@@ -83,7 +182,7 @@ export default function StaffRolesIndex({
         direction: query.get('direction') === 'asc' ? 'asc' : 'desc',
     };
 
-    const only = ['roles', 'permissionCatalog'];
+    const only = ['roles', 'permissionCatalog', 'security', 'filters'];
 
     function navigate(
         params: Record<string, string | number>,
@@ -350,6 +449,13 @@ export default function StaffRolesIndex({
                         className="ml-auto max-w-20 sm:max-w-24"
                     />
                 </div>
+
+                {security.is_owner ? (
+                    <SecurityPolicyCard
+                        key={`${String(security.require_staff_two_factor)}-${security.mode}`}
+                        security={security}
+                    />
+                ) : null}
 
                 <Card className="gap-0 py-0">
                     <div className="flex flex-wrap items-center gap-2 border-b border-border-strong p-4">
@@ -786,3 +892,7 @@ function PermissionChecklist({
         </>
     );
 }
+
+StaffRolesIndex.layout = {
+    breadcrumbs: [{ title: 'Roles' }],
+};

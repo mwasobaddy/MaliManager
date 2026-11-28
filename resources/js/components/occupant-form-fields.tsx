@@ -1,11 +1,11 @@
 import { Check, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import DocumentBuilder from '@/components/document-builder';
 import { FrequencySelect } from '@/components/frequency-select';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import type { TemplateToken } from '@/components/rich-text-editor';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -56,7 +56,7 @@ type LeaseDefaults = {
 type Defaults = {
     first_name?: string;
     last_name?: string | null;
-    email?: string;
+    email?: string | null;
     phone?: string | null;
     national_id?: string | null;
     gender?: string | null;
@@ -142,6 +142,50 @@ export default function OccupantFormFields({
     const [gender, setGender] = useState(defaults.gender ?? 'unspecified');
     const [unitQuery, setUnitQuery] = useState('');
     const [unitPickerOpen, setUnitPickerOpen] = useState(false);
+    const firstFieldRef = useRef<HTMLInputElement | null>(null);
+
+    useEffect(() => {
+        // The agreement editor focuses itself when it mounts (TipTap applies
+        // the initial content through selection updates, which focus an
+        // unfocused view) — and it mounts lazily, after this effect runs,
+        // stealing focus twice in quick succession. Redirect each programmatic
+        // steal back to the first field. A focus that immediately follows a
+        // pointer/keyboard gesture is the user choosing the editor, so those
+        // are left alone. Time-boxed to the open transition.
+        firstFieldRef.current?.focus();
+
+        let lastGesture = 0;
+        const markGesture = () => {
+            lastGesture = Date.now();
+        };
+        const redirectSteal = (event: FocusEvent) => {
+            if (Date.now() - lastGesture < 350) {
+                return;
+            }
+
+            const target = event.target as HTMLElement | null;
+
+            if (target?.closest?.('.ProseMirror')) {
+                firstFieldRef.current?.focus();
+            }
+        };
+
+        document.addEventListener('pointerdown', markGesture);
+        document.addEventListener('keydown', markGesture);
+        document.addEventListener('focusin', redirectSteal);
+        const timer = window.setTimeout(() => {
+            document.removeEventListener('pointerdown', markGesture);
+            document.removeEventListener('keydown', markGesture);
+            document.removeEventListener('focusin', redirectSteal);
+        }, 2000);
+
+        return () => {
+            document.removeEventListener('pointerdown', markGesture);
+            document.removeEventListener('keydown', markGesture);
+            document.removeEventListener('focusin', redirectSteal);
+            window.clearTimeout(timer);
+        };
+    }, []);
 
     const matchingUnits = useMemo(() => {
         const needle = unitQuery.trim().toLowerCase();
@@ -187,8 +231,10 @@ export default function OccupantFormFields({
         }
 
         if (name === 'email') {
+            // Email or phone satisfies the server rule; an empty field is
+            // only wrong when malformed, never on its own.
             if (value.trim() === '') {
-                return 'Email address is required.';
+                return null;
             }
 
             return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
@@ -311,6 +357,7 @@ export default function OccupantFormFields({
             return;
         }
 
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setRentFrequency(picked.rent_frequency ?? 'monthly');
 
         if (picked.rent_amount != null) {
@@ -350,13 +397,25 @@ export default function OccupantFormFields({
                         required
                         autoComplete="off"
                         placeholder="Jane"
+                        ref={firstFieldRef}
                         defaultValue={defaults.first_name ?? ''}
-                        onBlur={(event) =>
+                        onBlur={(event) => {
+                            // The agreement editor steals focus on mount (see
+                            // the effect above); that programmatic blur is not
+                            // the user leaving the field, so don't flag it.
+                            if (
+                                (
+                                    event.relatedTarget as HTMLElement | null
+                                )?.closest?.('.ProseMirror')
+                            ) {
+                                return;
+                            }
+
                             setFieldError(
                                 'first_name',
                                 validateField('first_name', event.target.value),
-                            )
-                        }
+                            );
+                        }}
                         onChange={() => setFieldError('first_name', null)}
                     />
                     <InputError
@@ -380,12 +439,13 @@ export default function OccupantFormFields({
                 </div>
 
                 <div className="grid gap-2">
-                    <Label htmlFor={`${idPrefix}-email`}>Email address</Label>
+                    <Label htmlFor={`${idPrefix}-email`}>
+                        Email address (optional if phone given)
+                    </Label>
                     <Input
                         id={`${idPrefix}-email`}
                         name="email"
                         type="email"
-                        required
                         autoComplete="off"
                         placeholder="jane@example.com"
                         defaultValue={defaults.email ?? ''}

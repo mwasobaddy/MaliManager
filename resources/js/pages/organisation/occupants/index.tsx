@@ -6,9 +6,12 @@ import {
     KeyRound,
     ListFilter,
     LogOut,
+    Power,
     Search,
+    Send,
     SquarePen,
     Trash2,
+    Upload,
     Users,
     Plus,
 } from 'lucide-react';
@@ -16,27 +19,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionIconButton } from '@/components/action-icon-button';
 import { BulkDeleteBar } from '@/components/bulk-delete-bar';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
+import { CsvImportSheet } from '@/components/csv-actions';
 import { DataTable } from '@/components/data-table';
-import { LabelledIconButton } from '@/components/labelled-icon-button';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { LabelledIconButton } from '@/components/labelled-icon-button';
+import { OccupantActionsMenu } from '@/components/occupant-actions-menu';
 import OccupantFormFields from '@/components/occupant-form-fields';
 import { OverlayFooter } from '@/components/overlay-footer';
+import PasswordInput from '@/components/password-input';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import type { TemplateToken } from '@/components/rich-text-editor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Empty } from '@/components/ui/empty';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Dialog,
     DialogContent,
@@ -44,11 +40,25 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Empty } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import {
+    index as leasesIndex,
+    remind as remindLease,
+} from '@/routes/tenant/leases';
 import {
     agreement as occupantAgreement,
     destroy as destroyOccupant,
@@ -58,6 +68,7 @@ import {
     show as showOccupant,
     store as storeOccupant,
     update as updateOccupant,
+    importMethod as importOccupants,
 } from '@/routes/tenant/occupants';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 import { bulk as trashBulk } from '@/routes/tenant/trash';
@@ -89,6 +100,29 @@ type Lease = {
     agreement_document_url: string | null;
 };
 
+type OccupantLease = {
+    id: number;
+    unit_id: number | null;
+    unit_name: string | null;
+    status: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    rent_amount: string | null;
+    currency: string | null;
+    outstanding: string;
+    is_overdue: boolean;
+    has_agreement: boolean;
+    agreement_document_name: string | null;
+    agreement_document_url: string | null;
+};
+
+/** Row-level one-tap action: a single overdue lease and its balance. */
+type Attention = {
+    lease_id: number;
+    outstanding: string;
+    currency: string | null;
+};
+
 type PendingLease = {
     lease_id: number;
     unit_id: number | null;
@@ -98,21 +132,47 @@ type PendingLease = {
     deposit: string | null;
 };
 
+type HistoryLine = {
+    date: string | null;
+    kind: string;
+    title: string;
+    detail: string | null;
+    amount: string | null;
+    currency: string | null;
+    status: string | null;
+    unit_id: number | null;
+    unit_name: string | null;
+};
+
 type Occupant = {
     id: number;
     first_name: string;
     last_name: string | null;
-    email: string;
+    email: string | null;
     phone: string | null;
     national_id: string | null;
     status: string;
     units: Unit[];
     deletable: boolean;
+    /** Row-level overflow offers the agreement without a second request. */
+    has_agreement?: boolean;
+    /** Row-level one-tap remind; null unless exactly one lease is overdue. */
+    attention?: Attention | null;
+    /** The row's live tenancy for the overflow's End lease deep link. */
+    active_lease_id?: number | null;
     // Present on the record resolved for the view sheet. List rows omit them
     // because the card does not show them, and the sheet is the only reader.
     gender?: string | null;
     added_at?: string | null;
     lease?: Lease | null;
+    /** Every tenancy for the sheet switcher; focused record only. */
+    leases?: OccupantLease[] | null;
+    /** All of the person's units in the property, across rows. */
+    all_unit_ids?: number[];
+    /** Chronological story, newest first; focused record only. */
+    history?: HistoryLine[] | null;
+    /** Whatever carries the printable agreement (active or ended lease). */
+    agreement_lease?: Lease | null;
     pending_leases?: PendingLease[] | null;
 };
 
@@ -138,10 +198,408 @@ const STATUSES = [
 /** Debounce so a fast typist issues one request, not one per keystroke. */
 const SEARCH_DEBOUNCE_MS = 350;
 
+type QuickUnit = {
+    id: number;
+    name: string;
+};
+
+/**
+ * The sub-minute tenant capture: name, phone, unit, rent. Everything else
+ * (email, agreement, extras) stays in the full form. Posts to the same
+ * store endpoint with the lease pre-filled: monthly, property currency,
+ * moved in now.
+ */
+function QuickAddFields({
+    units,
+    currency,
+    errors,
+}: {
+    units: QuickUnit[];
+    currency: string;
+    errors: Record<string, string>;
+}) {
+    const [name, setName] = useState('');
+    const [unitId, setUnitId] = useState('');
+    const [rent, setRent] = useState('');
+
+    const valid = name.trim() !== '' && unitId !== '' && Number(rent) > 0;
+
+    return (
+        <div className="grid gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="quick-first-name">First name</Label>
+                <Input
+                    id="quick-first-name"
+                    name="first_name"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    placeholder="John"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                />
+                <InputError message={errors.first_name} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="quick-phone">Phone (optional)</Label>
+                <Input
+                    id="quick-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="off"
+                    placeholder="0712 000 000"
+                />
+                <InputError message={errors.phone} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="quick-unit">Unit</Label>
+                <input type="hidden" name="unit_ids[]" value={unitId} />
+                <input type="hidden" name="status" value="active" />
+                <input type="hidden" name="move_in_now" value="1" />
+                <input
+                    type="hidden"
+                    name="lease[rent_frequency]"
+                    value="monthly"
+                />
+                <input type="hidden" name="lease[currency]" value={currency} />
+                <Select value={unitId} onValueChange={setUnitId}>
+                    <SelectTrigger id="quick-unit">
+                        <SelectValue placeholder="Choose a unit" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {units.map((unit) => (
+                            <SelectItem key={unit.id} value={String(unit.id)}>
+                                {unit.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <InputError message={errors.unit_ids} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="quick-rent">Monthly rent ({currency})</Label>
+                <Input
+                    id="quick-rent"
+                    name="lease[rent_amount]"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    placeholder="5000"
+                    value={rent}
+                    onChange={(event) => setRent(event.target.value)}
+                />
+                <InputError message={errors['lease.rent_amount']} />
+            </div>
+            {!valid && (
+                <p className="text-sm text-muted-foreground" role="note">
+                    Fill name, unit and rent to add the tenant — email and the
+                    agreement can wait.
+                </p>
+            )}
+        </div>
+    );
+}
+
+/**
+ * One occupant's tenancies with the actions each one needs: remind the
+ * overdue one where it stands, jump to the leases page for amend, charge
+ * and end, download that lease's own agreement document. The sheet picks
+ * the tenancy (tabs) so multi-unit occupants stop being ambiguous, and
+ * the parent keys this by occupant so the pick never leaks across rows.
+ */
+function OccupantLeasesSection({
+    leases,
+    currency,
+    canRemind,
+    canAmendRent,
+    canManageExtras,
+    canEndLease,
+    onRemind,
+    onOpenLease,
+}: {
+    leases: OccupantLease[];
+    currency: string;
+    canRemind: boolean;
+    canAmendRent: boolean;
+    canManageExtras: boolean;
+    canEndLease: boolean;
+    onRemind: (leaseId: number) => void;
+    onOpenLease: (leaseId: number, extra?: Record<string, string>) => void;
+}) {
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const selected =
+        leases.find((lease) => lease.id === selectedId) ??
+        leases.find((lease) => lease.status === 'active') ??
+        leases[0] ??
+        null;
+
+    if (!selected) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                No tenancies in this property.
+            </p>
+        );
+    }
+
+    return (
+        <div className="space-y-4">
+            {leases.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                    {leases.map((lease) => (
+                        <Button
+                            key={lease.id}
+                            type="button"
+                            size="sm"
+                            variant={
+                                lease.id === selected.id ? 'default' : 'outline'
+                            }
+                            onClick={() => setSelectedId(lease.id)}
+                        >
+                            {lease.unit_name ?? 'No unit'} · {lease.status}
+                        </Button>
+                    ))}
+                </div>
+            )}
+
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                {(
+                    [
+                        [
+                            'Period',
+                            `${selected.starts_at ?? '—'} → ${selected.ends_at ?? 'open'}`,
+                        ],
+                        [
+                            'Rent',
+                            formatMoney(
+                                selected.rent_amount,
+                                selected.currency ?? currency,
+                            ),
+                        ],
+                        [
+                            'Outstanding',
+                            selected.is_overdue
+                                ? formatMoney(
+                                      selected.outstanding,
+                                      selected.currency ?? currency,
+                                  )
+                                : 'Paid up',
+                        ],
+                    ] as [string, string][]
+                ).map(([label, value]) => (
+                    <div
+                        key={label}
+                        className="grid grid-cols-[8rem_1fr] gap-2"
+                    >
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd
+                            className={`min-w-0 break-words tabular-nums ${label === 'Outstanding' && selected.is_overdue ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}
+                        >
+                            {value}
+                        </dd>
+                    </div>
+                ))}
+
+                <div className="grid grid-cols-[8rem_1fr] gap-2">
+                    <dt className="text-muted-foreground">Agreement</dt>
+                    <dd className="min-w-0 break-words">
+                        {selected.agreement_document_url ? (
+                            <a
+                                href={selected.agreement_document_url}
+                                className="underline underline-offset-4"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                {selected.agreement_document_name ?? 'Download'}
+                            </a>
+                        ) : (
+                            'None uploaded'
+                        )}
+                    </dd>
+                </div>
+            </dl>
+
+            <div className="flex flex-wrap gap-2">
+                {canRemind && selected.is_overdue && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="bg-brand-accent text-on-accent hover:bg-brand-accent/90"
+                        onClick={() => onRemind(selected.id)}
+                    >
+                        <Send className="size-4" />
+                        Remind{' '}
+                        {formatMoney(selected.outstanding, selected.currency)}
+                    </Button>
+                )}
+                {canManageExtras && selected.status === 'active' && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                            onOpenLease(selected.id, { extra: 'new' })
+                        }
+                    >
+                        <Plus className="size-4" />
+                        Add charge
+                    </Button>
+                )}
+                {canAmendRent && selected.status === 'active' && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onOpenLease(selected.id, { amend: '1' })}
+                    >
+                        <SquarePen className="size-4" />
+                        Amend rent
+                    </Button>
+                )}
+                {canEndLease && selected.status === 'active' && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
+                        onClick={() =>
+                            onOpenLease(selected.id, {
+                                dialog: 'end-lease',
+                            })
+                        }
+                    >
+                        <Power className="size-4" />
+                        End lease
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * The occupant's story, newest first, filterable to one tenancy. The
+ * filter defaults to the opened row's unit (that is the story the row's
+ * History button promises) with an all-units escape hatch. Keyed by
+ * occupant by the caller so the pick never leaks across rows.
+ */
+function OccupantHistorySection({
+    events,
+    rowUnitId,
+}: {
+    events: HistoryLine[];
+    rowUnitId: number | null;
+}) {
+    const units = useMemo(() => {
+        const seen = new Map<number, string>();
+
+        for (const event of events) {
+            if (event.unit_id !== null && !seen.has(event.unit_id)) {
+                seen.set(
+                    event.unit_id,
+                    event.unit_name ?? `Unit ${event.unit_id}`,
+                );
+            }
+        }
+
+        return [...seen.entries()].map(([id, name]) => ({ id, name }));
+    }, [events]);
+
+    const [unitFilter, setUnitFilter] = useState<number | 'all'>(
+        rowUnitId !== null && units.some((unit) => unit.id === rowUnitId)
+            ? rowUnitId
+            : 'all',
+    );
+
+    const visible =
+        unitFilter === 'all'
+            ? events
+            : events.filter((event) => event.unit_id === unitFilter);
+
+    return (
+        <div className="mt-6 space-y-2" id="occupant-history">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">History</h3>
+                {units.length > 1 && (
+                    <div className="flex flex-wrap gap-1">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={
+                                unitFilter === 'all' ? 'default' : 'outline'
+                            }
+                            className="h-7 text-xs"
+                            onClick={() => setUnitFilter('all')}
+                        >
+                            All units
+                        </Button>
+                        {units.map((unit) => (
+                            <Button
+                                key={unit.id}
+                                type="button"
+                                size="sm"
+                                variant={
+                                    unitFilter === unit.id
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                className="h-7 text-xs"
+                                onClick={() => setUnitFilter(unit.id)}
+                            >
+                                {unit.name}
+                            </Button>
+                        ))}
+                    </div>
+                )}
+            </div>
+            {visible.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {unitFilter === 'all'
+                        ? 'Nothing recorded yet — tenancies, payments, refunds and notices will appear here.'
+                        : `Nothing recorded for ${units.find((unit) => unit.id === unitFilter)?.name ?? 'this unit'} yet.`}
+                </p>
+            ) : (
+                <ul className="space-y-3 py-2 text-sm">
+                    {visible.map((event, index) => (
+                        <li
+                            key={`${event.kind}-${event.date ?? 'undated'}-${index}`}
+                            className="grid grid-cols-[6.5rem_1fr] gap-2"
+                        >
+                            <span className="text-muted-foreground tabular-nums">
+                                {event.date ?? '—'}
+                            </span>
+                            <span className="min-w-0">
+                                <span className="font-medium">
+                                    {event.title}
+                                </span>
+                                {event.detail && (
+                                    <span className="text-muted-foreground">
+                                        {' '}
+                                        · {event.detail}
+                                    </span>
+                                )}
+                                {event.amount !== null && (
+                                    <span className="ml-2 font-medium tabular-nums">
+                                        {event.currency
+                                            ? `${event.currency} `
+                                            : ''}
+                                        {event.amount}
+                                    </span>
+                                )}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 type Props = {
     property: Property;
     occupants: Paginator;
     focusedOccupant: Occupant | null;
+    currency: string;
     units?: Unit[];
     templates?: {
         property: AgreementTemplateOption[];
@@ -154,6 +612,7 @@ export default function OccupantsIndex({
     property,
     occupants,
     focusedOccupant,
+    currency,
     units,
     templates,
     availableTokens,
@@ -163,6 +622,59 @@ export default function OccupantsIndex({
     const canCreate = permissions.includes('occupant.create');
     const canEdit = permissions.includes('occupant.edit');
     const canDelete = permissions.includes('occupant.delete');
+    // Lease workbench gates, mirrored from the leases page: remind, amend,
+    // extras and end keep their own permission checks here too.
+    const canRemind = permissions.includes('lease.manage');
+    const canAmendRent = permissions.includes('lease.manage');
+    const canManageExtras = permissions.includes('lease.manage');
+    const canEndLease = permissions.includes('lease.delete');
+
+    function sendLeaseReminder(leaseId: number) {
+        router.post(
+            remindLease({ property: property.slug, lease: leaseId }).url,
+            {},
+            { preserveScroll: true },
+        );
+    }
+
+    function openLeaseOnLeasesPage(
+        leaseId: number,
+        extra: Record<string, string> = {},
+    ) {
+        router.visit(
+            leasesIndex(property.slug, {
+                query: {
+                    mode: 'view',
+                    lease: String(leaseId),
+                    ...extra,
+                },
+            }).url,
+        );
+    }
+
+    /** Scroll the open sheet to its history timeline. */
+    function scrollToHistory(delay = 300) {
+        window.setTimeout(() => {
+            document
+                .querySelector('#occupant-history')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, delay);
+    }
+
+    /**
+     * Row overflow entry to the occupant's story, opened on the sheet and
+     * scrolled straight to the history (pre-filtered to the row's unit).
+     * Overlays never stack, so the menu closes first — same rule as the
+     * toolbar overflow.
+     */
+    function openHistorySheet(occupant: Occupant) {
+        setOverlayParam('mode', 'view', {
+            only: ['occupants', 'focusedOccupant'],
+            keep: { occupant: String(occupant.id) },
+        });
+
+        scrollToHistory(700);
+    }
 
     const [bulkOpen, setBulkOpen] = useState(false);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -325,7 +837,18 @@ export default function OccupantsIndex({
           null)
         : null;
 
+    // The sheet menu acts on the viewed tenancy: the active lease when
+    // there is one, mirroring the row's active_lease_id without another
+    // request.
+    const viewedActiveLeaseId =
+        viewedOccupant?.leases?.find((lease) => lease.status === 'active')
+            ?.id ??
+        viewedOccupant?.active_lease_id ??
+        null;
+
     const isCreateOpen = query.get('create') === '1';
+    const isQuickOpen = query.get('quick') === '1';
+    const isImportOpen = query.get('import') === '1';
 
     // Deep links from the Needs attention panel (?create=1&unit=5) arrive
     // with the unit to fill. Validated against this property's units so a
@@ -369,15 +892,23 @@ export default function OccupantsIndex({
         templates !== undefined &&
         availableTokens !== undefined;
 
-    // Direct links (?create=1, shared URLs) open the sheet without a button
-    // click, so the options also load on mount when a form sheet is open.
+    // Direct links (?create=1, ?quick=1, shared URLs) open the sheet
+    // without a button click, so the options also load on mount when a
+    // form sheet is open. Quick add needs units only — the template
+    // library and token list stay unloaded.
     useEffect(() => {
+        if (isQuickOpen && units === undefined) {
+            router.reload({ only: ['units'] });
+
+            return;
+        }
+
         if ((isCreateOpen || isEditOpen) && !formOptionsLoaded) {
             router.reload({
                 only: ['units', 'templates', 'availableTokens'],
             });
         }
-    }, [isCreateOpen, isEditOpen, formOptionsLoaded]);
+    }, [isCreateOpen, isEditOpen, isQuickOpen, formOptionsLoaded, units]);
 
     // The unit list, template library and tokens are heavy enough to skip
     // until a form sheet actually opens.
@@ -389,10 +920,86 @@ export default function OccupantsIndex({
         }
     }
 
+    /** Remembers which occupant form this person prefers, so the mode
+     * default only decides the first visit and the human decides after
+     * that. Missing or unreadable storage behaves like no preference. */
+    const FORM_PREF_KEY = 'occupant.form.default';
+
+    function readFormPref(): 'quick' | 'full' | null {
+        try {
+            const raw = localStorage.getItem(FORM_PREF_KEY);
+
+            return raw === 'quick' || raw === 'full' ? raw : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function writeFormPref(value: 'quick' | 'full') {
+        try {
+            localStorage.setItem(FORM_PREF_KEY, value);
+        } catch {
+            // Private browsing etc: the preference just does not stick.
+        }
+    }
+
     function openCreate() {
         ensureFormOptions();
         setOverlayParam('create', '1', {
             only: ['occupants', 'units', 'templates', 'availableTokens'],
+        });
+    }
+
+    function openQuickAdd() {
+        // The mount effect below fetches units when the sheet opens; the
+        // full form's option list is untouched.
+        setOverlayParam('quick', '1', {
+            only: ['occupants', 'units'],
+        });
+    }
+
+    /**
+     * One entry point for adding an occupant. The organization's mode picks
+     * the starting sheet — quick for simple orgs, full for pro ones — but
+     * an explicit switch (either direction) becomes this person's default.
+     */
+    function openAddOccupant() {
+        const preference = readFormPref();
+
+        if (preference === 'full') {
+            openCreate();
+
+            return;
+        }
+
+        if (preference === 'quick') {
+            openQuickAdd();
+
+            return;
+        }
+
+        if (context?.organization?.mode === 'pro') {
+            openCreate();
+        } else {
+            openQuickAdd();
+        }
+    }
+
+    function switchToQuickAdd() {
+        writeFormPref('quick');
+        setOverlayParam('quick', '1', {
+            replace: true,
+            only: ['occupants', 'units'],
+            keep: { create: '' },
+        });
+    }
+
+    function switchToFullForm() {
+        writeFormPref('full');
+        setOverlayParam('create', '1', {
+            replace: true,
+            only: ['occupants', 'units', 'templates', 'availableTokens'],
+            keep: { quick: '' },
         });
     }
 
@@ -524,12 +1131,23 @@ export default function OccupantsIndex({
                     const occupant = row.original;
                     const name =
                         `${occupant.first_name} ${occupant.last_name ?? ''}`.trim();
+                    const attention = occupant.attention;
 
                     return (
                         <div
                             className="flex justify-end gap-1"
                             onClick={(event) => event.stopPropagation()}
                         >
+                            {canRemind && attention && (
+                                <ActionIconButton
+                                    icon={<Send />}
+                                    label={`Remind ${name} — ${formatMoney(attention.outstanding, attention.currency)} outstanding`}
+                                    color="teal"
+                                    onClick={() =>
+                                        sendLeaseReminder(attention.lease_id)
+                                    }
+                                />
+                            )}
                             {canEdit && occupant.status !== 'moved_out' && (
                                 <ActionIconButton
                                     icon={<LogOut />}
@@ -566,18 +1184,69 @@ export default function OccupantsIndex({
                                     }
                                 />
                             )}
+                            <OccupantActionsMenu
+                                label={`More actions for ${name}`}
+                                showViewAgreement={!!occupant.has_agreement}
+                                showAmend={
+                                    canAmendRent &&
+                                    occupant.active_lease_id != null
+                                }
+                                showAddCharge={
+                                    canManageExtras &&
+                                    occupant.active_lease_id != null
+                                }
+                                showEndLease={
+                                    canEndLease &&
+                                    occupant.active_lease_id != null
+                                }
+                                onHistory={() => openHistorySheet(occupant)}
+                                onViewAgreement={() =>
+                                    router.visit(
+                                        occupantAgreement({
+                                            property: property.slug,
+                                            occupant: occupant.id,
+                                        }).url,
+                                    )
+                                }
+                                onAmend={() =>
+                                    openLeaseOnLeasesPage(
+                                        occupant.active_lease_id as number,
+                                        { amend: '1' },
+                                    )
+                                }
+                                onAddCharge={() =>
+                                    openLeaseOnLeasesPage(
+                                        occupant.active_lease_id as number,
+                                        { extra: 'new' },
+                                    )
+                                }
+                                onEndLease={() =>
+                                    openLeaseOnLeasesPage(
+                                        occupant.active_lease_id as number,
+                                        {
+                                            dialog: 'end-lease',
+                                        },
+                                    )
+                                }
+                            />
                         </div>
                     );
                 },
             },
         ],
+        // Stable per page: the property never changes under this table, so
+        // the row actions intentionally close over it (same as openEdit).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         [canEdit, canDelete],
     );
 
-    const money = (
-        currency: string | null | undefined,
-        amount: string | null,
-    ) => (amount === null ? '—' : `${currency ?? ''} ${amount}`.trim());
+    function closeQuickAdd() {
+        setOverlayParam('quick', null, {
+            replace: true,
+            only: ['occupants'],
+            keep: { occupant: '', create: '', quick: '' },
+        });
+    }
 
     return (
         <>
@@ -598,7 +1267,7 @@ export default function OccupantsIndex({
                             label="Add occupant"
                             tooltip="Add an occupant to this property"
                             color="primary"
-                            onClick={openCreate}
+                            onClick={openAddOccupant}
                             className="ml-auto max-w-20 sm:max-w-24"
                         />
                     )}
@@ -632,6 +1301,15 @@ export default function OccupantsIndex({
                                     : setOverlayParam('filters', '1')
                             }
                         />
+                        {canCreate && (
+                            <ActionIconButton
+                                icon={<Upload />}
+                                label="Import occupants"
+                                color="teal"
+                                className="coarse:min-h-9 coarse:min-w-9"
+                                onClick={() => setOverlayParam('import', '1')}
+                            />
+                        )}
                     </div>
 
                     <BulkDeleteBar
@@ -682,7 +1360,7 @@ export default function OccupantsIndex({
                                             <Button
                                                 type="button"
                                                 className="mt-6"
-                                                onClick={openCreate}
+                                                onClick={openAddOccupant}
                                             >
                                                 Add your first occupant
                                             </Button>
@@ -796,23 +1474,27 @@ export default function OccupantsIndex({
                     description={`Occupant of ${property.name}.`}
                     actions={
                         <>
-                            {viewedOccupant.lease && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() =>
-                                        router.visit(
-                                            occupantAgreement({
-                                                property: property.slug,
-                                                occupant: viewedOccupant.id,
-                                            }).url,
-                                        )
-                                    }
-                                >
-                                    <FileText className="size-4" />
-                                    Agreement
-                                </Button>
-                            )}
+                            {viewedOccupant.agreement_lease &&
+                                (viewedOccupant.agreement_lease
+                                    .agreement_text ||
+                                    viewedOccupant.agreement_lease
+                                        .agreement_document_url) && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() =>
+                                            router.visit(
+                                                occupantAgreement({
+                                                    property: property.slug,
+                                                    occupant: viewedOccupant.id,
+                                                }).url,
+                                            )
+                                        }
+                                    >
+                                        <FileText className="size-4" />
+                                        Agreement
+                                    </Button>
+                                )}
                             {canEdit &&
                                 viewedOccupant.status === 'inactive' &&
                                 (viewedOccupant.pending_leases?.length ?? 0) >
@@ -852,6 +1534,51 @@ export default function OccupantsIndex({
                                     Edit
                                 </Button>
                             )}
+                            <OccupantActionsMenu
+                                label={`More actions for ${viewedOccupant.first_name ?? 'occupant'}`}
+                                showViewAgreement={Boolean(
+                                    viewedOccupant.agreement_lease,
+                                )}
+                                showAmend={
+                                    canAmendRent && viewedActiveLeaseId != null
+                                }
+                                showAddCharge={
+                                    canManageExtras &&
+                                    viewedActiveLeaseId != null
+                                }
+                                showEndLease={
+                                    canEndLease && viewedActiveLeaseId != null
+                                }
+                                onHistory={() => scrollToHistory()}
+                                onViewAgreement={() =>
+                                    router.visit(
+                                        occupantAgreement({
+                                            property: property.slug,
+                                            occupant: viewedOccupant.id,
+                                        }).url,
+                                    )
+                                }
+                                onAmend={() =>
+                                    openLeaseOnLeasesPage(
+                                        viewedActiveLeaseId as number,
+                                        { amend: '1' },
+                                    )
+                                }
+                                onAddCharge={() =>
+                                    openLeaseOnLeasesPage(
+                                        viewedActiveLeaseId as number,
+                                        { extra: 'new' },
+                                    )
+                                }
+                                onEndLease={() =>
+                                    openLeaseOnLeasesPage(
+                                        viewedActiveLeaseId as number,
+                                        {
+                                            dialog: 'end-lease',
+                                        },
+                                    )
+                                }
+                            />
                         </>
                     }
                     footer={<OverlayFooter onCancel={closeView} />}
@@ -859,7 +1586,7 @@ export default function OccupantsIndex({
                     <dl className="grid gap-x-6 gap-y-3 py-2 text-sm sm:grid-cols-2">
                         {(
                             [
-                                ['Email', viewedOccupant.email],
+                                ['Email', viewedOccupant.email ?? '—'],
                                 ['Phone', viewedOccupant.phone ?? '—'],
                                 [
                                     'National ID',
@@ -876,7 +1603,18 @@ export default function OccupantsIndex({
                                 <dt className="text-muted-foreground">
                                     {label}
                                 </dt>
-                                <dd className="min-w-0 break-words">{value}</dd>
+                                <dd className="min-w-0 break-words">
+                                    {value}
+                                    {label === 'Email' &&
+                                        viewedOccupant.email === null &&
+                                        canEdit && (
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                No email on file — edit to add
+                                                one for portal access and
+                                                reminders.
+                                            </span>
+                                        )}
+                                </dd>
                             </div>
                         ))}
                     </dl>
@@ -900,7 +1638,14 @@ export default function OccupantsIndex({
                                             {unit.name}
                                         </span>
                                         <span className="text-on-accent/70">
-                                            {unit.type ?? '—'}
+                                            {[
+                                                unit.type,
+                                                unit.rent_amount !== null
+                                                    ? `${currency} ${unit.rent_amount}`
+                                                    : null,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ') || '—'}
                                         </span>
                                         <Badge
                                             variant="outline"
@@ -919,83 +1664,27 @@ export default function OccupantsIndex({
                     </div>
 
                     <div className="mt-6 space-y-2">
-                        <h3 className="text-sm font-medium">Active lease</h3>
-                        {viewedOccupant.lease ? (
-                            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                                {(
-                                    [
-                                        [
-                                            'Starts',
-                                            viewedOccupant.lease.starts_at ??
-                                                '—',
-                                        ],
-                                        [
-                                            'Rent',
-                                            `${money(
-                                                viewedOccupant.lease.currency,
-                                                viewedOccupant.lease
-                                                    .rent_amount,
-                                            )}${
-                                                viewedOccupant.lease
-                                                    .rent_frequency
-                                                    ? ` / ${viewedOccupant.lease.rent_frequency}`
-                                                    : ''
-                                            }`,
-                                        ],
-                                        [
-                                            'Deposit',
-                                            money(
-                                                viewedOccupant.lease.currency,
-                                                viewedOccupant.lease.deposit,
-                                            ),
-                                        ],
-                                    ] as [string, string][]
-                                ).map(([label, value]) => (
-                                    <div
-                                        key={label}
-                                        className="grid grid-cols-[8rem_1fr] gap-2"
-                                    >
-                                        <dt className="text-muted-foreground">
-                                            {label}
-                                        </dt>
-                                        <dd className="min-w-0 break-words">
-                                            {value}
-                                        </dd>
-                                    </div>
-                                ))}
-
-                                <div className="grid grid-cols-[8rem_1fr] gap-2">
-                                    <dt className="text-muted-foreground">
-                                        Agreement
-                                    </dt>
-                                    <dd className="min-w-0 break-words">
-                                        {viewedOccupant.lease
-                                            .agreement_document_url ? (
-                                            <a
-                                                href={
-                                                    viewedOccupant.lease
-                                                        .agreement_document_url
-                                                }
-                                                className="underline underline-offset-4"
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                {viewedOccupant.lease
-                                                    .agreement_document_name ??
-                                                    'Download'}
-                                            </a>
-                                        ) : (
-                                            'None uploaded'
-                                        )}
-                                    </dd>
-                                </div>
-                            </dl>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">
-                                No active lease in this property.
-                            </p>
-                        )}
+                        <h3 className="text-sm font-medium">
+                            Leases ({(viewedOccupant.leases ?? []).length})
+                        </h3>
+                        <OccupantLeasesSection
+                            key={viewedOccupant.id}
+                            leases={viewedOccupant.leases ?? []}
+                            currency={currency}
+                            canRemind={canRemind}
+                            canAmendRent={canAmendRent}
+                            canManageExtras={canManageExtras}
+                            canEndLease={canEndLease}
+                            onRemind={sendLeaseReminder}
+                            onOpenLease={openLeaseOnLeasesPage}
+                        />
                     </div>
+
+                    <OccupantHistorySection
+                        key={`history-${viewedOccupant.id}`}
+                        events={viewedOccupant.history ?? []}
+                        rowUnitId={viewedOccupant.units[0]?.id ?? null}
+                    />
                 </ResponsiveOverlay>
             )}
 
@@ -1052,6 +1741,79 @@ export default function OccupantsIndex({
 
             {canCreate && (
                 <ResponsiveOverlay
+                    open={isQuickOpen}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            closeQuickAdd();
+                        }
+                    }}
+                    title="Quick add tenant"
+                    description={`Record ${property.name}'s new tenant in under a minute. Email and agreements can wait.`}
+                    footer={
+                        <OverlayFooter
+                            onCancel={closeQuickAdd}
+                            actions={[
+                                {
+                                    label: 'Add tenant',
+                                    form: 'occupant-quick-form',
+                                    type: 'submit',
+                                },
+                            ]}
+                        />
+                    }
+                >
+                    <button
+                        type="button"
+                        onClick={switchToFullForm}
+                        className="mb-4 text-sm text-accent-text underline underline-offset-4 hover:text-accent-text-hover"
+                    >
+                        Need the full form? Agreements, extras, templates.
+                    </button>
+                    {units === undefined ? (
+                        <div className="flex justify-center py-8">
+                            <Spinner />
+                        </div>
+                    ) : (
+                        <Form
+                            id="occupant-quick-form"
+                            {...storeOccupant.form(property.slug)}
+                            onSuccess={() => closeQuickAdd()}
+                            className="space-y-6"
+                        >
+                            {({ errors }) => (
+                                <QuickAddFields
+                                    units={units}
+                                    currency={currency}
+                                    errors={errors}
+                                />
+                            )}
+                        </Form>
+                    )}
+                </ResponsiveOverlay>
+            )}
+
+            {canCreate && (
+                <CsvImportSheet
+                    open={isImportOpen}
+                    onClose={() => setOverlayParam('import', null)}
+                    route={() => importOccupants({ property: property.slug })}
+                    idPrefix="occupants"
+                    title="Import tenants"
+                    description="Upload a CSV to move tenants in, one row each. Rows with problems are reported and skipped."
+                    required={['First name', 'Unit', 'Rent amount']}
+                    optional={[
+                        'Last name',
+                        'Email (enables portal access)',
+                        'Phone',
+                        'National ID',
+                    ]}
+                    canImport={canCreate}
+                    buttonLabel="Import"
+                />
+            )}
+
+            {canCreate && (
+                <ResponsiveOverlay
                     open={isCreateOpen}
                     onOpenChange={(open) => {
                         if (!open) {
@@ -1074,6 +1836,13 @@ export default function OccupantsIndex({
                         />
                     }
                 >
+                    <button
+                        type="button"
+                        onClick={switchToQuickAdd}
+                        className="mb-4 text-sm text-accent-text underline underline-offset-4 hover:text-accent-text-hover"
+                    >
+                        Just the basics? Name, phone, unit, rent.
+                    </button>
                     {units === undefined ||
                     templates === undefined ||
                     availableTokens === undefined ? (
@@ -1170,9 +1939,11 @@ export default function OccupantsIndex({
                                             focusedOccupant.national_id,
                                         gender: focusedOccupant.gender ?? null,
                                         status: focusedOccupant.status,
-                                        unit_ids: focusedOccupant.units.map(
-                                            (unit) => unit.id,
-                                        ),
+                                        unit_ids:
+                                            focusedOccupant.all_unit_ids ??
+                                            focusedOccupant.units.map(
+                                                (unit) => unit.id,
+                                            ),
                                         lease: focusedOccupant.lease
                                             ? {
                                                   starts_at:
@@ -1382,8 +2153,11 @@ export default function OccupantsIndex({
                             </DialogTitle>
                             <DialogDescription>
                                 This ends their active lease(s) — kept for their
-                                rental history — and frees their units. The
-                                renter reverts to a searcher.
+                                rental history — and frees their units. Each
+                                ended lease holding a deposit gets its refund
+                                auto-filed for inspection, and the renter
+                                reverts to a searcher. Confirm with your
+                                password.
                             </DialogDescription>
                             <Form
                                 {...moveOutOccupant.form({
@@ -1393,18 +2167,39 @@ export default function OccupantsIndex({
                                 options={{ preserveScroll: true }}
                                 className="space-y-6"
                             >
-                                <DialogFooter>
-                                    <OverlayFooter
-                                        cancelClosesDialog
-                                        actions={[
-                                            {
-                                                label: 'Move out',
-                                                tone: 'danger',
-                                                type: 'submit',
-                                            },
-                                        ]}
-                                    />
-                                </DialogFooter>
+                                {({ errors }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label
+                                                htmlFor="moveout-password"
+                                                className="sr-only"
+                                            >
+                                                Password
+                                            </Label>
+                                            <PasswordInput
+                                                id="moveout-password"
+                                                name="password"
+                                                placeholder="Password"
+                                                autoComplete="current-password"
+                                            />
+                                            <InputError
+                                                message={errors.password}
+                                            />
+                                        </div>
+                                        <DialogFooter>
+                                            <OverlayFooter
+                                                cancelClosesDialog
+                                                actions={[
+                                                    {
+                                                        label: 'Move out',
+                                                        tone: 'danger',
+                                                        type: 'submit',
+                                                    },
+                                                ]}
+                                            />
+                                        </DialogFooter>
+                                    </>
+                                )}
                             </Form>
                         </DialogContent>
                     </Dialog>
