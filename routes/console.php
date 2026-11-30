@@ -35,5 +35,10 @@ Schedule::command('leases:close-expired')->dailyAt('01:05')->timezone('Africa/Na
 // calendar month, safe to rerun after an outage.
 Schedule::command('expense:generate-recurring')->dailyAt('02:00')->timezone('Africa/Nairobi');
 
+// Maintenance SLA enforcement: open requests past their resolve-by climb
+// one level per day — assignee first, then owners — each transition
+// notifying exactly once.
+Schedule::command('maintenance:escalate')->dailyAt('04:00')->timezone('Africa/Nairobi');
+
 // Weekly portfolio digest (numbers + AI narrative) to owners and managers.
 Schedule::command('ai:send-digest')->weeklyOn(1, '08:00');

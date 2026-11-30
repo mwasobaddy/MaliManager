@@ -5,9 +5,12 @@ namespace App\Actions\Maintenance;
 use App\Actions\Maintenance\Concerns\MaintenanceRequestHelpers;
 use App\Models\Lease;
 use App\Models\MaintenanceRequest;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Service;
+use App\Support\MaintenanceSla;
 use App\Support\TenancyContext;
+use Carbon\CarbonImmutable;
 
 class CreateMaintenanceRequest extends Service
 {
@@ -30,6 +33,8 @@ class CreateMaintenanceRequest extends Service
                 );
             }
 
+            $settings = Organization::query()->whereKey($organizationId)->first(['settings'])?->settings;
+
             $record = new MaintenanceRequest([
                 'tenant_id' => TenancyContext::tenantId(),
                 'organization_id' => $organizationId,
@@ -40,6 +45,11 @@ class CreateMaintenanceRequest extends Service
                 'description' => $data['description'],
                 'priority' => $data['priority'] ?? 'medium',
                 'status' => 'opened',
+                'sla_due_at' => MaintenanceSla::resolveDueAt(
+                    (string) ($data['priority'] ?? 'medium'),
+                    CarbonImmutable::now(),
+                    is_array($settings) ? $settings : null,
+                ),
             ]);
 
             if ($activeLease) {

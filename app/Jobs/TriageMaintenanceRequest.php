@@ -96,9 +96,15 @@ class TriageMaintenanceRequest implements ShouldQueue
             $suggestion = is_array($structured)
                 ? ($structured['priority'] ?? null)
                 : ($structured->priority ?? null);
+            $reason = is_array($structured)
+                ? ($structured['reason'] ?? null)
+                : ($structured->reason ?? null);
 
             if (is_string($suggestion) && in_array($suggestion, ['low', 'medium', 'high', 'urgent'], true)) {
-                $this->maintenanceRequest->update(['ai_priority' => $suggestion]);
+                $this->maintenanceRequest->update([
+                    'ai_priority' => $suggestion,
+                    'ai_reason' => is_string($reason) ? mb_substr($reason, 0, 500) : null,
+                ]);
             }
 
             $gateway->log(

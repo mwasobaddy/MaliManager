@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,7 @@ class MaintenanceRequest extends Model implements HasMedia
     }
 
     protected $fillable = [
+        'tenant_id',
         'organization_id',
         'property_id',
         'unit_id',
@@ -55,6 +57,12 @@ class MaintenanceRequest extends Model implements HasMedia
         'status',
         'priority',
         'ai_priority',
+        'ai_reason',
+        'sla_due_at',
+        'responded_at',
+        'escalation_level',
+        'escalated_at',
+        'acknowledged_at',
         'resolved_at',
         'resolution_notes',
         'created_by',
@@ -63,6 +71,10 @@ class MaintenanceRequest extends Model implements HasMedia
     protected function casts(): array
     {
         return [
+            'sla_due_at' => 'datetime',
+            'responded_at' => 'datetime',
+            'escalated_at' => 'datetime',
+            'acknowledged_at' => 'datetime',
             'resolved_at' => 'datetime',
         ];
     }
@@ -100,5 +112,25 @@ class MaintenanceRequest extends Model implements HasMedia
     public function raiser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'raised_by');
+    }
+
+    /**
+     * Open requests breaching their SLA: past the resolve-by deadline, or
+     * escalated without acknowledgement. Acknowledged rows stay out until
+     * the next escalation re-arms them. Resolved and closed rows never
+     * breach, however late they once were.
+     */
+    public function scopeBreached(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('status', ['opened', 'assigned', 'in_progress'])
+            ->whereNull('acknowledged_at')
+            ->where(function (Builder $constraints): void {
+                $constraints
+                    ->where(function (Builder $overdue): void {
+                        $overdue->whereNotNull('sla_due_at')->where('sla_due_at', '<', now()->toDateTimeString());
+                    })
+                    ->orWhereNotNull('escalated_at');
+            });
     }
 }

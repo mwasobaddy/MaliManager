@@ -421,12 +421,24 @@ Route::middleware([
         Route::get('/maintenance', [MaintenanceController::class, 'index'])
             ->middleware('sub-permission:maintenance.manage')
             ->name('tenant.maintenance.index');
+        // Quick-log from the field: photo plus unit, everything else
+        // defaulted. Literal segment, registered before any {record}
+        // route so it can never bind as a record id.
+        Route::post('/maintenance', [MaintenanceController::class, 'store'])
+            ->middleware('sub-permission:maintenance.create')
+            ->name('tenant.maintenance.store');
         Route::put('/maintenance/{record}', [MaintenanceController::class, 'update'])
             ->middleware('sub-permission:maintenance.edit')
+            ->whereNumber('record')
             ->name('tenant.maintenance.update');
         Route::delete('/maintenance/{record}', [MaintenanceController::class, 'destroy'])
             ->middleware('sub-permission:maintenance.delete')
+            ->whereNumber('record')
             ->name('tenant.maintenance.destroy');
+        Route::post('/maintenance/{record}/acknowledge', [MaintenanceController::class, 'acknowledge'])
+            ->middleware('sub-permission:maintenance.edit')
+            ->whereNumber('record')
+            ->name('tenant.maintenance.acknowledge');
 
         // Notes hang off one request. Reading them is part of working the
         // request; writing one is an edit.

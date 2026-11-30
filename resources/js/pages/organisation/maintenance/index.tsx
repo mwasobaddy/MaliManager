@@ -1,10 +1,12 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { usePage } from '@inertiajs/react';
-import { Wrench } from 'lucide-react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Plus, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BulkDeleteBar } from '@/components/bulk-delete-bar';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { OverlayFooter } from '@/components/overlay-footer';
+import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,20 +21,34 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
-import { destroy as destroyRequest } from '@/routes/tenant/maintenance';
+import { formatDateTime } from '@/lib/format-date';
+import {
+    acknowledge as acknowledgeRequest,
+    destroy as destroyRequest,
+    store as storeRequest,
+} from '@/routes/tenant/maintenance';
 import { bulk as trashBulk } from '@/routes/tenant/trash';
 
 type RequestRow = {
     id: number;
     title: string;
     description: string;
+    property_name: string | null;
     unit_name: string | null;
     raised_by: string | null;
     assigned_to: number | null;
     assignee_name: string | null;
     status: string;
     priority: string;
+    ai_priority: string | null;
+    ai_reason: string | null;
+    sla_due_at: string | null;
+    is_overdue: boolean;
+    escalation_level: number;
+    escalated_at: string | null;
+    acknowledged_at: string | null;
     resolution_notes: string | null;
     photo_count: number;
     allowed_transitions: string[];
@@ -41,16 +57,32 @@ type RequestRow = {
 
 type StaffOption = { id: number; name: string };
 
+type BranchOption = { id: number; name: string };
+
+type TargetOption = {
+    id: number;
+    name: string;
+    units: { id: number; name: string }[];
+};
+
 type Props = {
     requests: {
         data: RequestRow[];
         current_page: number;
         last_page: number;
     };
-    filters: { status: string; priority: string };
+    filters: {
+        status: string;
+        priority: string;
+        branch: number | null;
+        breach: boolean;
+    };
     statuses: string[];
     priorities: string[];
     staff: StaffOption[];
+    branches: BranchOption[];
+    targets: TargetOption[];
+    breach_count: number;
 };
 
 const priorityStyles: Record<string, string> = {
@@ -66,15 +98,37 @@ export default function MaintenanceIndex({
     statuses,
     priorities,
     staff,
+    branches,
+    targets,
+    breach_count,
 }: Props) {
     const { context } = usePage().props;
     const canEdit = (context?.permissions ?? []).includes('maintenance.edit');
     const canDelete = (context?.permissions ?? []).includes(
         'maintenance.delete',
     );
+    const canCreate = (context?.permissions ?? []).includes(
+        'maintenance.create',
+    );
     const propertySlug = context?.property?.slug ?? '';
 
     const { query, setOverlayParam } = useOverlayParam();
+
+    const isCreateOpen = query.get('create') === 'new';
+    const [logPropertyId, setLogPropertyId] = useState('');
+    const [logUnitId, setLogUnitId] = useState('0');
+    const [logPriority, setLogPriority] = useState('medium');
+
+    function openCreate() {
+        setLogPropertyId('');
+        setLogUnitId('0');
+        setLogPriority('medium');
+        setOverlayParam('create', 'new');
+    }
+
+    function closeCreate() {
+        setOverlayParam('create', null, { replace: true, only: ['requests'] });
+    }
 
     // The delete modal builds its DELETE URL from the row, so the id travels
     // in the URL beside the mode rather than in component state.
@@ -112,7 +166,10 @@ export default function MaintenanceIndex({
         setResolutionNotes('');
     }
 
-    const setFilter = (key: 'status' | 'priority', value: string) => {
+    const setFilter = (
+        key: 'status' | 'priority' | 'branch',
+        value: string,
+    ) => {
         router.get(
             routesIndexUrl(),
             { [key]: value === 'all' ? '' : value },
@@ -120,8 +177,16 @@ export default function MaintenanceIndex({
         );
     };
 
+    const toggleBreaches = () => {
+        router.get(
+            routesIndexUrl(),
+            { breach: filters.breach ? '' : '1' },
+            { preserveState: true, replace: true },
+        );
+    };
+
     const routesIndexUrl = () => {
-        // Built inline so both filter params survive.
+        // Built inline so every filter param survives.
         const params = new URLSearchParams();
 
         if (filters.status) {
@@ -130,6 +195,14 @@ export default function MaintenanceIndex({
 
         if (filters.priority) {
             params.set('priority', filters.priority);
+        }
+
+        if (filters.branch) {
+            params.set('branch', String(filters.branch));
+        }
+
+        if (filters.breach) {
+            params.set('breach', '1');
         }
 
         const query = params.toString();
@@ -188,6 +261,58 @@ export default function MaintenanceIndex({
                                 ))}
                             </SelectContent>
                         </Select>
+                        {branches.length > 0 && (
+                            <Select
+                                value={
+                                    filters.branch
+                                        ? String(filters.branch)
+                                        : 'all'
+                                }
+                                onValueChange={(v) => setFilter('branch', v)}
+                            >
+                                <SelectTrigger className="w-40">
+                                    <SelectValue placeholder="Branch" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        All branches
+                                    </SelectItem>
+                                    {branches.map((b) => (
+                                        <SelectItem
+                                            key={b.id}
+                                            value={String(b.id)}
+                                        >
+                                            {b.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                        <Button
+                            type="button"
+                            variant={filters.breach ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={toggleBreaches}
+                            aria-pressed={filters.breach}
+                        >
+                            Breaches
+                            {breach_count > 0 && (
+                                <span className="tabular-nums">
+                                    {' '}
+                                    · {breach_count}
+                                </span>
+                            )}
+                        </Button>
+                        {canCreate && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={openCreate}
+                            >
+                                <Plus className="size-4" />
+                                Log issue
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -264,6 +389,17 @@ export default function MaintenanceIndex({
                                             >
                                                 {item.status.replace('_', ' ')}
                                             </Badge>
+                                            {item.escalation_level > 0 && (
+                                                <span className="rounded bg-status-warning-bg px-1.5 py-0.5 text-xs text-status-warning-fg">
+                                                    Escalated L
+                                                    {item.escalation_level}
+                                                </span>
+                                            )}
+                                            {item.is_overdue && (
+                                                <span className="rounded bg-status-danger-bg px-1.5 py-0.5 text-xs text-status-danger-fg">
+                                                    Overdue
+                                                </span>
+                                            )}
                                             {item.photo_count > 0 && (
                                                 <span className="text-xs text-muted-foreground">
                                                     {item.photo_count} photo
@@ -278,16 +414,72 @@ export default function MaintenanceIndex({
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
                                             Raised by {item.raised_by ?? '—'}
+                                            {item.property_name
+                                                ? ` · ${item.property_name}`
+                                                : ''}
                                             {item.unit_name
                                                 ? ` · ${item.unit_name}`
                                                 : ''}
                                             {item.assignee_name
                                                 ? ` · assigned to ${item.assignee_name}`
                                                 : ''}
+                                            {item.sla_due_at && (
+                                                <>
+                                                    {' '}
+                                                    · due{' '}
+                                                    {formatDateTime(
+                                                        item.sla_due_at,
+                                                    )}
+                                                </>
+                                            )}
                                         </p>
+                                        {item.ai_priority !== null &&
+                                            item.ai_priority !==
+                                                item.priority && (
+                                                <p
+                                                    className="mt-1 text-xs text-muted-foreground"
+                                                    title={
+                                                        item.ai_reason ??
+                                                        undefined
+                                                    }
+                                                >
+                                                    Suggested priority:{' '}
+                                                    <span className="font-medium capitalize">
+                                                        {item.ai_priority}
+                                                    </span>
+                                                    {item.ai_reason
+                                                        ? ` — ${item.ai_reason}`
+                                                        : ''}
+                                                </p>
+                                            )}
                                     </div>
 
                                     <div className="flex shrink-0 items-center gap-2">
+                                        {canEdit &&
+                                            item.escalated_at !== null &&
+                                            item.acknowledged_at === null &&
+                                            !['resolved', 'closed'].includes(
+                                                item.status,
+                                            ) && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            acknowledgeRequest(
+                                                                item.id,
+                                                            ).url,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Acknowledge
+                                                </Button>
+                                            )}
                                         {canEdit && (
                                             <>
                                                 <Wrench className="hidden size-4 text-muted-foreground sm:block" />
@@ -508,6 +700,194 @@ export default function MaintenanceIndex({
                         )
                     }
                 />
+
+                <ResponsiveOverlay
+                    open={isCreateOpen}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            closeCreate();
+                        }
+                    }}
+                    title="Log an issue"
+                    description="A photo and a unit is enough — the rest fills itself in."
+                    footer={
+                        <OverlayFooter
+                            onCancel={closeCreate}
+                            actions={[
+                                {
+                                    label: 'Log issue',
+                                    form: 'maintenance-log-form',
+                                    type: 'submit',
+                                },
+                            ]}
+                        />
+                    }
+                >
+                    <Form
+                        key="maintenance-log-new"
+                        id="maintenance-log-form"
+                        {...storeRequest.form()}
+                        options={{ preserveScroll: true }}
+                        onSuccess={closeCreate}
+                        className="grid gap-4 py-2"
+                        encType="multipart/form-data"
+                    >
+                        {({ errors }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="log-property">
+                                        Property
+                                    </Label>
+                                    <input
+                                        type="hidden"
+                                        name="property_id"
+                                        value={logPropertyId}
+                                    />
+                                    <Select
+                                        value={logPropertyId}
+                                        onValueChange={(value) => {
+                                            setLogPropertyId(value);
+                                            setLogUnitId('0');
+                                        }}
+                                    >
+                                        <SelectTrigger id="log-property">
+                                            <SelectValue placeholder="Pick a property…" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {targets.map((property) => (
+                                                <SelectItem
+                                                    key={property.id}
+                                                    value={String(property.id)}
+                                                >
+                                                    {property.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.property_id} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="log-unit">Unit</Label>
+                                    <input
+                                        type="hidden"
+                                        name="unit_id"
+                                        value={
+                                            logUnitId === '0' ? '' : logUnitId
+                                        }
+                                    />
+                                    <Select
+                                        value={logUnitId}
+                                        onValueChange={setLogUnitId}
+                                    >
+                                        <SelectTrigger id="log-unit">
+                                            <SelectValue placeholder="Whole property" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="0">
+                                                Whole property
+                                            </SelectItem>
+                                            {(
+                                                targets.find(
+                                                    (property) =>
+                                                        String(property.id) ===
+                                                        logPropertyId,
+                                                )?.units ?? []
+                                            ).map((unit) => (
+                                                <SelectItem
+                                                    key={unit.id}
+                                                    value={String(unit.id)}
+                                                >
+                                                    {unit.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.unit_id} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="log-title">
+                                        What is it?{' '}
+                                        <span className="font-normal text-muted-foreground">
+                                            (optional — guessed from the
+                                            description)
+                                        </span>
+                                    </Label>
+                                    <Input
+                                        id="log-title"
+                                        name="title"
+                                        placeholder="Leaking kitchen tap"
+                                    />
+                                    <InputError message={errors.title} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="log-description">
+                                        Details
+                                    </Label>
+                                    <Textarea
+                                        id="log-description"
+                                        name="description"
+                                        rows={3}
+                                        placeholder="What is broken, and where exactly?"
+                                    />
+                                    <InputError message={errors.description} />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="log-priority">
+                                            Priority
+                                        </Label>
+                                        <Select
+                                            value={logPriority}
+                                            onValueChange={setLogPriority}
+                                        >
+                                            <SelectTrigger id="log-priority">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {[
+                                                    'low',
+                                                    'medium',
+                                                    'high',
+                                                    'urgent',
+                                                ].map((priority) => (
+                                                    <SelectItem
+                                                        key={priority}
+                                                        value={priority}
+                                                        className="capitalize"
+                                                    >
+                                                        {priority}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <input
+                                            type="hidden"
+                                            name="priority"
+                                            value={logPriority}
+                                        />
+                                        <InputError message={errors.priority} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="log-photos">
+                                            Photos{' '}
+                                            <span className="font-normal text-muted-foreground">
+                                                (up to 3)
+                                            </span>
+                                        </Label>
+                                        <Input
+                                            id="log-photos"
+                                            name="photos[]"
+                                            type="file"
+                                            accept=".jpg,.jpeg,.png,.webp"
+                                            multiple
+                                        />
+                                        <InputError message={errors.photos} />
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </Form>
+                </ResponsiveOverlay>
 
                 {canDelete && deleteTarget && (
                     <ConfirmDeleteOverlay

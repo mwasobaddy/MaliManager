@@ -31,6 +31,18 @@ return new class extends Migration
             $table->string('status')->default('opened')->index();
             $table->string('priority')->default('medium');
             $table->string('ai_priority')->nullable();
+            // AI triage reason, shown beside the suggestion ("broken pipe").
+            $table->text('ai_reason')->nullable();
+
+            // SLA timers: resolve deadline from the priority policy at log
+            // time; first staff response (assign or status move); escalation
+            // level (0 = on track, 1 = assignee nudged, 2 = owners nudged).
+            // acknowledged_at clears the breach flag without resolving.
+            $table->timestamp('sla_due_at')->nullable();
+            $table->timestamp('responded_at')->nullable();
+            $table->unsignedTinyInteger('escalation_level')->default(0);
+            $table->timestamp('escalated_at')->nullable();
+            $table->timestamp('acknowledged_at')->nullable();
 
             $table->timestamp('resolved_at')->nullable();
             $table->text('resolution_notes')->nullable();
