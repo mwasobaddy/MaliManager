@@ -21,6 +21,10 @@ Schedule::command('metrics:snapshot')->dailyAt('01:00');
 // 3am. Africa/Nairobi wall-clock: the tenants are all Kenyan, and UTC
 // midnight would fire texts in the small hours either way.
 Schedule::command('rent:flag-overdue')->dailyAt('01:00')->timezone('Africa/Nairobi');
+
+// Foreign-exchange conversion for the reconciliation summary. Daily is
+// plenty for display rates; a failed fetch keeps yesterday's rows.
+Schedule::command('fx:refresh')->dailyAt('06:00')->timezone('Africa/Nairobi');
 Schedule::command('rent:remind-overdue')->dailyAt('03:00')->timezone('Africa/Nairobi');
 
 // Expired leases are history even if nobody clicked: close them after the

@@ -55,4 +55,11 @@ return [
         'sender_id' => env('AT_SENDER_ID'),
     ],
 
+    'fx' => [
+        // Keyless daily rates quoted against KES. Point elsewhere for a
+        // different provider; the action only needs {rates:{USD: 0.0077}}.
+        'url' => env('FX_RATES_URL', 'https://open.er-api.com/v6/latest/KES'),
+        'timeout' => env('FX_RATES_TIMEOUT', 15),
+    ],
+
 ];
