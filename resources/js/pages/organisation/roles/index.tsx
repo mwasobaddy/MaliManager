@@ -35,8 +35,8 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
+import * as roleRoutes from '@/routes/tenant/roles';
 import { update as updateSecurityPolicy } from '@/routes/tenant/security-policy';
-import * as roleRoutes from '@/routes/tenant/staff/roles';
 
 type PermissionRef = { value: string; label: string };
 
@@ -232,6 +232,7 @@ export default function StaffRolesIndex({
         if (role.is_locked) {
             return;
         }
+
         setOverlayParam('mode', 'edit', { keep: { role: String(role.id) } });
     }
 
@@ -243,6 +244,7 @@ export default function StaffRolesIndex({
         if (role.is_locked) {
             return;
         }
+        
         setOverlayParam('mode', 'delete', { keep: { role: String(role.id) } });
     }
 

@@ -185,7 +185,7 @@ test('shared context exposes the mode and suggestion', function () {
     $organization->save();
 
     $this->actingAs($owner)
-        ->get(modeTenantUrl($organization, '/staff/roles'))
+        ->get(modeTenantUrl($organization, '/roles'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('context.organization.mode', 'simple')

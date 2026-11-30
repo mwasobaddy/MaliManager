@@ -81,7 +81,7 @@ class SubRoleController extends Controller
                     ->all(),
             ]);
 
-        return Inertia::render('organisation/staff/roles', [
+        return Inertia::render('organisation/roles/index', [
             'roles' => $roles,
             'permissionCatalog' => $this->permissionCatalog(),
             'filters' => [

@@ -10,7 +10,7 @@ class DestroySubRoleRequest extends FormRequest
     use PasswordValidationRules;
 
     /**
-     * Enforced by `sub-permission:staff.manage` on the route; this form is not a
+     * Enforced by `sub-permission:role.manage` on the route; this form is not a
      * second gate. The `current_password` rule confirms the actor, it does not
      * authorize the action.
      */

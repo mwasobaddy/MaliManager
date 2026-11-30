@@ -78,7 +78,7 @@ import {
 import { index as reportsNavIndex } from '@/routes/tenant/reports';
 import { update as updateSecurityPolicy } from '@/routes/tenant/security-policy';
 import { index as staffIndex } from '@/routes/tenant/staff';
-import { index as staffRolesIndex } from '@/routes/tenant/staff/roles';
+import { index as staffRolesIndex } from '@/routes/tenant/roles';
 import { index as trashIndex } from '@/routes/tenant/trash';
 import { index as unitsIndex } from '@/routes/tenant/units';
 import { index as utilityReadingsIndex } from '@/routes/tenant/utilities';
@@ -93,6 +93,8 @@ export function AppSidebar() {
     const simpleMode = organization?.mode === 'simple';
     const canManageStaff =
         context?.permissions?.includes('staff.manage') ?? false;
+    const canManageStaffRoles =
+        context?.permissions?.includes('role.manage') ?? false;
     const canManageOccupants =
         context?.permissions?.includes('occupant.manage') ?? false;
     const canManageLandParcels =
@@ -497,17 +499,19 @@ export function AppSidebar() {
             {
                 label: 'Administration',
                 items: [
-                    ...(canManageStaff
+                    ...(canManageStaffRoles
                         ? [
                               item(
                                   'Roles',
                                   staffRolesIndex(),
                                   Shield,
                                   undefined,
-                                  '/staff/roles',
+                                  '/roles',
                               ),
-                              item('Staff', staffIndex(), Users),
                           ]
+                        : []),
+                    ...(canManageStaff
+                        ? [item('Staff', staffIndex(), Users)]
                         : []),
                     ...(isOwner
                         ? [item('Billing', billingShow(), CreditCard)]

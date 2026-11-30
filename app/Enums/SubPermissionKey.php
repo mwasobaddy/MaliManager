@@ -56,6 +56,8 @@ enum SubPermissionKey: string
     case StaffEdit = 'staff.edit';
     case StaffDelete = 'staff.delete';
 
+    case RoleManage = 'role.manage';
+
     case InspectionManage = 'inspection.manage';
 
     case UtilityManage = 'utility.manage';
@@ -80,6 +82,7 @@ enum SubPermissionKey: string
             self::ExpenseManage => 'expense',
             self::MaintenanceManage, self::MaintenanceCreate, self::MaintenanceEdit, self::MaintenanceDelete, self::MaintenanceDelegate => 'maintenance',
             self::StaffManage, self::StaffCreate, self::StaffEdit, self::StaffDelete => 'staff',
+            self::RoleManage => 'role',
             self::InspectionManage => 'inspection',
             self::UtilityManage => 'utility',
             self::AiUse => 'ai',
@@ -103,6 +106,7 @@ enum SubPermissionKey: string
             'expense' => 'Expenses',
             'maintenance' => 'Maintenance',
             'staff' => 'Staff',
+            'role' => 'Roles',
             'inspection' => 'Inspections',
             'utility' => 'Utilities',
             'ai' => 'AI assistant',
@@ -157,6 +161,7 @@ enum SubPermissionKey: string
             self::StaffCreate => 'Create staff',
             self::StaffEdit => 'Edit staff',
             self::StaffDelete => 'Delete staff',
+            self::RoleManage => 'Manage roles',
             self::AuditView => 'View audit log',
         };
     }
