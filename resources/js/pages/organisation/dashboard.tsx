@@ -83,6 +83,14 @@ type OverdueLease = {
     currency: string | null;
 };
 
+type BudgetWatch = {
+    property_id: number;
+    property_name: string;
+    budget: string | null;
+    spent_mtd: string;
+    over: boolean;
+};
+
 type Props = {
     organization: Organization;
     available_years: number[];
@@ -103,6 +111,7 @@ type Props = {
     overdue_total: string;
     overdue_count: number;
     flags: Flag[];
+    budget_watch: BudgetWatch[];
     year: number | null;
     month: number | null;
 };
@@ -122,16 +131,23 @@ export default function OrganizationDashboard({
     overdue_total,
     overdue_count,
     flags,
+    budget_watch,
     year,
     month,
 }: Props) {
+    const page = usePage();
+    const context = page.props.context;
+    const canManageExpenses = (context?.permissions ?? []).includes(
+        'expense.manage',
+    );
+    const overBudget = budget_watch.filter((b) => b.over);
     const [filterYear, setFilterYear] = useState<string>(
         year ? String(year) : '',
     );
     const [filterMonth, setFilterMonth] = useState<string>(
         month ? String(month) : '',
     );
-    const pageUrl = usePage().url.split('?')[0];
+    const pageUrl = page.url.split('?')[0];
     const updateFilters = (newYear: string, newMonth: string) => {
         setFilterYear(newYear);
         setFilterMonth(newMonth);
@@ -435,12 +451,57 @@ export default function OrganizationDashboard({
                         </CardContent>
                     </Card>
 
+                    {canManageExpenses && overBudget.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base font-medium">
+                                    <TriangleAlert className="size-4 text-muted-foreground" />
+                                    Over budget
+                                </CardTitle>
+                                <CardDescription>
+                                    Approved and paid spend past this
+                                    month&apos;s property budgets.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="space-y-3">
+                                    {overBudget.map((b) => (
+                                        <li
+                                            key={b.property_id}
+                                            className="flex items-center justify-between gap-4 text-sm"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate font-medium">
+                                                    {b.property_name}
+                                                </p>
+                                                <p className="truncate text-muted-foreground tabular-nums">
+                                                    {formatMoney(
+                                                        b.spent_mtd,
+                                                        organization.currency,
+                                                    )}{' '}
+                                                    of{' '}
+                                                    {formatMoney(
+                                                        b.budget ?? '0.00',
+                                                        organization.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <Badge variant="destructive">
+                                                Over budget
+                                            </Badge>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CardContent>
+                        </Card>
+                    )}
+
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base font-medium">
                                 <CalendarClock className="size-4 text-muted-foreground" />
                                 Expiring leases
-                            </CardTitle>
+                            </CardTitle>{' '}
                             <CardDescription>
                                 Active leases ending in the next 60 days.
                             </CardDescription>

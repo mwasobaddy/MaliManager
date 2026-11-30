@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Save } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -53,6 +53,10 @@ type Props = {
 };
 
 export default function ExpenseForm({ expense, targets }: Props) {
+    const { context } = usePage().props;
+    const canManageExpenses = (context?.permissions ?? []).includes(
+        'expense.manage',
+    );
     const [assetType, setAssetType] = useState<'property' | 'land_parcel'>(
         (expense?.expenseable_type as 'property' | 'land_parcel') ?? 'property',
     );
@@ -354,11 +358,13 @@ export default function ExpenseForm({ expense, targets }: Props) {
                 </Card>
 
                 <div className="flex gap-2">
-                    <Button asChild variant="outline">
-                        <Link href={expensesIndexRoute()}>
-                            Back to expenses
-                        </Link>
-                    </Button>
+                    {canManageExpenses && (
+                        <Button asChild variant="outline">
+                            <Link href={expensesIndexRoute()}>
+                                Back to expenses
+                            </Link>
+                        </Button>
+                    )}
                     <Button onClick={submit} disabled={form.processing}>
                         <Save className="size-4" />
                         {expense ? 'Save changes' : 'Record expense'}

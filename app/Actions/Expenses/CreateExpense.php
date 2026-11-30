@@ -25,6 +25,9 @@ class CreateExpense extends Service
                 'currency' => $data['currency'] ?? 'KES',
                 'spent_on' => $data['spent_on'],
                 'notes' => $data['notes'] ?? null,
+                'status' => $data['status'] ?? 'approved',
+                'approved_by' => ($data['status'] ?? 'approved') === 'approved' ? $actor->id : null,
+                'approved_at' => ($data['status'] ?? 'approved') === 'approved' ? now() : null,
                 'created_by' => $actor->id,
             ]);
 

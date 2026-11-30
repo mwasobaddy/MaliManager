@@ -29,6 +29,18 @@ class Expense extends Model implements HasMedia
         'other',
     ];
 
+    /**
+     * Approval lifecycle: logged above the org threshold sits pending
+     * until released; paid once money is out. Small amounts skip pending.
+     *
+     * @var list<string>
+     */
+    public const STATUSES = [
+        'pending',
+        'approved',
+        'paid',
+    ];
+
     public function registerMediaCollections(): void
     {
         // Optional receipt, stored under the asset's folder in
@@ -44,6 +56,7 @@ class Expense extends Model implements HasMedia
     }
 
     protected $fillable = [
+        'tenant_id',
         'organization_id',
         'expenseable_type',
         'expenseable_id',
@@ -53,6 +66,11 @@ class Expense extends Model implements HasMedia
         'currency',
         'spent_on',
         'notes',
+        'status',
+        'approved_by',
+        'approved_at',
+        'approval_note',
+        'paid_at',
         'created_by',
     ];
 
@@ -61,6 +79,8 @@ class Expense extends Model implements HasMedia
         return [
             'amount' => 'decimal:2',
             'spent_on' => 'date',
+            'approved_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 

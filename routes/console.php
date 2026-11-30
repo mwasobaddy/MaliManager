@@ -31,5 +31,9 @@ Schedule::command('rent:remind-overdue')->dailyAt('03:00')->timezone('Africa/Nai
 // flag job so the morning reads are already truthful.
 Schedule::command('leases:close-expired')->dailyAt('01:05')->timezone('Africa/Nairobi');
 
+// Recurring costs post themselves: one approved row per template per
+// calendar month, safe to rerun after an outage.
+Schedule::command('expense:generate-recurring')->dailyAt('02:00')->timezone('Africa/Nairobi');
+
 // Weekly portfolio digest (numbers + AI narrative) to owners and managers.
 Schedule::command('ai:send-digest')->weeklyOn(1, '08:00');

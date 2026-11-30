@@ -90,6 +90,7 @@ class OrganizationDashboardService extends Service
             'overdue_total' => $overdue['total'],
             'overdue_count' => $overdue['count'],
             'flags' => $this->predictiveFlags($organization, $propertyIds),
+            'budget_watch' => app(ExpenseService::class)->budgetWatch($organization->id, $propertyIds),
         ];
     }
 

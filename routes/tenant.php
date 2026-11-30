@@ -366,21 +366,56 @@ Route::middleware([
         Route::get('/expenses', [ExpenseController::class, 'index'])
             ->middleware('sub-permission:expense.manage')
             ->name('tenant.expenses.index');
+        // Recording is the narrow grant (expense.record, caretaker-held);
+        // everything else stays behind expense.manage.
         Route::get('/expenses/create', [ExpenseController::class, 'create'])
-            ->middleware('sub-permission:expense.manage')
+            ->middleware('sub-permission:expense.manage,expense.record')
             ->name('tenant.expenses.create');
         Route::post('/expenses', [ExpenseController::class, 'store'])
-            ->middleware('sub-permission:expense.manage')
+            ->middleware('sub-permission:expense.manage,expense.record')
             ->name('tenant.expenses.store');
         Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])
             ->middleware('sub-permission:expense.manage')
+            ->whereNumber('expense')
             ->name('tenant.expenses.edit');
         Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])
             ->middleware('sub-permission:expense.manage')
+            ->whereNumber('expense')
             ->name('tenant.expenses.update');
         Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])
             ->middleware('sub-permission:expense.manage')
+            ->whereNumber('expense')
             ->name('tenant.expenses.destroy');
+        // Release and pay live on the record id: fixed segments, so an
+        // unconstrained {expense} can never swallow them — but they read
+        // clearer registered before the bare {expense} routes anyway.
+        Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])
+            ->middleware('sub-permission:expense.approve')
+            ->whereNumber('expense')
+            ->name('tenant.expenses.approve');
+        Route::post('/expenses/{expense}/pay', [ExpenseController::class, 'pay'])
+            ->middleware('sub-permission:expense.manage')
+            ->whereNumber('expense')
+            ->name('tenant.expenses.pay');
+        Route::put('/expenses/settings', [ExpenseController::class, 'updateSettings'])
+            ->middleware('sub-permission:expense.manage')
+            ->name('tenant.expenses.settings.update');
+        Route::put('/expenses/budgets', [ExpenseController::class, 'updateBudgets'])
+            ->middleware('sub-permission:expense.manage')
+            ->name('tenant.expenses.budgets.update');
+        // Monthly cost templates. Fixed segments, registered before the
+        // bare {expense} routes so the literal never binds as an id.
+        Route::post('/expenses/recurring', [ExpenseController::class, 'storeRecurring'])
+            ->middleware('sub-permission:expense.manage')
+            ->name('tenant.expenses.recurring.store');
+        Route::put('/expenses/recurring/{template}', [ExpenseController::class, 'updateRecurring'])
+            ->middleware('sub-permission:expense.manage')
+            ->whereNumber('template')
+            ->name('tenant.expenses.recurring.update');
+        Route::delete('/expenses/recurring/{template}', [ExpenseController::class, 'destroyRecurring'])
+            ->middleware('sub-permission:expense.manage')
+            ->whereNumber('template')
+            ->name('tenant.expenses.recurring.destroy');
 
         // Maintenance request workflow (staff side).
         Route::get('/maintenance', [MaintenanceController::class, 'index'])

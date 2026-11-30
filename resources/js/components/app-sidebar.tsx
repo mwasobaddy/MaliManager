@@ -65,6 +65,7 @@ import { show as billingShow } from '@/routes/tenant/billing';
 import { index as depositRefundsIndex } from '@/routes/tenant/deposit-refunds';
 import { page as draftingPageIndex } from '@/routes/tenant/drafting';
 import { index as expensesIndex } from '@/routes/tenant/expenses';
+import { create as expensesCreate } from '@/routes/tenant/expenses';
 import { index as inspectionsIndex } from '@/routes/tenant/inspections';
 import { index as landParcelsIndex } from '@/routes/tenant/land-parcels';
 import { index as leasesIndex } from '@/routes/tenant/leases';
@@ -113,6 +114,9 @@ export function AppSidebar() {
         context?.permissions?.includes('lease.manage_templates') ?? false;
     const canManageExpenses =
         context?.permissions?.includes('expense.manage') ?? false;
+    const canRecordExpenses =
+        canManageExpenses ||
+        (context?.permissions?.includes('expense.record') ?? false);
     const isOwner =
         (context as { is_owner?: boolean } | undefined)?.is_owner ?? false;
     const canManageMaintenance =
@@ -323,6 +327,17 @@ export function AppSidebar() {
                               ),
                           ]
                         : []),
+                    ...(canRecordExpenses
+                        ? [
+                              item(
+                                  'Record expense',
+                                  expensesCreate(),
+                                  ReceiptText,
+                                  undefined,
+                                  '/expenses/create',
+                              ),
+                          ]
+                        : []),
                     ...(canManagePayments
                         ? [
                               item(
@@ -470,6 +485,17 @@ export function AppSidebar() {
                                   ReceiptText,
                                   undefined,
                                   '/expenses',
+                              ),
+                          ]
+                        : []),
+                    ...(canRecordExpenses
+                        ? [
+                              item(
+                                  'Record expense',
+                                  expensesCreate(),
+                                  ReceiptText,
+                                  undefined,
+                                  '/expenses/create',
                               ),
                           ]
                         : []),

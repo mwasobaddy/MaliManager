@@ -7,8 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Expense list filter.
  *
- * Read-only: `category` narrows the organization's own expenses. Authorization
- * is membership, asserted by the surrounding route group.
+ * Read-only: `category` and `status` narrow the organization's own
+ * expenses. Authorization is membership, asserted by the surrounding
+ * route group.
  */
 class ExpenseIndexRequest extends FormRequest
 {
@@ -24,6 +25,7 @@ class ExpenseIndexRequest extends FormRequest
     {
         return [
             'category' => ['nullable', 'string', 'max:64'],
+            'status' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

@@ -83,6 +83,23 @@ class Organization extends Model
     }
 
     /**
+     * Amount above which a logged expense waits for approval instead of
+     * releasing immediately. Null means no threshold: everything releases
+     * on log, preserving the pre-approval behavior for organizations
+     * that never set one. Decimal string, 2dp.
+     */
+    public function expenseApprovalThreshold(): ?string
+    {
+        $threshold = $this->settings['expense_approval_threshold'] ?? null;
+
+        if ($threshold === null || $threshold === '') {
+            return null;
+        }
+
+        return number_format((float) $threshold, 2, '.', '');
+    }
+
+    /**
      * The interface lens for this organization: `simple` hides advanced
      * modules from the sidebar for landlords who need four actions, `pro`
      * shows everything. Existing organizations predate the question and

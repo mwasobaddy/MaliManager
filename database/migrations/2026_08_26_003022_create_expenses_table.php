@@ -26,6 +26,15 @@ return new class extends Migration
             $table->date('spent_on');
             $table->text('notes')->nullable();
 
+            // Approval trail: logged expenses start pending when above the
+            // org threshold, approve to release, paid once money is out.
+            // Default approved so existing rows keep counting everywhere.
+            $table->string('status', 16)->default('approved');
+            $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('approved_at')->nullable();
+            $table->text('approval_note')->nullable();
+            $table->timestamp('paid_at')->nullable();
+
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
             $table->softDeletes();
