@@ -1,5 +1,6 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { Save } from 'lucide-react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Save, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -16,18 +17,27 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import {
     index as paymentsIndexRoute,
+    resolve as resolveLeasesRoute,
     store as storePaymentRoute,
     update as updatePaymentRoute,
 } from '@/routes/tenant/payments';
 
-type LeaseOption = {
+/** Debounce so a fast typist issues one request, not one per keystroke. */
+const SEARCH_DEBOUNCE_MS = 350;
+
+type LeaseCandidate = {
     id: number;
     name: string;
+    unit: string | null;
+    property: string | null;
+    phone: string | null;
+    rent: string | null;
 };
 
 type Payment = {
     id: number;
-    lease_id: number;
+    lease_id: number | null;
+    lease_name: string | null;
     amount: string | number | null;
     currency: string | null;
     paid_on: string | null;
@@ -41,10 +51,14 @@ type Payment = {
 
 type Props = {
     payment: Payment | null;
-    leases: LeaseOption[];
 };
 
-export default function PaymentForm({ payment, leases }: Props) {
+export default function PaymentForm({ payment }: Props) {
+    const { context } = usePage().props;
+    const canManagePayments = (context?.permissions ?? []).includes(
+        'payment.manage',
+    );
+
     const form = useForm<{
         lease_id: string;
         amount: string;
@@ -69,6 +83,62 @@ export default function PaymentForm({ payment, leases }: Props) {
         notes: payment?.notes ?? '',
     });
 
+    // Resolve-don't-select: the caretaker types a name, unit, phone or
+    // M-Pesa ref and picks the active lease, instead of needing a lease id.
+    const [draft, setDraft] = useState(payment?.lease_name ?? '');
+    const [candidates, setCandidates] = useState<LeaseCandidate[]>([]);
+    const [searching, setSearching] = useState(false);
+    const [selectedName, setSelectedName] = useState<string | null>(
+        payment?.lease_id
+            ? (payment?.lease_name ?? `Lease #${payment.lease_id}`)
+            : null,
+    );
+    const firstRender = useRef(true);
+
+    function searchLeases(value: string) {
+        setSearching(true);
+
+        fetch(resolveLeasesRoute({ query: { search: value } }).url, {
+            headers: { Accept: 'application/json' },
+        })
+            .then((response) => response.json())
+            .then((rows: LeaseCandidate[]) => setCandidates(rows))
+            .catch(() => setCandidates([]))
+            .finally(() => setSearching(false));
+    }
+
+    useEffect(() => {
+        if (firstRender.current) {
+            firstRender.current = false;
+
+            return;
+        }
+
+        if (draft.trim() === '') {
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            searchLeases(draft.trim());
+        }, SEARCH_DEBOUNCE_MS);
+
+        return () => window.clearTimeout(timer);
+    }, [draft]);
+
+    function pick(candidate: LeaseCandidate) {
+        form.setData('lease_id', String(candidate.id));
+        setSelectedName(candidate.name);
+        setCandidates([]);
+        setDraft('');
+    }
+
+    function changeLease() {
+        form.setData('lease_id', '');
+        setSelectedName(null);
+        setDraft('');
+        setCandidates([]);
+    }
+
     const submit = () => {
         if (payment) {
             form.put(updatePaymentRoute({ payment: payment.id }).url);
@@ -86,7 +156,7 @@ export default function PaymentForm({ payment, leases }: Props) {
                     level="h1"
                     variant="small"
                     title={payment ? 'Edit payment' : 'Record payment'}
-                    description="Rent payment against a lease — amount, method, period and receipt."
+                    description="Find who paid — the lease resolves itself from a name, unit, phone or M-Pesa reference."
                 />
 
                 <Card>
@@ -94,28 +164,80 @@ export default function PaymentForm({ payment, leases }: Props) {
                         <CardTitle>Payment details</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label>Lease</Label>
-                            <Select
-                                value={form.data.lease_id}
-                                onValueChange={(v) =>
-                                    form.setData('lease_id', v)
-                                }
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Pick a lease…" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {leases.map((l) => (
-                                        <SelectItem
-                                            key={l.id}
-                                            value={String(l.id)}
-                                        >
-                                            {l.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label>Who paid</Label>
+                            {selectedName ? (
+                                <div className="flex items-center justify-between gap-2 rounded-lg border border-border-strong bg-muted/40 px-3 py-2">
+                                    <span className="text-sm font-medium">
+                                        {selectedName}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={changeLease}
+                                    >
+                                        Change
+                                    </Button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="relative">
+                                        <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                                        <Input
+                                            value={draft}
+                                            onChange={(e) => {
+                                                setDraft(e.target.value);
+
+                                                if (
+                                                    e.target.value.trim() === ''
+                                                ) {
+                                                    setCandidates([]);
+                                                }
+                                            }}
+                                            placeholder="Tenant, unit, phone or M-Pesa ref…"
+                                            aria-label="Find the lease"
+                                            className="pr-3 pl-9"
+                                        />
+                                    </div>
+                                    {searching && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Searching…
+                                        </p>
+                                    )}
+                                    {candidates.length > 0 && (
+                                        <ul className="divide-y rounded-lg border border-border-strong">
+                                            {candidates.map((candidate) => (
+                                                <li key={candidate.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            pick(candidate)
+                                                        }
+                                                        className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-muted/60"
+                                                    >
+                                                        <span className="text-sm font-medium">
+                                                            {candidate.name}
+                                                        </span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {[
+                                                                candidate.unit,
+                                                                candidate.property,
+                                                                candidate.phone,
+                                                                candidate.rent
+                                                                    ? `${candidate.rent} / mo`
+                                                                    : null,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        </span>
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </>
+                            )}
                             <InputError message={form.errors.lease_id} />
                         </div>
 
@@ -131,57 +253,6 @@ export default function PaymentForm({ payment, leases }: Props) {
                                 }
                             />
                             <InputError message={form.errors.amount} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>Currency</Label>
-                            <Input
-                                maxLength={3}
-                                value={form.data.currency}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'currency',
-                                        e.target.value.toUpperCase(),
-                                    )
-                                }
-                            />
-                            <InputError message={form.errors.currency} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>Paid on</Label>
-                            <Input
-                                type="date"
-                                value={form.data.paid_on}
-                                onChange={(e) =>
-                                    form.setData('paid_on', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.paid_on} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>Period start (optional)</Label>
-                            <Input
-                                type="date"
-                                value={form.data.period_start}
-                                onChange={(e) =>
-                                    form.setData('period_start', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.period_start} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label>Period end (optional)</Label>
-                            <Input
-                                type="date"
-                                value={form.data.period_end}
-                                onChange={(e) =>
-                                    form.setData('period_end', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.period_end} />
                         </div>
 
                         <div className="grid gap-2">
@@ -216,12 +287,25 @@ export default function PaymentForm({ payment, leases }: Props) {
                         </div>
 
                         <div className="grid gap-2">
+                            <Label>Paid on</Label>
+                            <Input
+                                type="date"
+                                value={form.data.paid_on}
+                                onChange={(e) =>
+                                    form.setData('paid_on', e.target.value)
+                                }
+                            />
+                            <InputError message={form.errors.paid_on} />
+                        </div>
+
+                        <div className="grid gap-2">
                             <Label>Reference</Label>
                             <Input
                                 value={form.data.reference}
                                 onChange={(e) =>
                                     form.setData('reference', e.target.value)
                                 }
+                                placeholder="M-Pesa code, receipt no…"
                             />
                             <InputError message={form.errors.reference} />
                         </div>
@@ -252,26 +336,87 @@ export default function PaymentForm({ payment, leases }: Props) {
                             <InputError message={form.errors.status} />
                         </div>
 
-                        <div className="grid gap-2 md:col-span-2">
-                            <Label>Notes</Label>
-                            <Textarea
-                                rows={3}
-                                value={form.data.notes}
+                        <div className="grid gap-2">
+                            <Label>Currency</Label>
+                            <Input
+                                maxLength={3}
+                                value={form.data.currency}
                                 onChange={(e) =>
-                                    form.setData('notes', e.target.value)
+                                    form.setData(
+                                        'currency',
+                                        e.target.value.toUpperCase(),
+                                    )
                                 }
                             />
-                            <InputError message={form.errors.notes} />
+                            <InputError message={form.errors.currency} />
                         </div>
+
+                        <details className="grid gap-2 md:col-span-2">
+                            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+                                More — period and notes
+                            </summary>
+                            <div className="grid gap-4 pt-2 md:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label>Period start (optional)</Label>
+                                    <Input
+                                        type="date"
+                                        value={form.data.period_start}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'period_start',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.period_start}
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label>Period end (optional)</Label>
+                                    <Input
+                                        type="date"
+                                        value={form.data.period_end}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'period_end',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.period_end}
+                                    />
+                                </div>
+
+                                <div className="grid gap-2 md:col-span-2">
+                                    <Label>Notes</Label>
+                                    <Textarea
+                                        rows={3}
+                                        value={form.data.notes}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'notes',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                    <InputError message={form.errors.notes} />
+                                </div>
+                            </div>
+                        </details>
                     </CardContent>
                 </Card>
 
                 <div className="flex gap-2">
-                    <Button asChild variant="outline">
-                        <Link href={paymentsIndexRoute().url}>
-                            Back to payments
-                        </Link>
-                    </Button>
+                    {canManagePayments && (
+                        <Button asChild variant="outline">
+                            <Link href={paymentsIndexRoute().url}>
+                                Back to payments
+                            </Link>
+                        </Button>
+                    )}
                     <Button onClick={submit} disabled={form.processing}>
                         <Save className="size-4" />
                         {payment ? 'Save changes' : 'Record payment'}

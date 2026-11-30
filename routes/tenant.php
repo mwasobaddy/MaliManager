@@ -8,6 +8,7 @@ use App\Http\Controllers\Tenant\AssistantController;
 use App\Http\Controllers\Tenant\AuditController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\BranchController;
+use App\Http\Controllers\Tenant\C2bController;
 use App\Http\Controllers\Tenant\DepositRefundController;
 use App\Http\Controllers\Tenant\DraftingController;
 use App\Http\Controllers\Tenant\EditorImageController;
@@ -501,22 +502,41 @@ Route::middleware([
                 ->name('tenant.land-parcel-sections.leases.end');
         });
 
-        Route::middleware('sub-permission:payment.manage')->group(function () {
-            Route::get('/payments', [PaymentController::class, 'index'])
-                ->name('tenant.payments.index');
+        // Recording is the narrow grant (payment.record, caretaker-held);
+        // everything else stays behind payment.manage. The resolve endpoint
+        // serves both, so it carries the any-of gate.
+        Route::middleware('sub-permission:payment.manage,payment.record')->group(function () {
+            Route::get('/payments/resolve', [PaymentController::class, 'resolve'])
+                ->name('tenant.payments.resolve');
             Route::get('/payments/create', [PaymentController::class, 'create'])
                 ->name('tenant.payments.create');
             Route::post('/payments', [PaymentController::class, 'store'])
                 ->name('tenant.payments.store');
+        });
+
+        Route::middleware('sub-permission:payment.manage')->group(function () {
+            Route::get('/payments', [PaymentController::class, 'index'])
+                ->name('tenant.payments.index');
             Route::get('/payments/{payment}/edit', [PaymentController::class, 'edit'])
+                ->whereNumber('payment')
                 ->name('tenant.payments.edit');
             Route::put('/payments/{payment}', [PaymentController::class, 'update'])
+                ->whereNumber('payment')
                 ->name('tenant.payments.update');
             Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])
+                ->whereNumber('payment')
                 ->name('tenant.payments.destroy');
             Route::get('/payments/{payment}/receipt', [PaymentController::class, 'show'])
+                ->whereNumber('payment')
                 ->name('tenant.payments.show');
         });
+
+        // Safaricom C2B confirmation for rent paybills. Carries no session,
+        // so it sits outside auth (and is CSRF-exempt in bootstrap/app.php),
+        // mirroring the billing M-Pesa callback.
+        Route::post('/payments/c2b/confirm', [C2bController::class, 'store'])
+            ->withoutMiddleware(['auth', 'organization.active'])
+            ->name('tenant.payments.c2b.confirm');
 
         Route::middleware('sub-permission:lease.manage')->group(function () {
             Route::post('/land-parcels/{land_parcel}/sections/{land_parcel_section}/leases', [LandParcelSectionController::class, 'lease'])

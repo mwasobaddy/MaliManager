@@ -15,8 +15,16 @@ return new class extends Migration
 
             // The lease episode being paid for. occupant_id is denormalized so
             // a receipt can be rendered even if the lease is later ended.
-            $table->foreignId('lease_id')->constrained()->cascadeOnDelete();
+            // Nullable: unmatched M-Pesa C2B receipts sit in suspense
+            // (status pending) until the auto-match engine links a lease.
+            $table->foreignId('lease_id')->nullable()->constrained()->cascadeOnDelete();
             $table->foreignId('occupant_id')->nullable()->constrained()->nullOnDelete();
+
+            // Safaricom C2B TransID. Unique so a retried callback can never
+            // double-post; duplicates resolve to the existing row.
+            $table->string('mpesa_receipt')->nullable()->unique();
+            // Payout rows created when a deposit refund is marked paid.
+            $table->foreignId('deposit_refund_id')->nullable()->constrained()->nullOnDelete();
 
             $table->decimal('amount', 14, 2);
             $table->string('currency', 3)->default('KES');

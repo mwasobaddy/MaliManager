@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Safaricom posts STK callbacks without a session; the callback
         // correlates purely by payload and answers its own envelope.
-        $middleware->validateCsrfTokens(except: ['billing/mpesa/callback']);
+        // The rent C2B confirmation below carries no session either.
+        $middleware->validateCsrfTokens(except: ['billing/mpesa/callback', 'payments/c2b/confirm']);
 
         $middleware->web(append: [
             HandleAppearance::class,

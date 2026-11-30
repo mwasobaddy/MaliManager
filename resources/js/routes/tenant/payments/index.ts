@@ -1,75 +1,76 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import c2b from './c2b'
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: index.url(options),
+export const resolve = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resolve.url(options),
     method: 'get',
 })
 
-index.definition = {
+resolve.definition = {
     methods: ["get","head"],
-    url: '/payments',
+    url: '/payments/resolve',
 } satisfies RouteDefinition<["get","head"]>
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-index.url = (options?: RouteQueryOptions) => {
-    return index.definition.url + queryParams(options)
+resolve.url = (options?: RouteQueryOptions) => {
+    return resolve.definition.url + queryParams(options)
 }
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: index.url(options),
+resolve.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: resolve.url(options),
     method: 'get',
 })
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: index.url(options),
+resolve.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: resolve.url(options),
     method: 'head',
 })
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-    action: index.url(options),
+const resolveForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: resolve.url(options),
     method: 'get',
 })
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-    action: index.url(options),
+resolveForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: resolve.url(options),
     method: 'get',
 })
 
 /**
-* @see \App\Http\Controllers\Tenant\PaymentController::index
-* @see app/Http/Controllers/Tenant/PaymentController.php:21
-* @route '/payments'
+* @see \App\Http\Controllers\Tenant\PaymentController::resolve
+* @see app/Http/Controllers/Tenant/PaymentController.php:68
+* @route '/payments/resolve'
 */
-indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-    action: index.url({
+resolveForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: resolve.url({
         [options?.mergeQuery ? 'mergeQuery' : 'query']: {
             _method: 'HEAD',
             ...(options?.query ?? options?.mergeQuery ?? {}),
@@ -78,11 +79,11 @@ indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
     method: 'get',
 })
 
-index.form = indexForm
+resolve.form = resolveForm
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -97,7 +98,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 create.url = (options?: RouteQueryOptions) => {
@@ -106,7 +107,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -116,7 +117,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -126,7 +127,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -136,7 +137,7 @@ const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -146,7 +147,7 @@ createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::create
-* @see app/Http/Controllers/Tenant/PaymentController.php:55
+* @see app/Http/Controllers/Tenant/PaymentController.php:119
 * @route '/payments/create'
 */
 createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -163,7 +164,7 @@ create.form = createForm
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::store
-* @see app/Http/Controllers/Tenant/PaymentController.php:63
+* @see app/Http/Controllers/Tenant/PaymentController.php:126
 * @route '/payments'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -178,7 +179,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::store
-* @see app/Http/Controllers/Tenant/PaymentController.php:63
+* @see app/Http/Controllers/Tenant/PaymentController.php:126
 * @route '/payments'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -187,7 +188,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::store
-* @see app/Http/Controllers/Tenant/PaymentController.php:63
+* @see app/Http/Controllers/Tenant/PaymentController.php:126
 * @route '/payments'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -197,7 +198,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::store
-* @see app/Http/Controllers/Tenant/PaymentController.php:63
+* @see app/Http/Controllers/Tenant/PaymentController.php:126
 * @route '/payments'
 */
 const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -207,7 +208,7 @@ const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::store
-* @see app/Http/Controllers/Tenant/PaymentController.php:63
+* @see app/Http/Controllers/Tenant/PaymentController.php:126
 * @route '/payments'
 */
 storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -218,8 +219,89 @@ storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => (
 store.form = storeForm
 
 /**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: index.url(options),
+    method: 'get',
+})
+
+index.definition = {
+    methods: ["get","head"],
+    url: '/payments',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+index.url = (options?: RouteQueryOptions) => {
+    return index.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: index.url(options),
+    method: 'head',
+})
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url(options),
+    method: 'get',
+})
+
+/**
+* @see \App\Http\Controllers\Tenant\PaymentController::index
+* @see app/Http/Controllers/Tenant/PaymentController.php:27
+* @route '/payments'
+*/
+indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+    action: index.url({
+        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+            _method: 'HEAD',
+            ...(options?.query ?? options?.mergeQuery ?? {}),
+        }
+    }),
+    method: 'get',
+})
+
+index.form = indexForm
+
+/**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 export const edit = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -234,7 +316,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 edit.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -267,7 +349,7 @@ edit.url = (args: { payment: number | { id: number } } | [payment: number | { id
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 edit.get = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -277,7 +359,7 @@ edit.get = (args: { payment: number | { id: number } } | [payment: number | { id
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 edit.head = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -287,7 +369,7 @@ edit.head = (args: { payment: number | { id: number } } | [payment: number | { i
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 const editForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -297,7 +379,7 @@ const editForm = (args: { payment: number | { id: number } } | [payment: number 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 editForm.get = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -307,7 +389,7 @@ editForm.get = (args: { payment: number | { id: number } } | [payment: number | 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::edit
-* @see app/Http/Controllers/Tenant/PaymentController.php:76
+* @see app/Http/Controllers/Tenant/PaymentController.php:154
 * @route '/payments/{payment}/edit'
 */
 editForm.head = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -324,7 +406,7 @@ edit.form = editForm
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::update
-* @see app/Http/Controllers/Tenant/PaymentController.php:98
+* @see app/Http/Controllers/Tenant/PaymentController.php:182
 * @route '/payments/{payment}'
 */
 export const update = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -339,7 +421,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::update
-* @see app/Http/Controllers/Tenant/PaymentController.php:98
+* @see app/Http/Controllers/Tenant/PaymentController.php:182
 * @route '/payments/{payment}'
 */
 update.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -372,7 +454,7 @@ update.url = (args: { payment: number | { id: number } } | [payment: number | { 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::update
-* @see app/Http/Controllers/Tenant/PaymentController.php:98
+* @see app/Http/Controllers/Tenant/PaymentController.php:182
 * @route '/payments/{payment}'
 */
 update.put = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -382,7 +464,7 @@ update.put = (args: { payment: number | { id: number } } | [payment: number | { 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::update
-* @see app/Http/Controllers/Tenant/PaymentController.php:98
+* @see app/Http/Controllers/Tenant/PaymentController.php:182
 * @route '/payments/{payment}'
 */
 const updateForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -397,7 +479,7 @@ const updateForm = (args: { payment: number | { id: number } } | [payment: numbe
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::update
-* @see app/Http/Controllers/Tenant/PaymentController.php:98
+* @see app/Http/Controllers/Tenant/PaymentController.php:182
 * @route '/payments/{payment}'
 */
 updateForm.put = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -414,7 +496,7 @@ update.form = updateForm
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::destroy
-* @see app/Http/Controllers/Tenant/PaymentController.php:109
+* @see app/Http/Controllers/Tenant/PaymentController.php:193
 * @route '/payments/{payment}'
 */
 export const destroy = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -429,7 +511,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::destroy
-* @see app/Http/Controllers/Tenant/PaymentController.php:109
+* @see app/Http/Controllers/Tenant/PaymentController.php:193
 * @route '/payments/{payment}'
 */
 destroy.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -462,7 +544,7 @@ destroy.url = (args: { payment: number | { id: number } } | [payment: number | {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::destroy
-* @see app/Http/Controllers/Tenant/PaymentController.php:109
+* @see app/Http/Controllers/Tenant/PaymentController.php:193
 * @route '/payments/{payment}'
 */
 destroy.delete = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -472,7 +554,7 @@ destroy.delete = (args: { payment: number | { id: number } } | [payment: number 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::destroy
-* @see app/Http/Controllers/Tenant/PaymentController.php:109
+* @see app/Http/Controllers/Tenant/PaymentController.php:193
 * @route '/payments/{payment}'
 */
 const destroyForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -487,7 +569,7 @@ const destroyForm = (args: { payment: number | { id: number } } | [payment: numb
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::destroy
-* @see app/Http/Controllers/Tenant/PaymentController.php:109
+* @see app/Http/Controllers/Tenant/PaymentController.php:193
 * @route '/payments/{payment}'
 */
 destroyForm.delete = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -504,7 +586,7 @@ destroy.form = destroyForm
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 export const show = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -519,7 +601,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 show.url = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -552,7 +634,7 @@ show.url = (args: { payment: number | { id: number } } | [payment: number | { id
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 show.get = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -562,7 +644,7 @@ show.get = (args: { payment: number | { id: number } } | [payment: number | { id
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 show.head = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -572,7 +654,7 @@ show.head = (args: { payment: number | { id: number } } | [payment: number | { i
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 const showForm = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -582,7 +664,7 @@ const showForm = (args: { payment: number | { id: number } } | [payment: number 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 showForm.get = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -592,7 +674,7 @@ showForm.get = (args: { payment: number | { id: number } } | [payment: number | 
 
 /**
 * @see \App\Http\Controllers\Tenant\PaymentController::show
-* @see app/Http/Controllers/Tenant/PaymentController.php:122
+* @see app/Http/Controllers/Tenant/PaymentController.php:206
 * @route '/payments/{payment}/receipt'
 */
 showForm.head = (args: { payment: number | { id: number } } | [payment: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -608,13 +690,15 @@ showForm.head = (args: { payment: number | { id: number } } | [payment: number |
 show.form = showForm
 
 const payments = {
-    index: Object.assign(index, index),
+    resolve: Object.assign(resolve, resolve),
     create: Object.assign(create, create),
     store: Object.assign(store, store),
+    index: Object.assign(index, index),
     edit: Object.assign(edit, edit),
     update: Object.assign(update, update),
     destroy: Object.assign(destroy, destroy),
     show: Object.assign(show, show),
+    c2b: Object.assign(c2b, c2b),
 }
 
 export default payments

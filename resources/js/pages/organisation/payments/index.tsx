@@ -8,6 +8,7 @@ import { LabelledIconButton } from '@/components/labelled-icon-button';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Empty } from '@/components/ui/empty';
 import { Pagination } from '@/components/ui/pagination';
@@ -43,6 +44,19 @@ type PaymentRow = {
     deletable: boolean;
 };
 
+type SummaryBucket = {
+    currency: string;
+    total: string;
+    count: number;
+};
+
+type Summary = {
+    received: SummaryBucket[];
+    kes_equivalent: string;
+    suspense: { count: number; total: string };
+    c2b: { total: number; matched: number; rate: number | null };
+};
+
 type Props = {
     payments: {
         data: PaymentRow[];
@@ -50,9 +64,10 @@ type Props = {
         last_page: number;
     };
     statuses: string[];
+    summary: Summary;
 };
 
-export default function PaymentsIndex({ payments, statuses }: Props) {
+export default function PaymentsIndex({ payments, statuses, summary }: Props) {
     const [status, setStatus] = useState('');
 
     const { context } = usePage().props;
@@ -151,6 +166,90 @@ export default function PaymentsIndex({ payments, statuses }: Props) {
                     canDelete={canDelete}
                     noun="payments"
                 />
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <Card className="p-4">
+                        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            Received
+                        </p>
+                        {summary.received.length === 0 ? (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Nothing received yet.
+                            </p>
+                        ) : (
+                            summary.received.map((bucket) => (
+                                <p
+                                    key={bucket.currency}
+                                    className="mt-1 text-sm tabular-nums"
+                                >
+                                    <span className="font-semibold">
+                                        {formatMoney(
+                                            bucket.total,
+                                            bucket.currency,
+                                        )}
+                                    </span>{' '}
+                                    <span className="text-muted-foreground">
+                                        · {bucket.count}{' '}
+                                        {bucket.count === 1
+                                            ? 'payment'
+                                            : 'payments'}
+                                    </span>
+                                </p>
+                            ))
+                        )}
+                        {summary.received.length > 1 && (
+                            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                                ≈ {formatMoney(summary.kes_equivalent, 'KES')}{' '}
+                                equivalent
+                            </p>
+                        )}
+                    </Card>
+                    <Card className="p-4">
+                        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            Suspense — unmatched M-Pesa
+                        </p>
+                        <p className="mt-1 text-sm tabular-nums">
+                            <span className="font-semibold">
+                                {summary.suspense.count}{' '}
+                                {summary.suspense.count === 1
+                                    ? 'receipt'
+                                    : 'receipts'}
+                            </span>{' '}
+                            <span className="text-muted-foreground">
+                                · {formatMoney(summary.suspense.total, 'KES')}
+                            </span>
+                        </p>
+                        {summary.suspense.count > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => applyFilter('pending')}
+                                className="mt-1 text-xs font-medium text-primary hover:underline"
+                            >
+                                Review the suspense queue
+                            </button>
+                        )}
+                    </Card>
+                    <Card className="p-4">
+                        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            Auto-match rate
+                        </p>
+                        {summary.c2b.total === 0 ? (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                No M-Pesa receipts yet.
+                            </p>
+                        ) : (
+                            <p className="mt-1 text-sm tabular-nums">
+                                <span className="font-semibold">
+                                    {summary.c2b.rate ?? 0}% matched
+                                </span>{' '}
+                                <span className="text-muted-foreground">
+                                    · {summary.c2b.matched} of{' '}
+                                    {summary.c2b.total} receipts
+                                </span>
+                            </p>
+                        )}
+                    </Card>
+                </div>
 
                 {payments.data.length === 0 ? (
                     <Empty

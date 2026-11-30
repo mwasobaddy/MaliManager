@@ -27,6 +27,7 @@ export default function PaymentReceipt({
     unitName,
     amount,
     currency,
+    paidOn,
     periodStart,
     periodEnd,
     method,
@@ -122,6 +123,15 @@ export default function PaymentReceipt({
                                 </p>
                             </div>
                         </div>
+
+                        {paidOn && (
+                            <div className="mt-4 border-t pt-4">
+                                <p className="text-sm text-muted-foreground">
+                                    Paid on
+                                </p>
+                                <p className="font-medium">{paidOn}</p>
+                            </div>
+                        )}
 
                         {(periodStart || periodEnd) && (
                             <div className="mt-4 border-t pt-4">

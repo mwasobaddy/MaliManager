@@ -126,6 +126,42 @@ class RentArrearsService extends Service
     }
 
     /**
+     * Arrears ageing for the organization: active leases bucketed by how
+     * far past due their oldest unpaid balance is. current holds leases
+     * with nothing owing; 30/60/90+ hold 1–30, 31–60, and 61+ days. A
+     * first-class dataset for reporting (doc 11 consumes it).
+     *
+     * @return array{current: array{leases: int, outstanding: string}, 30: array{leases: int, outstanding: string}, 60: array{leases: int, outstanding: string}, 90+: array{leases: int, outstanding: string}}
+     */
+    public function ageingFor(Organization $organization): array
+    {
+        $leases = Lease::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'active')
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')->orWhereDate('ends_at', '>=', now()->toDateString());
+            })
+            ->get();
+
+        $buckets = [
+            'current' => ['leases' => 0, 'outstanding' => '0.00'],
+            '30' => ['leases' => 0, 'outstanding' => '0.00'],
+            '60' => ['leases' => 0, 'outstanding' => '0.00'],
+            '90+' => ['leases' => 0, 'outstanding' => '0.00'],
+        ];
+
+        foreach ($this->balancesFor($leases) as $balance) {
+            $days = $balance['overdue'] ? $balance['days_overdue'] : 0;
+            $bucket = $days <= 0 ? 'current' : ($days <= 30 ? '30' : ($days <= 60 ? '60' : '90+'));
+
+            $buckets[$bucket]['leases']++;
+            $buckets[$bucket]['outstanding'] = bcadd($buckets[$bucket]['outstanding'], $balance['outstanding'], 2);
+        }
+
+        return $buckets;
+    }
+
+    /**
      * Ids of overdue leases, optionally restricted to properties (staff
      * see only delegated ones). Drives the leases index overdue filter.
      *

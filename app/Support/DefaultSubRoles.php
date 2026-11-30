@@ -116,6 +116,7 @@ class DefaultSubRoles
                     SubPermissionKey::StaffManage,
                     SubPermissionKey::StaffCreate,
                     SubPermissionKey::StaffEdit,
+                    SubPermissionKey::PaymentRecord,
                     SubPermissionKey::AiUse,
                 ],
             ],

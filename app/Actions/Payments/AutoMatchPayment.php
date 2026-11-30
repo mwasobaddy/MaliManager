@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Actions\Payments;
+
+use App\Models\Lease;
+use App\Models\Payment;
+use App\Services\Service;
+use App\Support\PhoneNumber;
+
+/**
+ * Links an unlinked payment to its lease. A candidate is an active lease
+ * in the same organization whose occupant's phone matches the sender and
+ * whose rent equals the amount received (bcmath, 2dp). Exactly one
+ * candidate auto-links and flips the payment to received; zero or
+ * several leave it pending for the suspense queue. Partial payments
+ * never auto-match — finance splits those by hand.
+ *
+ * @return array{matched: bool, candidates: int}
+ */
+class AutoMatchPayment extends Service
+{
+    /**
+     * @return array{matched: bool, candidates: int}
+     */
+    public function handle(Payment $payment, ?string $msisdn = null): array
+    {
+        if ($payment->lease_id !== null || $payment->mpesa_receipt === null) {
+            return ['matched' => false, 'candidates' => 0];
+        }
+
+        $suffix = PhoneNumber::suffix(PhoneNumber::normalize($msisdn ?? $this->senderPhone($payment)));
+
+        if ($suffix === null) {
+            return ['matched' => false, 'candidates' => 0];
+        }
+
+        $candidates = Lease::query()
+            ->where('organization_id', $payment->organization_id)
+            ->where('status', 'active')
+            ->with('person')
+            ->get()
+            ->filter(fn (Lease $lease): bool => $this->isCandidate($lease, $suffix, (string) $payment->amount))
+            ->values();
+
+        if ($candidates->count() !== 1) {
+            return ['matched' => false, 'candidates' => $candidates->count()];
+        }
+
+        $lease = $candidates->first();
+
+        $this->transaction(function () use ($payment, $lease): void {
+            $payment->fill([
+                'lease_id' => $lease->id,
+                'occupant_id' => $lease->occupant_id,
+                'status' => 'received',
+            ]);
+            $this->save($payment);
+        });
+
+        return ['matched' => true, 'candidates' => 1];
+    }
+
+    private function isCandidate(Lease $lease, string $suffix, string $amount): bool
+    {
+        if (bccomp(number_format((float) $lease->rent_amount, 2, '.', ''), $amount, 2) !== 0) {
+            return false;
+        }
+
+        $phone = $lease->person?->phone;
+
+        if ($phone === null || $phone === '') {
+            return false;
+        }
+
+        return PhoneNumber::suffix(PhoneNumber::normalize($phone)) === $suffix;
+    }
+
+    private function senderPhone(Payment $payment): ?string
+    {
+        $notes = $payment->notes ?? '';
+
+        if (preg_match('/MSISDN\s+([+\d][\d\s\-]*)/', $notes, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        return null;
+    }
+}

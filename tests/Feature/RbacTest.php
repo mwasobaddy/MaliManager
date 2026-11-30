@@ -30,7 +30,7 @@ test('sub-permission catalog is seeded', function () {
 test('default sub-roles bundle their expected permissions', function () {
     $caretaker = $this->organization->subRoles()->where('slug', 'caretaker')->first();
 
-    expect($caretaker->subPermissions()->count())->toBe(18)
+    expect($caretaker->subPermissions()->count())->toBe(19)
         // Gates only GET /properties (the picker), which is where the staff
         // landing flow sends a caretaker. Without it they are redirected away.
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::PropertyManage))->toBeTrue()
@@ -48,6 +48,9 @@ test('default sub-roles bundle their expected permissions', function () {
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::LandParcelDelete))->toBeFalse()
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::StaffManage))->toBeTrue()
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::StaffDelete))->toBeFalse()
+        // Caretakers collect rent but never see the full ledger: record-only.
+        ->and($caretaker->hasSubPermissionFor(SubPermissionKey::PaymentRecord))->toBeTrue()
+        ->and($caretaker->hasSubPermissionFor(SubPermissionKey::PaymentManage))->toBeFalse()
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::OccupantDelete))->toBeFalse()
         ->and($caretaker->hasSubPermissionFor(SubPermissionKey::AiUse))->toBeTrue();
 });

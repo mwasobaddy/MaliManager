@@ -71,6 +71,7 @@ import { index as leasesIndex } from '@/routes/tenant/leases';
 import { index as maintenanceIndex } from '@/routes/tenant/maintenance';
 import { index as occupantsIndex } from '@/routes/tenant/occupants';
 import { index as paymentsIndex } from '@/routes/tenant/payments';
+import { create as paymentsCreate } from '@/routes/tenant/payments';
 import {
     dashboard as propertyDashboard,
     index as propertiesIndex,
@@ -118,6 +119,9 @@ export function AppSidebar() {
         context?.permissions?.includes('maintenance.manage') ?? false;
     const canManagePayments =
         context?.permissions?.includes('payment.manage') ?? false;
+    const canRecordPayments =
+        canManagePayments ||
+        (context?.permissions?.includes('payment.record') ?? false);
     const canViewReports =
         context?.permissions?.includes('lease.manage_templates') ?? false;
     const canViewAudit = context?.permissions?.includes('audit.view') ?? false;
@@ -330,6 +334,17 @@ export function AppSidebar() {
                               ),
                           ]
                         : []),
+                    ...(canRecordPayments
+                        ? [
+                              item(
+                                  'Record payment',
+                                  paymentsCreate(),
+                                  Banknote,
+                                  undefined,
+                                  '/payments/create',
+                              ),
+                          ]
+                        : []),
                 ],
             },
             {
@@ -466,6 +481,17 @@ export function AppSidebar() {
                                   Banknote,
                                   undefined,
                                   '/payments',
+                              ),
+                          ]
+                        : []),
+                    ...(canRecordPayments
+                        ? [
+                              item(
+                                  'Record payment',
+                                  paymentsCreate(),
+                                  Banknote,
+                                  undefined,
+                                  '/payments/create',
                               ),
                           ]
                         : []),

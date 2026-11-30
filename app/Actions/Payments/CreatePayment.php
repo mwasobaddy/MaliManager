@@ -32,6 +32,8 @@ class CreatePayment extends Service
                 'status' => $data['status'] ?? 'received',
                 'type' => $data['type'] ?? 'rent',
                 'notes' => $data['notes'] ?? null,
+                'mpesa_receipt' => $data['mpesa_receipt'] ?? null,
+                'deposit_refund_id' => $data['deposit_refund_id'] ?? null,
                 'created_by' => $actor->id,
             ]);
 

@@ -63,6 +63,8 @@ class Payment extends Model
         'period_end',
         'method',
         'reference',
+        'mpesa_receipt',
+        'deposit_refund_id',
         'status',
         'type',
         'notes',
@@ -97,6 +99,11 @@ class Payment extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function refund(): BelongsTo
+    {
+        return $this->belongsTo(DepositRefund::class, 'deposit_refund_id');
     }
 
     public function scopeForOrganization(Builder $query, ?int $organizationId): Builder
