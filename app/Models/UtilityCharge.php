@@ -45,6 +45,7 @@ class UtilityCharge extends Model
         'utility',
         'rate',
         'allocation',
+        'vacancy_rule',
         'master_amount',
         'currency',
         'gl_code',

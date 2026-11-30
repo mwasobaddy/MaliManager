@@ -56,6 +56,7 @@ class UpdateUtilityCharge extends Service
                 'utility' => $charge->kind === UtilityChargeKind::Metered ? UtilityType::tryFrom((string) ($data['utility'] ?? ''))?->value : $charge->utility,
                 'rate' => $charge->kind === UtilityChargeKind::Metered ? $data['rate'] : null,
                 'allocation' => $charge->kind === UtilityChargeKind::Shared ? ($data['allocation'] ?? $charge->allocation) : null,
+                'vacancy_rule' => $charge->kind === UtilityChargeKind::Shared ? ($data['vacancy_rule'] ?? $charge->vacancy_rule ?? 'share') : 'share',
                 'master_amount' => $charge->kind === UtilityChargeKind::Shared ? $data['master_amount'] : null,
                 'currency' => $data['currency'] ?? $charge->currency,
                 'gl_code' => $data['gl_code'] ?? $charge->gl_code,

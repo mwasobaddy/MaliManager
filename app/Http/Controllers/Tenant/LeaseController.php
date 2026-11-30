@@ -7,6 +7,7 @@ use App\Actions\Leases\BulkCreateLeaseAdditionalCharges;
 use App\Actions\Leases\ExportLeases;
 use App\Actions\Leases\SendBulkRentReminders;
 use App\Actions\Leases\SendRentReminder;
+use App\Actions\Leases\SplitUtilityBill;
 use App\Enums\MoveOutNoticeStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\AmendLeaseRentRequest;
@@ -17,6 +18,7 @@ use App\Http\Requests\Tenant\LeaseIndexRequest;
 use App\Http\Requests\Tenant\RemindBulkLeasesRequest;
 use App\Http\Requests\Tenant\RemindLeaseRequest;
 use App\Http\Requests\Tenant\RenewalSuggestionRequest;
+use App\Http\Requests\Tenant\SplitUtilityBillRequest;
 use App\Models\DepositRefund;
 use App\Models\Lease;
 use App\Models\LeaseAdditionalCharge;
@@ -82,6 +84,10 @@ class LeaseController extends Controller
             'focusedLease' => $request->string('mode')->toString() === 'view'
                 ? $this->focusedLease($request->integer('lease'), $property, $arrears)
                 : null,
+            'occupied_leases_count' => Lease::query()
+                ->where('property_id', $property->id)
+                ->active()
+                ->count(),
             'filters' => [
                 'search' => $request->string('search')->trim()->toString(),
                 'status' => $status,
@@ -139,6 +145,34 @@ class LeaseController extends Controller
 
         if ($result['skipped'] > 0) {
             $message .= " Skipped {$result['skipped']} ended.";
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+
+    /**
+     * Posts one utility bill across the occupied leases: a total split
+     * equally, or a fixed amount per occupied lease. Vacant units bill
+     * nobody, and the toast says how many were skipped so the vacancy
+     * stays visible.
+     */
+    public function storeUtilityBill(SplitUtilityBillRequest $request, Property $property, SplitUtilityBill $split): RedirectResponse
+    {
+        $this->authorizePropertyAccess($request, $property);
+
+        $result = $split->handle($request->user(), TenancyContext::organization()->refresh(), $property, $request->validated());
+
+        $each = count($result['per_lease']) > 0 ? $result['per_lease'][0]['amount'] : '0.00';
+        $message = "Posted {$request->string('name')}: {$each} each to {$result['created']} lease".($result['created'] === 1 ? '' : 's').'.';
+
+        if ($result['vacant_units'] > 0) {
+            $message .= " {$result['vacant_units']} vacant unit".($result['vacant_units'] === 1 ? '' : 's').' billed nobody.';
+        }
+
+        if ($result['skipped_currency'] > 0) {
+            $message .= " Skipped {$result['skipped_currency']} foreign-currency.";
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
@@ -236,6 +270,7 @@ class LeaseController extends Controller
             'rent_increment_schedule' => $lease->rent_increment_schedule,
             'increment_preview' => $lease->incrementPreview(),
             'outstanding' => $balances[$lease->id]['outstanding'] ?? '0.00',
+            'expected_utility' => $balances[$lease->id]['expected_utility'] ?? '0.00',
             'is_overdue' => $balances[$lease->id]['overdue'] ?? false,
             'days_overdue' => $balances[$lease->id]['days_overdue'] ?? 0,
             'deposit' => $lease->deposit,

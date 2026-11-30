@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\BulkStoreUtilityReadingRequest;
 use App\Http\Requests\Tenant\ExportUtilityReadingsRequest;
 use App\Http\Requests\Tenant\StoreUtilityReadingRequest;
+use App\Http\Requests\Tenant\UpdateMeteringRequest;
 use App\Http\Requests\Tenant\UtilityReadingIndexRequest;
 use App\Http\Resources\Metering\UtilityReadingResource;
 use App\Models\Property;
@@ -145,6 +146,28 @@ class UtilityReadingController extends Controller
     }
 
     /**
+     * Toggles the metered engine for one property. Settings ride on the
+     * property row so an org can mix metered blocks with simple ones.
+     */
+    public function updateMetering(UpdateMeteringRequest $request): RedirectResponse
+    {
+        $property = Property::query()
+            ->where('organization_id', TenancyContext::organization()?->id)
+            ->whereKey((int) $request->validated()['property_id'])
+            ->firstOrFail();
+
+        $property->settings = [
+            ...($property->settings ?? []),
+            'has_meters' => (bool) $request->validated()['has_meters'],
+        ];
+        $property->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Metering updated.']);
+
+        return back();
+    }
+
+    /**
      * Billing setup per property that already has units: rent coverage, an
      * active charge, and at least one reading. Three bounded queries
      * regardless of property count — the card answers "what's left?" at a
@@ -152,7 +175,7 @@ class UtilityReadingController extends Controller
      * Properties without units are skipped: adding units is the property
      * page's job, not this hub's.
      *
-     * @return list<array{id: int, name: string, slug: string, units_count: int, units_without_rent: int, active_charges: int, latest_reading_on: string|null}>
+     * @return list<array{id: int, name: string, slug: string, units_count: int, units_without_rent: int, active_charges: int, latest_reading_on: string|null, has_meters: bool}>
      */
     private function setup(int $organizationId): array
     {
@@ -168,7 +191,7 @@ class UtilityReadingController extends Controller
                     fn ($query) => $query->whereNull('units.rent_amount')->orWhere('units.rent_amount', '<=', 0)
                 ),
             ])
-            ->get(['id', 'name', 'slug']);
+            ->get(['id', 'name', 'slug', 'settings']);
 
         if ($properties->isEmpty()) {
             return [];
@@ -202,6 +225,7 @@ class UtilityReadingController extends Controller
                 'latest_reading_on' => isset($latestReadings[$property->id])
                     ? CarbonImmutable::parse($latestReadings[$property->id])->toDateString()
                     : null,
+                'has_meters' => (bool) ($property->settings['has_meters'] ?? false),
             ])
             ->all();
     }
@@ -408,6 +432,7 @@ class UtilityReadingController extends Controller
                 'unit_of_measure' => $charge->utility?->unitOfMeasure(),
                 'rate' => $charge->rate,
                 'allocation' => $charge->allocation,
+                'vacancy_rule' => $charge->vacancy_rule ?? 'share',
                 'master_amount' => $charge->master_amount,
                 'currency' => $charge->currency,
                 'gl_code' => $charge->gl_code,

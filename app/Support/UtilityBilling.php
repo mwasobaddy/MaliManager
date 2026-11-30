@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\UtilityChargeKind;
+use App\Models\FxRate;
 use App\Models\Lease;
 use App\Models\LeaseAdditionalCharge;
 use App\Models\Unit;
@@ -21,13 +22,14 @@ use Illuminate\Support\Facades\DB;
  * is computed — nothing is stored — so the numbers always reflect the
  * current readings and the current charge setup.
  *
- * Currency is taken from the lease; a charge in another currency is
- * skipped rather than silently converted (there is no FX source).
+ * A charge in another currency is converted to the lease currency with
+ * the daily Fx rates for display. Arrears deliberately does not convert:
+ * money owed must not float with the exchange rate.
  */
 final class UtilityBilling
 {
     /**
-     * @return array{lines: list<array{charge_id: int, name: string, kind: string, detail: string, amount: string, last_reading: string|null, last_read_on: string|null}>, extra_lines: list<array{extra_id: int, name: string, kind: string, detail: string, amount: string}>, metered: string, fixed: string, shared: string, extras: string, total: string}
+     * @return array{lines: list<array{charge_id: int, name: string, kind: string, detail: string, amount: string, absorbed: string, last_reading: string|null, last_read_on: string|null}>, extra_lines: list<array{extra_id: int, name: string, kind: string, detail: string, amount: string}>, metered: string, fixed: string, shared: string, absorbed: string, extras: string, total: string}
      */
     public static function breakdownForLease(Lease $lease): array
     {
@@ -38,23 +40,25 @@ final class UtilityBilling
         $charges = UtilityCharge::query()
             ->where('property_id', $lease->property_id)
             ->where('is_active', true)
-            ->where('currency', $lease->currency ?? 'KES')
             ->whereHas('units', fn ($query) => $query->where('units.id', $lease->unit_id))
             ->with(['units' => fn ($query) => $query->where('units.id', $lease->unit_id)])
             ->get();
+
+        $toCurrency = strtoupper((string) ($lease->currency ?? 'KES'));
 
         $lines = [];
         $extraLines = [];
         $metered = '0.00';
         $fixed = '0.00';
         $shared = '0.00';
+        $absorbed = '0.00';
         $extras = '0.00';
 
         $sharedCharges = $charges->where('kind', UtilityChargeKind::Shared);
         $sharedShares = self::sharesForCharges($sharedCharges, $lease->property_id);
 
         foreach (self::extrasForLease($lease) as $extra) {
-            $amount = number_format((float) $extra->amount, 2, '.', '');
+            $amount = self::inLease(number_format((float) $extra->amount, 2, '.', ''), $extra->currency, $toCurrency);
             $extraLines[] = [
                 'extra_id' => $extra->id,
                 'name' => $extra->name,
@@ -75,13 +79,14 @@ final class UtilityBilling
             if ($charge->kind === UtilityChargeKind::Metered && $charge->utility !== null) {
                 $unbilled = self::unbilledConsumption($lease->unit_id, $charge->utility->value, $pivot->last_billed_reading_id);
                 $rate = rtrim(rtrim((string) ($charge->rate ?? 0), '0'), '.');
-                $amount = bcmul($unbilled['consumption'], (string) ($charge->rate ?? 0), 2);
+                $amount = self::inLease(bcmul($unbilled['consumption'], (string) ($charge->rate ?? 0), 2), $charge->currency, $toCurrency);
                 $lines[] = [
                     'charge_id' => $charge->id,
                     'name' => $charge->name,
                     'kind' => $charge->kind->value,
                     'detail' => "{$unbilled['consumption']} {$charge->utility->unitOfMeasure()} × {$rate}",
                     'amount' => $amount,
+                    'absorbed' => '0.00',
                     'last_reading' => $unbilled['last_reading'] !== null ? "{$unbilled['last_reading']} {$charge->utility->unitOfMeasure()}" : null,
                     'last_read_on' => $unbilled['last_read_on'],
                 ];
@@ -91,13 +96,14 @@ final class UtilityBilling
             }
 
             if ($charge->kind === UtilityChargeKind::Fixed && $pivot->amount !== null) {
-                $amount = number_format((float) $pivot->amount, 2, '.', '');
+                $amount = self::inLease(number_format((float) $pivot->amount, 2, '.', ''), $charge->currency, $toCurrency);
                 $lines[] = [
                     'charge_id' => $charge->id,
                     'name' => $charge->name,
                     'kind' => $charge->kind->value,
                     'detail' => 'per period',
                     'amount' => $amount,
+                    'absorbed' => '0.00',
                     'last_reading' => null,
                     'last_read_on' => null,
                 ];
@@ -114,16 +120,20 @@ final class UtilityBilling
                     continue;
                 }
 
+                $amount = self::inLease($amount, $charge->currency, $toCurrency);
+
                 $lines[] = [
                     'charge_id' => $charge->id,
                     'name' => $charge->name,
                     'kind' => $charge->kind->value,
                     'detail' => $share['detail'],
                     'amount' => $amount,
+                    'absorbed' => $share['absorbed'],
                     'last_reading' => null,
                     'last_read_on' => null,
                 ];
                 $shared = bcadd($shared, $amount, 2);
+                $absorbed = bcadd($absorbed, $share['absorbed'], 2);
             }
         }
 
@@ -133,6 +143,7 @@ final class UtilityBilling
             'metered' => $metered,
             'fixed' => $fixed,
             'shared' => $shared,
+            'absorbed' => $absorbed,
             'extras' => $extras,
             'total' => bcadd(bcadd(bcadd((string) ($lease->rent_amount ?? 0), bcadd($metered, $fixed, 2), 2), $shared, 2), $extras, 2),
         ];
@@ -152,12 +163,10 @@ final class UtilityBilling
 
         foreach ($leases->groupBy('property_id') as $leasesInProperty) {
             $propertyId = (int) $leasesInProperty->first()->property_id;
-            $currency = (string) ($leasesInProperty->first()->currency ?? 'KES');
 
             $charges = UtilityCharge::query()
                 ->where('property_id', $propertyId)
                 ->where('is_active', true)
-                ->where('currency', $currency)
                 ->with(['units' => fn ($query) => $query->whereIn(
                     'units.id',
                     $leasesInProperty->map(fn (Lease $lease) => $lease->unit_id)->filter()->all()
@@ -182,6 +191,7 @@ final class UtilityBilling
             );
 
             foreach ($leasesInProperty as $lease) {
+                $toCurrency = strtoupper((string) ($lease->currency ?? 'KES'));
                 $metered = '0.00';
                 $fixed = '0.00';
                 $shared = '0.00';
@@ -194,13 +204,13 @@ final class UtilityBilling
                             $pivot->last_billed_reading_id,
                             $charge->utility->value
                         );
-                        $metered = bcadd($metered, bcmul($unbilled['consumption'], (string) ($charge->rate ?? 0), 2), 2);
+                        $metered = bcadd($metered, self::inLease(bcmul($unbilled['consumption'], (string) ($charge->rate ?? 0), 2), $charge->currency, $toCurrency), 2);
                     } elseif ($charge->kind === UtilityChargeKind::Fixed && $pivot->amount !== null) {
-                        $fixed = bcadd($fixed, number_format((float) $pivot->amount, 2, '.', ''), 2);
+                        $fixed = bcadd($fixed, self::inLease(number_format((float) $pivot->amount, 2, '.', ''), $charge->currency, $toCurrency), 2);
                     } elseif ($charge->kind === UtilityChargeKind::Shared) {
                         $share = $sharedShares[$charge->id] ?? null;
                         $amount = $share['units'][(int) $lease->unit_id] ?? '0.00';
-                        $shared = bcadd($shared, $amount, 2);
+                        $shared = bcadd($shared, self::inLease($amount, $charge->currency, $toCurrency), 2);
                     }
                 }
 
@@ -221,8 +231,13 @@ final class UtilityBilling
      * Per-charge shares for a batch of shared (RUBS) charges: one pivot
      * query and one active-lease count regardless of charge count.
      *
+     * Vacancy rule `share` (default) spreads the whole master across
+     * occupied units. `absorb` bills every assigned unit its equal slice
+     * and leaves the vacant slices to the landlord as a visible absorbed
+     * cost instead of silently inflating other tenants' bills.
+     *
      * @param  Collection<int, UtilityCharge>  $sharedCharges
-     * @return array<int, array{units: array<int, string>, detail: string}>
+     * @return array<int, array{units: array<int, string>, absorbed: string, detail: string}>
      */
     private static function sharesForCharges(Collection $sharedCharges, int $propertyId): array
     {
@@ -258,6 +273,12 @@ final class UtilityBilling
                 continue;
             }
 
+            if (($charge->vacancy_rule ?? 'share') === 'absorb') {
+                $result[$charge->id] = self::absorbedShares($charge, $unitIds, $counts);
+
+                continue;
+            }
+
             $weights = [];
             foreach ($unitIds as $unitId) {
                 $weights[$unitId] = $charge->allocation === 'occupants'
@@ -278,11 +299,42 @@ final class UtilityBilling
 
             $result[$charge->id] = [
                 'units' => self::sharedShares($master, $weights),
+                'absorbed' => '0.00',
                 'detail' => "shared master {$master} {$charge->currency} ÷ {$divisor} {$basis}",
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * Absorb-mode shares: every assigned unit owns an equal slice, occupied
+     * units are billed, and the vacant slices sum to the landlord's
+     * absorbed cost. Largest-remainder keeps the slices tied to the cent.
+     *
+     * @param  list<int>  $unitIds
+     * @param  array<int, int>  $counts  active leases per unit
+     * @return array{units: array<int, string>, absorbed: string, detail: string}
+     */
+    private static function absorbedShares(UtilityCharge $charge, array $unitIds, array $counts): array
+    {
+        $master = number_format((float) ($charge->master_amount ?? 0), 2, '.', '');
+        $slices = self::sharedShares($master, array_fill_keys($unitIds, 1));
+
+        $absorbed = '0.00';
+        foreach ($unitIds as $unitId) {
+            if (($counts[$unitId] ?? 0) === 0) {
+                $absorbed = bcadd($absorbed, $slices[$unitId], 2);
+            }
+        }
+
+        $vacant = count(array_filter($unitIds, fn (int $unitId): bool => ($counts[$unitId] ?? 0) === 0));
+
+        return [
+            'units' => $slices,
+            'absorbed' => $absorbed,
+            'detail' => "shared master {$master} {$charge->currency} ÷ ".count($unitIds)." units, {$absorbed} absorbed ({$vacant} vacant)",
+        ];
     }
 
     /**
@@ -475,7 +527,6 @@ final class UtilityBilling
         return LeaseAdditionalCharge::query()
             ->where('lease_id', $lease->id)
             ->where('is_active', true)
-            ->where('currency', $lease->currency ?? 'KES')
             ->orderBy('name')
             ->get()
             ->filter(fn (LeaseAdditionalCharge $extra): bool => $extra->kind !== 'one_time' || $extra->consumed_at === null)
@@ -484,7 +535,8 @@ final class UtilityBilling
 
     /**
      * Billable extras per lease for a batch already grouped to one property:
-     * one query regardless of row count.
+     * one query regardless of row count. Foreign-currency extras convert to
+     * each lease's currency with the daily Fx rates.
      *
      * @param  Collection<int, Lease>  $leases
      * @return array<int, string> lease id => subtotal
@@ -492,23 +544,85 @@ final class UtilityBilling
     private static function extrasTotals(Collection $leases): array
     {
         $byLease = [];
-        $currency = (string) ($leases->first()?->currency ?? 'KES');
-        $ids = $leases->map(fn (Lease $lease) => $lease->id)->all();
+        $currencies = [];
+        $ids = [];
+        foreach ($leases as $lease) {
+            $ids[] = $lease->id;
+            $currencies[$lease->id] = strtoupper((string) ($lease->currency ?? 'KES'));
+        }
 
         $extras = LeaseAdditionalCharge::query()
             ->whereIn('lease_id', $ids)
             ->where('is_active', true)
-            ->where('currency', $currency)
             ->get();
 
         foreach ($extras as $extra) {
             if ($extra->kind === 'one_time' && $extra->consumed_at !== null) {
                 continue;
             }
-            $byLease[$extra->lease_id] = bcadd($byLease[$extra->lease_id] ?? '0.00', number_format((float) $extra->amount, 2, '.', ''), 2);
+            $byLease[$extra->lease_id] = bcadd(
+                $byLease[$extra->lease_id] ?? '0.00',
+                self::inLease(number_format((float) $extra->amount, 2, '.', ''), $extra->currency, $currencies[$extra->lease_id] ?? 'KES'),
+                2
+            );
         }
 
         return $byLease;
+    }
+
+    /**
+     * Same-currency passthrough, cross-currency conversion through KES.
+     * Unknown currencies convert 1:1 so a missing rate never blanks a bill.
+     */
+    private static function inLease(string $amount, ?string $from, string $to): string
+    {
+        if ($from === null || strtoupper($from) === strtoupper($to)) {
+            return $amount;
+        }
+
+        return self::convertThroughKes($amount, $from, $to);
+    }
+
+    /**
+     * Foreign-to-foreign conversion through KES: amount → KES at the stored
+     * rate, then KES → target by dividing. No target rate row means 1:1.
+     */
+    private static function convertThroughKes(string $amount, string $from, string $to): string
+    {
+        $kes = Fx::toKes($amount, $from);
+
+        if (strtoupper($to) === 'KES') {
+            return $kes;
+        }
+
+        $rate = FxRate::query()->where('currency', strtoupper($to))->value('rate_to_kes');
+
+        if ($rate === null || bccomp((string) $rate, '0', 6) === 0) {
+            return $amount;
+        }
+
+        return number_format((float) bcdiv($kes, (string) $rate, 6), 2, '.', '');
+    }
+
+    /**
+     * Landlord-absorbed shared-bill cost for one property this period: the
+     * vacant slices of absorb-rule charges. Display only — absorbed money
+     * is never billed to any lease.
+     */
+    public static function absorbedForProperty(int $propertyId): string
+    {
+        $charges = UtilityCharge::query()
+            ->where('property_id', $propertyId)
+            ->where('is_active', true)
+            ->where('kind', UtilityChargeKind::Shared)
+            ->get();
+
+        $absorbed = '0.00';
+        foreach (self::sharesForCharges($charges, $propertyId) as $share) {
+            $absorbed = bcadd($absorbed, $share['absorbed'], 2);
+        }
+
+        return $absorbed;
     }
 
     /**
@@ -516,6 +630,6 @@ final class UtilityBilling
      */
     private static function empty(): array
     {
-        return ['lines' => [], 'extra_lines' => [], 'metered' => '0.00', 'fixed' => '0.00', 'shared' => '0.00', 'extras' => '0.00', 'total' => '0.00'];
+        return ['lines' => [], 'extra_lines' => [], 'metered' => '0.00', 'fixed' => '0.00', 'shared' => '0.00', 'absorbed' => '0.00', 'extras' => '0.00', 'total' => '0.00'];
     }
 }

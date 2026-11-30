@@ -29,6 +29,11 @@ return new class extends Migration
             // Shared-bill split basis: `equal` or `occupants`. Only read for
             // the shared kind; other kinds leave it null.
             $table->string('allocation', 16)->nullable();
+            // Who eats the vacant slices of a shared bill: `share` spreads
+            // the whole master across occupied units, `absorb` bills every
+            // assigned unit its equal slice and leaves the vacant slices
+            // to the landlord as a visible absorbed cost.
+            $table->string('vacancy_rule', 16)->default('share');
             // The current master bill total for a shared charge, refreshed
             // by the landlord when each new master bill arrives. Per-period
             // invoicing (Phase B) will snapshot it per invoice instead.

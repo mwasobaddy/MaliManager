@@ -16,6 +16,7 @@ import {
     Sparkles,
     SquarePen,
     Trash2,
+    Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionIconButton } from '@/components/action-icon-button';
@@ -74,6 +75,7 @@ import {
     store as storeExtra,
     update as updateExtra,
 } from '@/routes/tenant/leases/additional-charges';
+import { store as storeUtilityBill } from '@/routes/tenant/leases/utility-bill';
 import { agreement as agreementPrintRoute } from '@/routes/tenant/occupants';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 import { acknowledge as acknowledgeMoveOut } from '@/routes/tenant/move-out-notices';
@@ -85,6 +87,7 @@ type UtilityBreakdownLine = {
     kind: string;
     detail: string;
     amount: string;
+    absorbed: string;
     last_reading: string | null;
     last_read_on: string | null;
 };
@@ -140,6 +143,8 @@ type LeaseRow = {
     property_name?: string | null;
     expiring_soon?: boolean;
     outstanding: string;
+    /** Utility extras inside the outstanding balance. */
+    expected_utility: string;
     is_overdue: boolean;
     days_overdue: number;
     last_reminded_ago: string | null;
@@ -184,6 +189,8 @@ type Props = {
         links?: unknown;
     };
     focusedLease: LeaseRow | null;
+    /** Occupied leases in this property: the bill-splitting denominator. */
+    occupied_leases_count: number;
     filters: {
         search: string;
         status: string;
@@ -195,7 +202,11 @@ type Props = {
 /** Debounce so a fast typist issues one request, not one per keystroke. */
 const SEARCH_DEBOUNCE_MS = 350;
 
-export default function LeasesIndex({ leases, focusedLease }: Props) {
+export default function LeasesIndex({
+    leases,
+    focusedLease,
+    occupied_leases_count,
+}: Props) {
     const { context } = usePage().props;
     const propertySlug = context?.property?.slug ?? '';
     const permissions = context?.permissions ?? [];
@@ -366,6 +377,23 @@ export default function LeasesIndex({ leases, focusedLease }: Props) {
         setBulkExtraKind('fixed');
         setBulkExtraCurrency('KES');
         setOverlayParam('bulkExtra', 'new');
+    }
+
+    // Utility bill: one total split equally across every occupied lease,
+    // posted as one-time extras. Vacant units bill nobody.
+    const isUtilityBillOpen = query.get('utilityBill') === 'new';
+    const [utilityBillCurrency, setUtilityBillCurrency] = useState('KES');
+
+    function openUtilityBillCreate() {
+        setUtilityBillCurrency('KES');
+        setOverlayParam('utilityBill', 'new');
+    }
+
+    function closeUtilityBillSheet() {
+        setOverlayParam('utilityBill', null, {
+            replace: true,
+            only: ['leases', 'focusedLease'],
+        });
     }
 
     function closeBulkExtraSheet() {
@@ -940,6 +968,20 @@ export default function LeasesIndex({ leases, focusedLease }: Props) {
                               row.original.currency,
                           )
                         : '—'}
+                    {row.original.expected_utility !== '0.00' &&
+                        row.original.expected_utility !== undefined && (
+                            <span
+                                className="block text-xs text-muted-foreground"
+                                title="Utility extras inside this balance"
+                            >
+                                incl.{' '}
+                                {formatMoney(
+                                    row.original.expected_utility,
+                                    row.original.currency,
+                                )}{' '}
+                                utilities
+                            </span>
+                        )}
                 </span>
             ),
         },
@@ -1130,6 +1172,15 @@ export default function LeasesIndex({ leases, focusedLease }: Props) {
                                 className="coarse:min-h-9 coarse:min-w-9"
                                 onClick={() => setOverlayParam('export', '1')}
                             />
+                            {canManageExtras && (
+                                <ActionIconButton
+                                    icon={<Zap />}
+                                    label="Add utility bill"
+                                    color="teal"
+                                    className="coarse:min-h-9 coarse:min-w-9"
+                                    onClick={openUtilityBillCreate}
+                                />
+                            )}
                         </div>
                         <ActionIconButton
                             icon={<MoreHorizontal />}
@@ -1661,6 +1712,18 @@ export default function LeasesIndex({ leases, focusedLease }: Props) {
                                                                 : ''}
                                                         </span>
                                                     )}
+                                                    {line.absorbed !==
+                                                        '0.00' && (
+                                                        <span className="text-muted-foreground">
+                                                            {' '}
+                                                            ·{' '}
+                                                            {formatMoney(
+                                                                line.absorbed,
+                                                                viewedLease.currency,
+                                                            )}{' '}
+                                                            absorbed by landlord
+                                                        </span>
+                                                    )}
                                                 </dd>
                                                 <dd className="text-right font-medium tabular-nums">
                                                     {formatMoney(
@@ -2121,6 +2184,139 @@ export default function LeasesIndex({ leases, focusedLease }: Props) {
                                         id="bulk-extra-gl-code"
                                         name="gl_code"
                                         placeholder="4100-levy"
+                                        maxLength={32}
+                                    />
+                                    <InputError message={errors.gl_code} />
+                                </CollapsibleContent>
+                            </Collapsible>
+                        </>
+                    )}
+                </Form>
+            </ResponsiveOverlay>
+
+            <ResponsiveOverlay
+                open={isUtilityBillOpen}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        closeUtilityBillSheet();
+                    }
+                }}
+                title="Add utility bill to rent"
+                description={
+                    occupied_leases_count > 0
+                        ? `Split equally across ${occupied_leases_count} occupied ${occupied_leases_count === 1 ? 'lease' : 'leases'}. Vacant units bill nobody.`
+                        : 'No occupied leases to bill yet.'
+                }
+                footer={
+                    <OverlayFooter
+                        onCancel={closeUtilityBillSheet}
+                        actions={[
+                            {
+                                label: 'Post bill',
+                                form: 'lease-utility-bill-form',
+                                type: 'submit',
+                            },
+                        ]}
+                    />
+                }
+            >
+                <Form
+                    key="utility-bill-new"
+                    id="lease-utility-bill-form"
+                    {...storeUtilityBill.form({
+                        property: propertySlug,
+                    })}
+                    options={{ preserveScroll: true }}
+                    onSuccess={closeUtilityBillSheet}
+                    className="grid gap-4 py-2"
+                >
+                    {({ errors }) => (
+                        <>
+                            <input type="hidden" name="mode" value="equal" />
+                            <div className="grid gap-2">
+                                <Label htmlFor="utility-bill-name">
+                                    Bill name
+                                </Label>
+                                <Input
+                                    id="utility-bill-name"
+                                    name="name"
+                                    placeholder="Water — November"
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="utility-bill-total">
+                                        Total ({utilityBillCurrency})
+                                    </Label>
+                                    <Input
+                                        id="utility-bill-total"
+                                        name="total"
+                                        type="number"
+                                        inputMode="decimal"
+                                        step="0.01"
+                                        min="0"
+                                        placeholder="6000.00"
+                                    />
+                                    <InputError message={errors.total} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="utility-bill-currency">
+                                        Currency
+                                    </Label>
+                                    <input
+                                        type="hidden"
+                                        name="currency"
+                                        value={utilityBillCurrency}
+                                    />
+                                    <Select
+                                        value={utilityBillCurrency}
+                                        onValueChange={setUtilityBillCurrency}
+                                    >
+                                        <SelectTrigger
+                                            id="utility-bill-currency"
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder="Select currency" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {['KES', 'USD', 'EUR', 'GBP'].map(
+                                                (value) => (
+                                                    <SelectItem
+                                                        key={value}
+                                                        value={value}
+                                                    >
+                                                        {value}
+                                                    </SelectItem>
+                                                ),
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.currency} />
+                                </div>
+                            </div>
+
+                            <Collapsible className="group/collapsible">
+                                <CollapsibleTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="justify-start gap-1 px-0 text-muted-foreground"
+                                    >
+                                        <ChevronRight className="size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                        Accounting (optional)
+                                    </Button>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="grid gap-2 pt-2">
+                                    <Label htmlFor="utility-bill-gl-code">
+                                        Accounting code
+                                    </Label>
+                                    <Input
+                                        id="utility-bill-gl-code"
+                                        name="gl_code"
+                                        placeholder="4100-water"
                                         maxLength={32}
                                     />
                                     <InputError message={errors.gl_code} />

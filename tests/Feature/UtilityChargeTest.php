@@ -508,3 +508,137 @@ test('the agreement utility_charges token lists active charges', function () {
         ->and($html)->toContain('500.00 KES per period')
         ->and($html)->not->toContain('{{utility_charges}}');
 });
+
+test('an absorb-rule shared charge bills occupied slices and reports the vacant cost', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = utilityOrganization($owner);
+    $property = utilityProperty($organization, $owner);
+    [$unitA] = [makeUnitWithLease($organization, $owner, $property, 'A1')[0]];
+    [$unitB, $leaseB] = makeUnitWithLease($organization, $owner, $property, 'B2');
+    [$unitC] = [makeUnitWithLease($organization, $owner, $property, 'C3')[0]];
+    $vacant = $property->units()->create(['name' => 'A9', 'status' => 'vacant', 'created_by' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(utilityChargeUrl($organization, '/utilities/charges'), chargePayload($property, [$unitA->id, $unitB->id, $unitC->id, $vacant->id], [
+            'name' => 'Water master',
+            'kind' => 'shared',
+            'utility' => null,
+            'rate' => null,
+            'allocation' => 'equal',
+            'vacancy_rule' => 'absorb',
+            'master_amount' => '6000.00',
+        ]))
+        ->assertRedirect();
+
+    $breakdown = UtilityBilling::breakdownForLease($leaseB->fresh());
+
+    // Four equal slices of 1500: three billed, one absorbed.
+    expect($breakdown['shared'])->toBe('1500.00')
+        ->and($breakdown['absorbed'])->toBe('1500.00')
+        ->and($breakdown['lines'][0]['absorbed'])->toBe('1500.00')
+        ->and($breakdown['lines'][0]['detail'])->toContain('absorbed')
+        ->and(UtilityBilling::absorbedForProperty($property->id))->toBe('1500.00');
+});
+
+test('a share-rule shared charge reports no absorbed cost', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = utilityOrganization($owner);
+    $property = utilityProperty($organization, $owner);
+    [$unitA] = [makeUnitWithLease($organization, $owner, $property, 'A1')[0]];
+    [$unitB, $leaseB] = makeUnitWithLease($organization, $owner, $property, 'B2');
+    $vacant = $property->units()->create(['name' => 'A9', 'status' => 'vacant', 'created_by' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(utilityChargeUrl($organization, '/utilities/charges'), chargePayload($property, [$unitA->id, $unitB->id, $vacant->id], [
+            'name' => 'Water master',
+            'kind' => 'shared',
+            'utility' => null,
+            'rate' => null,
+            'allocation' => 'equal',
+            'master_amount' => '6000.00',
+        ]))
+        ->assertRedirect();
+
+    $breakdown = UtilityBilling::breakdownForLease($leaseB->fresh());
+
+    expect($breakdown['shared'])->toBe('2000.00')
+        ->and($breakdown['absorbed'])->toBe('0.00')
+        ->and(UtilityBilling::absorbedForProperty($property->id))->toBe('0.00');
+});
+
+test('vacancy rule rejects unknown values and updates cleanly', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = utilityOrganization($owner);
+    $property = utilityProperty($organization, $owner);
+    [$unit] = [makeUnitWithLease($organization, $owner, $property, 'A1')[0]];
+
+    $this->actingAs($owner)
+        ->from(utilityChargeUrl($organization, '/utilities'))
+        ->post(utilityChargeUrl($organization, '/utilities/charges'), chargePayload($property, [$unit->id], [
+            'name' => 'Water master',
+            'kind' => 'shared',
+            'utility' => null,
+            'rate' => null,
+            'allocation' => 'equal',
+            'vacancy_rule' => 'landlord-pays-everything',
+            'master_amount' => '6000.00',
+        ]))
+        ->assertRedirect();
+
+    expect(UtilityCharge::count())->toBe(0);
+
+    $charge = UtilityCharge::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'name' => 'Water master',
+        'kind' => 'shared',
+        'allocation' => 'equal',
+        'master_amount' => '6000.00',
+        'currency' => 'KES',
+        'is_active' => true,
+        'created_by' => $owner->id,
+    ]);
+    $charge->units()->attach($unit->id);
+
+    $this->actingAs($owner)
+        ->put(utilityChargeUrl($organization, "/utilities/charges/{$charge->id}"), [
+            'name' => 'Water master',
+            'allocation' => 'equal',
+            'vacancy_rule' => 'absorb',
+            'master_amount' => '6000.00',
+            'currency' => 'KES',
+            'unit_ids' => [$unit->id],
+        ])
+        ->assertRedirect();
+
+    expect($charge->fresh()->vacancy_rule)->toBe('absorb');
+});
+
+test('landlord toggles meters per property and others are refused', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = utilityOrganization($owner);
+    $property = utilityProperty($organization, $owner);
+    $property->units()->create(['name' => 'A1', 'status' => 'vacant', 'created_by' => $owner->id]);
+
+    $url = utilityChargeUrl($organization, '/utilities/metering');
+
+    $this->actingAs($owner)->put($url, ['property_id' => $property->id, 'has_meters' => true])->assertRedirect();
+
+    expect($property->fresh()->settings['has_meters'])->toBeTrue();
+
+    $this->actingAs($owner)
+        ->get(utilityChargeUrl($organization, '/utilities'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('setup.0.has_meters', true));
+
+    $agent = User::factory()->create(['onboarded_at' => now()]);
+    $organization->users()->attach($agent->id, [
+        'sub_role_id' => $organization->subRoles()->where('slug', 'agent')->first()->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($agent)->put($url, ['property_id' => $property->id, 'has_meters' => false])->assertRedirect();
+    assertErrorToast();
+
+    expect($property->fresh()->settings['has_meters'])->toBeTrue();
+});

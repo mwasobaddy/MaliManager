@@ -64,6 +64,7 @@ export type UtilityChargeRow = {
     unit_of_measure: string | null;
     rate: string | null;
     allocation: string | null;
+    vacancy_rule: string | null;
     master_amount: string | null;
     currency: string;
     gl_code: string | null;
@@ -91,6 +92,7 @@ export type SetupProperty = {
     units_without_rent: number;
     active_charges: number;
     latest_reading_on: string | null;
+    has_meters: boolean;
 };
 
 /**

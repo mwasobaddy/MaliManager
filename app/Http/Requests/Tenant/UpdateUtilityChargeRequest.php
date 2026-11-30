@@ -27,6 +27,7 @@ class UpdateUtilityChargeRequest extends FormRequest
             'utility' => ['nullable', Rule::enum(UtilityType::class)],
             'rate' => ['nullable', 'numeric', 'min:0'],
             'allocation' => ['nullable', 'string', Rule::in(['equal', 'occupants'])],
+            'vacancy_rule' => ['nullable', 'string', Rule::in(['share', 'absorb'])],
             'master_amount' => ['nullable', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],
             'gl_code' => ['nullable', 'string', 'max:32'],

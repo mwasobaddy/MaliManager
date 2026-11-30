@@ -23,15 +23,18 @@ class RentArrearsService extends Service
     /**
      * Balances for the given active leases, keyed by lease id. One
      * payments aggregate covers the whole batch — no per-lease queries.
+     * Utility extras ride along as their own bucket (see balanceFor).
      *
      * @param  Collection<int, Lease>  $leases
-     * @return array<int, array{lease: Lease, expected: string, paid: string, outstanding: string, overdue: bool, days_overdue: int, latest_due_date: ?string}>
+     * @return array<int, array{lease: Lease, expected: string, expected_utility: string, paid: string, outstanding: string, overdue: bool, days_overdue: int, latest_due_date: ?string}>
      */
     public function balancesFor(Collection $leases): array
     {
         if ($leases->isEmpty()) {
             return [];
         }
+
+        $leases->loadMissing('additionalCharges:id,lease_id,kind,amount,currency,is_active,consumed_at,created_at');
 
         $paidByLease = Payment::query()
             ->whereIn('lease_id', $leases->modelKeys())
@@ -63,7 +66,7 @@ class RentArrearsService extends Service
      * batch path loads them once); otherwise they are queried.
      *
      * @param  list<array{date: string, amount: string}>|null  $rates
-     * @return array{lease: Lease, expected: string, paid: string, outstanding: string, overdue: bool, days_overdue: int, latest_due_date: ?string}
+     * @return array{lease: Lease, expected: string, expected_utility: string, paid: string, outstanding: string, overdue: bool, days_overdue: int, latest_due_date: ?string}
      */
     public function balanceFor(Lease $lease, ?string $paid = null, ?array $rates = null): array
     {
@@ -78,7 +81,8 @@ class RentArrearsService extends Service
             $expected = bcadd($expected, $this->rateFor($rates, $due, $lease), 2);
         }
 
-        $outstanding = bcsub($expected, number_format((float) $paid, 2, '.', ''), 2);
+        $expectedUtility = $this->expectedUtility($lease, $dueDates);
+        $outstanding = bcsub(bcadd($expected, $expectedUtility, 2), number_format((float) $paid, 2, '.', ''), 2);
         // Only active leases can be overdue: ended ones keep their final
         // balance for display, but nothing is due anymore.
         $overdue = $lease->isActive() && bccomp($outstanding, '0', 2) === 1 && $dueDates !== [];
@@ -88,12 +92,58 @@ class RentArrearsService extends Service
         return [
             'lease' => $lease,
             'expected' => $expected,
+            'expected_utility' => $expectedUtility,
             'paid' => number_format((float) $paid, 2, '.', ''),
             'outstanding' => $outstanding,
             'overdue' => $overdue,
             'days_overdue' => $overdue && $latest !== null ? (int) $latest->diffInDays(now()) : 0,
             'latest_due_date' => $latest?->toDateString(),
         ];
+    }
+
+    /**
+     * Utility money a lease owes on top of rent: active one-time extras
+     * count once, active fixed extras count once per elapsed rent period
+     * since the extra was created. Inactive extras never count, and
+     * consumed one-time extras drop out. Currency follows the lease;
+     * foreign-currency extras wait for conversion and are skipped.
+     *
+     * @param  list<CarbonImmutable>  $dueDates
+     */
+    private function expectedUtility(Lease $lease, array $dueDates): string
+    {
+        $extras = $lease->relationLoaded('additionalCharges')
+            ? $lease->additionalCharges
+            : $lease->additionalCharges()->get(['id', 'lease_id', 'kind', 'amount', 'currency', 'is_active', 'consumed_at', 'created_at']);
+
+        $total = '0.00';
+        $currency = strtoupper((string) ($lease->currency ?? 'KES'));
+
+        foreach ($extras as $extra) {
+            if (! $extra->is_active || strtoupper((string) $extra->currency) !== $currency) {
+                continue;
+            }
+
+            $amount = number_format((float) $extra->amount, 2, '.', '');
+
+            if ($extra->kind === 'one_time') {
+                if ($extra->consumed_at === null) {
+                    $total = bcadd($total, $amount, 2);
+                }
+
+                continue;
+            }
+
+            $periods = 0;
+            foreach ($dueDates as $due) {
+                if ($due->toDateString() >= $extra->created_at->toDateString()) {
+                    $periods++;
+                }
+            }
+            $total = bcadd($total, bcmul($amount, (string) $periods, 2), 2);
+        }
+
+        return $total;
     }
 
     /**

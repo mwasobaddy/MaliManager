@@ -52,11 +52,7 @@ import { TableOverflowMenu } from '@/components/table-overflow-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
-import {
-    destroy as destroyUtilityCharge,
-    store as storeUtilityCharge,
-    update as updateUtilityCharge,
-} from '@/routes/tenant/utilities/charges';
+import { index as leasesIndex } from '@/routes/tenant/leases';
 import { index as unitsIndex } from '@/routes/tenant/units';
 import {
     bulkStore as bulkStoreUtilityReadings,
@@ -64,6 +60,12 @@ import {
     index as utilitiesIndex,
     store as storeUtilityReading,
 } from '@/routes/tenant/utilities';
+import {
+    destroy as destroyUtilityCharge,
+    store as storeUtilityCharge,
+    update as updateUtilityCharge,
+} from '@/routes/tenant/utilities/charges';
+import { update as updateMetering } from '@/routes/tenant/utilities/metering';
 import type {
     ChargeProperty,
     PaginatedReadings,
@@ -109,6 +111,23 @@ export default function UtilitiesIndex({
     const canManageCharges = (context?.permissions ?? []).includes(
         'utility.manage',
     );
+    // The metered engine (bulk grid, metered rates, export) shows only
+    // where a landlord opted a property in. Everyone else bills the
+    // simple way: fixed amounts and shared bills, or one screen that
+    // posts a bill straight to rent.
+    const hasMetered = setup.some((property) => property.has_meters);
+
+    function setPropertyMeters(propertyId: number, hasMeters: boolean) {
+        router.put(
+            updateMetering.url(),
+            { property_id: propertyId, has_meters: hasMeters ? '1' : '0' },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['setup'],
+            },
+        );
+    }
     const [isTableLoading, setIsTableLoading] = useState(false);
     const [isMoreOpen, setIsMoreOpen] = useState(false);
     const [createUtility, setCreateUtility] = useState('');
@@ -238,13 +257,16 @@ export default function UtilitiesIndex({
     const [chargePropertyId, setChargePropertyId] = useState('');
     const [chargeKind, setChargeKind] = useState<
         'metered' | 'fixed' | 'shared'
-    >('metered');
+    >(() =>
+        setup.some((property) => property.has_meters) ? 'metered' : 'fixed',
+    );
     const [chargeUtility, setChargeUtility] = useState('');
     const [chargeRate, setChargeRate] = useState('');
     const [chargeCurrency, setChargeCurrency] = useState('KES');
     const [chargeIsActive, setChargeIsActive] = useState(true);
     const [chargeUnitIds, setChargeUnitIds] = useState<number[]>([]);
     const [chargeAllocation, setChargeAllocation] = useState('equal');
+    const [chargeVacancyRule, setChargeVacancyRule] = useState('share');
     const [chargeMasterAmount, setChargeMasterAmount] = useState('');
     const [chargeName, setChargeName] = useState('');
     const [chargeAmounts, setChargeAmounts] = useState<Record<number, string>>(
@@ -287,7 +309,7 @@ export default function UtilitiesIndex({
                 ? String(defaultPropertyId)
                 : fallback;
         setChargePropertyId(propertyId);
-        setChargeKind('metered');
+        setChargeKind(hasMetered ? 'metered' : 'fixed');
         setChargeUtility('');
         setChargeRate('');
         setChargeCurrency('KES');
@@ -297,6 +319,7 @@ export default function UtilitiesIndex({
         // no units bills nothing, which reads as broken.
         setChargeUnitIds(unitIdsForProperty(propertyId));
         setChargeAllocation('equal');
+        setChargeVacancyRule('share');
         setChargeMasterAmount('');
         setChargeName('');
         setChargeAmounts({});
@@ -311,6 +334,7 @@ export default function UtilitiesIndex({
         setChargeIsActive(charge.is_active);
         setChargeUnitIds(charge.units.map((unit) => unit.id));
         setChargeAllocation(charge.allocation ?? 'equal');
+        setChargeVacancyRule(charge.vacancy_rule ?? 'share');
         setChargeMasterAmount(charge.master_amount ?? '');
         setChargeAmounts(
             Object.fromEntries(
@@ -415,7 +439,10 @@ export default function UtilitiesIndex({
                             </span>
                         </span>
                         <div className="flex flex-wrap gap-2">
-                            {CHARGE_PRESETS.map((preset) => (
+                            {CHARGE_PRESETS.filter(
+                                (preset) =>
+                                    preset.kind !== 'metered' || hasMetered,
+                            ).map((preset) => (
                                 <Button
                                     key={preset.name}
                                     type="button"
@@ -467,29 +494,34 @@ export default function UtilitiesIndex({
                                         "One master bill (e.g. the block's water bill) split across the units below.",
                                     ],
                                 ] as [string, string, string][]
-                            ).map(([value, label, hint]) => (
-                                <div
-                                    key={value}
-                                    className="flex items-start gap-2"
-                                >
-                                    <RadioGroupItem
-                                        id={`${idPrefix}-kind-${value}`}
-                                        value={value}
-                                        className="mt-0.5"
-                                    />
-                                    <div className="grid gap-0.5">
-                                        <Label
-                                            htmlFor={`${idPrefix}-kind-${value}`}
-                                            className="cursor-pointer"
-                                        >
-                                            {label}
-                                        </Label>
-                                        <p className="text-xs text-muted-foreground">
-                                            {hint}
-                                        </p>
+                            )
+                                .filter(
+                                    ([value]) =>
+                                        value !== 'metered' || hasMetered,
+                                )
+                                .map(([value, label, hint]) => (
+                                    <div
+                                        key={value}
+                                        className="flex items-start gap-2"
+                                    >
+                                        <RadioGroupItem
+                                            id={`${idPrefix}-kind-${value}`}
+                                            value={value}
+                                            className="mt-0.5"
+                                        />
+                                        <div className="grid gap-0.5">
+                                            <Label
+                                                htmlFor={`${idPrefix}-kind-${value}`}
+                                                className="cursor-pointer"
+                                            >
+                                                {label}
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                {hint}
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                ))}
                         </RadioGroup>
                         <InputError message={errors.kind} />
                     </fieldset>
@@ -592,6 +624,39 @@ export default function UtilitiesIndex({
                                 </SelectContent>
                             </Select>
                             <InputError message={errors.allocation} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${idPrefix}-vacancy-rule`}>
+                                Empty units
+                            </Label>
+                            <input
+                                type="hidden"
+                                name="vacancy_rule"
+                                value={chargeVacancyRule}
+                            />
+                            <Select
+                                value={chargeVacancyRule}
+                                onValueChange={setChargeVacancyRule}
+                            >
+                                <SelectTrigger
+                                    id={`${idPrefix}-vacancy-rule`}
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Choose what happens" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="share">
+                                        Split among occupied — the whole bill is
+                                        shared by lived-in units
+                                    </SelectItem>
+                                    <SelectItem value="absorb">
+                                        Landlord absorbs — empty units' slices
+                                        stay off tenant bills
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <InputError message={errors.vacancy_rule} />
                         </div>
 
                         <div className="grid gap-2">
@@ -993,8 +1058,12 @@ export default function UtilitiesIndex({
                 charge.allocation === 'occupants'
                     ? 'occupants'
                     : `${charge.units.length} unit${charge.units.length === 1 ? '' : 's'}`;
+            const vacancy =
+                charge.vacancy_rule === 'absorb'
+                    ? ' · landlord absorbs empty slices'
+                    : '';
 
-            return `${formatMoney(charge.master_amount, charge.currency)} ÷ ${divisor}`;
+            return `${formatMoney(charge.master_amount, charge.currency)} ÷ ${divisor}${vacancy}`;
         }
 
         const amounts = charge.units
@@ -1123,31 +1192,84 @@ export default function UtilitiesIndex({
                         description="Record utility consumption for a unit. Consumption is calculated from the previous reading."
                     />
                     <div className="ml-auto flex items-center gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={openBulkReadings}
-                        >
-                            <ClipboardList className="size-4" />
-                            Record many
-                        </Button>
-                        <LabelledIconButton
-                            icon={<Plus />}
-                            label="Record reading"
-                            tooltip="Record a utility reading"
-                            color="primary"
-                            onClick={() => setOverlayParam('create', '1')}
-                            className="max-w-20 sm:max-w-24"
-                        />
+                        {hasMetered && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={openBulkReadings}
+                            >
+                                <ClipboardList className="size-4" />
+                                Record many
+                            </Button>
+                        )}
+                        {hasMetered && (
+                            <LabelledIconButton
+                                icon={<Plus />}
+                                label="Record reading"
+                                tooltip="Record a utility reading"
+                                color="primary"
+                                onClick={() => setOverlayParam('create', '1')}
+                                className="max-w-20 sm:max-w-24"
+                            />
+                        )}
                     </div>
                 </div>
+
+                {!hasMetered && setup.length > 0 && (
+                    <Card className="gap-4 p-4 sm:p-5">
+                        <div>
+                            <h2 className="font-medium">
+                                Bill utilities with rent
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Post a bill straight to each occupied lease — no
+                                rates to learn. Vacant units bill nobody. Turn
+                                on meters below for the full engine.
+                            </p>
+                        </div>
+                        <div className="grid gap-2">
+                            {setup.map((property) => (
+                                <div
+                                    key={property.id}
+                                    className="flex items-center gap-2 text-sm"
+                                >
+                                    <span className="min-w-0 flex-1 font-medium">
+                                        {property.name}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.visit(
+                                                leasesIndex(
+                                                    {
+                                                        property: property.slug,
+                                                    },
+                                                    {
+                                                        query: {
+                                                            utilityBill: 'new',
+                                                        },
+                                                    },
+                                                ).url,
+                                            )
+                                        }
+                                    >
+                                        Add bill
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </Card>
+                )}
 
                 {setup.some(
                     (property) =>
                         property.units_without_rent > 0 ||
                         property.active_charges === 0 ||
-                        property.latest_reading_on === null,
+                        (property.has_meters &&
+                            property.latest_reading_on === null),
                 ) && (
                     <Card className="gap-4 p-4 sm:p-5">
                         <div>
@@ -1155,7 +1277,7 @@ export default function UtilitiesIndex({
                                 Finish setting up billing
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Three steps per property. Once everything ticks,
+                                A few steps per property. Once everything ticks,
                                 this card goes away.
                             </p>
                         </div>
@@ -1165,7 +1287,9 @@ export default function UtilitiesIndex({
                                     (property) =>
                                         property.units_without_rent > 0 ||
                                         property.active_charges === 0 ||
-                                        property.latest_reading_on === null,
+                                        (property.has_meters &&
+                                            property.latest_reading_on ===
+                                                null),
                                 )
                                 .map((property) => (
                                     <div
@@ -1176,6 +1300,35 @@ export default function UtilitiesIndex({
                                             {property.name}
                                         </p>
                                         <ul className="grid gap-2">
+                                            {canManageCharges && (
+                                                <li className="flex items-center gap-2 text-sm">
+                                                    {property.has_meters ? (
+                                                        <Check className="size-4 shrink-0 text-status-success-fg" />
+                                                    ) : (
+                                                        <Circle className="size-4 shrink-0 text-muted-foreground" />
+                                                    )}
+                                                    <span className="min-w-0 flex-1 text-muted-foreground">
+                                                        {property.has_meters
+                                                            ? 'Metered — readings, rates and the bulk grid are on'
+                                                            : 'No meters — bills post straight to rent'}
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setPropertyMeters(
+                                                                property.id,
+                                                                !property.has_meters,
+                                                            )
+                                                        }
+                                                    >
+                                                        {property.has_meters
+                                                            ? 'Remove meters'
+                                                            : 'I have meters'}
+                                                    </Button>
+                                                </li>
+                                            )}
                                             <li className="flex items-center gap-2 text-sm">
                                                 {property.units_without_rent ===
                                                 0 ? (
@@ -1274,43 +1427,45 @@ export default function UtilitiesIndex({
                                                         </Button>
                                                     )}
                                             </li>
-                                            <li className="flex items-center gap-2 text-sm">
-                                                {property.latest_reading_on !==
-                                                null ? (
-                                                    <Check className="size-4 shrink-0 text-status-success-fg" />
-                                                ) : (
-                                                    <Circle className="size-4 shrink-0 text-muted-foreground" />
-                                                )}
-                                                <span className="min-w-0 flex-1 text-muted-foreground">
+                                            {property.has_meters && (
+                                                <li className="flex items-center gap-2 text-sm">
                                                     {property.latest_reading_on !==
                                                     null ? (
-                                                        <>
-                                                            Last reading on{' '}
-                                                            {
-                                                                property.latest_reading_on
-                                                            }
-                                                        </>
+                                                        <Check className="size-4 shrink-0 text-status-success-fg" />
                                                     ) : (
-                                                        'No readings recorded yet'
+                                                        <Circle className="size-4 shrink-0 text-muted-foreground" />
                                                     )}
-                                                </span>
-                                                {property.latest_reading_on ===
-                                                    null && (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            setOverlayParam(
-                                                                'create',
-                                                                '1',
-                                                            )
-                                                        }
-                                                    >
-                                                        Record reading
-                                                    </Button>
-                                                )}
-                                            </li>
+                                                    <span className="min-w-0 flex-1 text-muted-foreground">
+                                                        {property.latest_reading_on !==
+                                                        null ? (
+                                                            <>
+                                                                Last reading on{' '}
+                                                                {
+                                                                    property.latest_reading_on
+                                                                }
+                                                            </>
+                                                        ) : (
+                                                            'No readings recorded yet'
+                                                        )}
+                                                    </span>
+                                                    {property.latest_reading_on ===
+                                                        null && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setOverlayParam(
+                                                                    'create',
+                                                                    '1',
+                                                                )
+                                                            }
+                                                        >
+                                                            Record reading
+                                                        </Button>
+                                                    )}
+                                                </li>
+                                            )}
                                         </ul>
                                     </div>
                                 ))}
@@ -1346,13 +1501,17 @@ export default function UtilitiesIndex({
                                         : setOverlayParam('filters', '1')
                                 }
                             />
-                            <ActionIconButton
-                                icon={<Download />}
-                                label="Export"
-                                color="teal"
-                                className="coarse:min-h-9 coarse:min-w-9"
-                                onClick={() => setOverlayParam('export', '1')}
-                            />
+                            {hasMetered && (
+                                <ActionIconButton
+                                    icon={<Download />}
+                                    label="Export"
+                                    color="teal"
+                                    className="coarse:min-h-9 coarse:min-w-9"
+                                    onClick={() =>
+                                        setOverlayParam('export', '1')
+                                    }
+                                />
+                            )}
                         </div>
                         <ActionIconButton
                             icon={<MoreHorizontal />}

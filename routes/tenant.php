@@ -206,6 +206,10 @@ Route::middleware([
                 Route::delete('/utilities/charges/{charge}', [UtilityChargeController::class, 'destroy'])
                     ->whereNumber('charge')
                     ->name('tenant.utilities.charges.destroy');
+                // Per-property meters toggle: the advanced metered engine
+                // shows only where the landlord said meters exist.
+                Route::put('/utilities/metering', [UtilityReadingController::class, 'updateMetering'])
+                    ->name('tenant.utilities.metering.update');
             });
             // Retired `/meter-readings` URLs keep working for bookmarks.
             Route::redirect('/meter-readings', '/utilities', 301);
@@ -276,6 +280,10 @@ Route::middleware([
             // {lease} would otherwise swallow bulk-additional-charges.
             Route::post('/{property:slug}/leases/bulk-additional-charges', [LeaseController::class, 'bulkStoreAdditionalCharges'])
                 ->name('tenant.leases.additional-charges.bulk-store');
+            // One bill across the occupied leases: fixed segment for the
+            // same reason — {lease} must never swallow utility-bill.
+            Route::post('/{property:slug}/leases/utility-bill', [LeaseController::class, 'storeUtilityBill'])
+                ->name('tenant.leases.utility-bill.store');
             Route::post('/{property:slug}/leases/{lease}/remind', [LeaseController::class, 'remind'])
                 ->name('tenant.leases.remind');
             // A dated rent change: history keeps every rate, so earlier

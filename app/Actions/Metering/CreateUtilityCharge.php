@@ -67,6 +67,7 @@ class CreateUtilityCharge extends Service
                 'utility' => $utility?->value,
                 'rate' => $kind === UtilityChargeKind::Metered ? $data['rate'] : null,
                 'allocation' => $kind === UtilityChargeKind::Shared ? $data['allocation'] : null,
+                'vacancy_rule' => $kind === UtilityChargeKind::Shared ? ($data['vacancy_rule'] ?? 'share') : 'share',
                 'master_amount' => $kind === UtilityChargeKind::Shared ? $data['master_amount'] : null,
                 'currency' => $data['currency'] ?? 'KES',
                 'gl_code' => $data['gl_code'] ?? null,
