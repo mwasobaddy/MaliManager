@@ -35,3 +35,17 @@ Multi-tenant SaaS for property/unit/land management (Kenya). Laravel 13 (PHP 8.5
 ## Commits
 
 `.githooks/commit-msg` enforces `type(scope): imperative lowercase subject` (no full stop, ~72 chars), blank line, then what was wrong / what changed / constraint, closing with what was actually run (`Verified by tests:` / `Verified in the browser:`). Never claim an unverified check.
+
+## Tooling
+
+- Activate the matching skill before domain work (`skill` tool): `inertia-react-development` for React/Inertia pages, `developing-with-prism` for Prism AI features. Skills live in `.agents/skills/`.
+- Create new files with `php artisan make:*` (`make:mail`, `make:command`, `make:class`, `make:request`, `make:test --pest`) instead of hand-writing stubs. New tests go through `make:test --pest`; never delete tests without approval.
+- Boost MCP tools (via `execute`, namespace `laravel-boost`) are preferred over hand-rolled equivalents: `last-error` / `browser-logs` / `read-log-entries` for traces, `database-query` / `database-schema` for read-only DB checks, `get-absolute-url` before sharing a URL, `search-docs` for unfamiliar package APIs (existing code patterns win on conflict), `record-rule` for durable repo rules (never native memory — only `.ai/rules` persists for the team).
+- Do not add or change composer/npm dependencies without explicit user approval.
+- The compact `php artisan test` JSON hides failure traces: rerun the failing test with `./vendor/bin/pest --filter="..."` or read `storage/logs/laravel.log` for the full stack.
+- Browser-verification probe data is seeded from throwaway scripts in `/tmp` (never the repo, never tinker models without approval); delete the scripts and verify zero probe rows (users, orgs, domains) afterward.
+
+## Gotchas, continued
+
+- Arrears buckets use the oldest unpaid due (`RentArrearsService::firstOverdueDate`), never `days_overdue` — that field measures since the *latest* due date and mis-buckets long-overdue leases with a recent due.
+- Qualify every column once a query joins (`payments.status`, not `status`): SQLite only errors on the first ambiguity it meets, so one fix can hide the next.
