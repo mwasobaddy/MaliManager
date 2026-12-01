@@ -24,7 +24,7 @@ class ListingController extends Controller
 
         return ListingResource::collection($units)
             ->response()
-            ->header('Cache-Control', 'public, s-maxage=300')
+            ->header('Cache-Control', 'public, max-age=60, s-maxage=300')
             ->header('X-Api-Version', 'v1');
     }
 }

@@ -20,11 +20,13 @@ use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Cache::flush();
     (new RolesAndPermissionsSeeder)->run();
     (new PlansSeeder)->run();
 });

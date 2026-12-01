@@ -89,6 +89,7 @@ test('a valid key lists units, counts quota, and caches', function () {
         ->assertHeader('X-Api-Version', 'v1');
 
     expect($response->headers->get('Cache-Control'))->toContain('s-maxage=300')
+        ->and($response->headers->get('Cache-Control'))->toContain('max-age=60')
         ->and($key->fresh()->quota_used)->toBe(1)
         ->and($key->fresh()->last_used_at)->not->toBeNull();
 });

@@ -105,6 +105,7 @@ Route::middleware([
             ->name('tenant.billing.card.callback');
         Route::post('/billing/mpesa/callback', [MpesaCallbackController::class, 'store'])
             ->withoutMiddleware(['auth', 'organization.active'])
+            ->middleware('throttle:60,1')
             ->name('tenant.billing.mpesa.callback');
     });
 
@@ -622,6 +623,7 @@ Route::middleware([
         // mirroring the billing M-Pesa callback.
         Route::post('/payments/c2b/confirm', [C2bController::class, 'store'])
             ->withoutMiddleware(['auth', 'organization.active'])
+            ->middleware('throttle:60,1')
             ->name('tenant.payments.c2b.confirm');
 
         Route::middleware('sub-permission:lease.manage')->group(function () {

@@ -15,6 +15,7 @@ use App\Models\Unit;
 use App\Services\RentArrearsService;
 use App\Support\Fx;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -47,6 +48,24 @@ class ReportService
      */
     public function build(string $type, ?string $from, ?string $to): array
     {
+        // The three heavy datasets price every due date and bucket every
+        // lease, so they cache per org+scope+range for five minutes
+        // (database store today, Redis transparently later). Fresh rows
+        // are at most five minutes stale; the light datasets always read
+        // live.
+        if (in_array($type, ['rent_collection', 'arrears_ageing', 'property_pl'], true)) {
+            return Cache::remember($this->cacheKey($type, $from, $to), now()->addMinutes(5), fn (): array => $this->buildUncached($type, $from, $to));
+        }
+
+        return $this->buildUncached($type, $from, $to);
+    }
+
+    /**
+     * @param  string|null  $from  Y-m-d, null = unbounded
+     * @param  string|null  $to  Y-m-d, null = unbounded
+     */
+    private function buildUncached(string $type, ?string $from, ?string $to): array
+    {
         return match ($type) {
             'occupancy' => $this->occupancy(),
             'leases' => $this->leases($from, $to),
@@ -58,6 +77,17 @@ class ReportService
             'property_pl' => $this->propertyPl($from, $to),
             default => abort(422, 'Unknown report type.'),
         };
+    }
+
+    private function cacheKey(string $type, ?string $from, ?string $to): string
+    {
+        $scope = [
+            'properties' => $this->scopedPropertyIds() ?? [],
+            'parcels' => $this->scopedParcelIds() ?? [],
+            'branch' => $this->branchId,
+        ];
+
+        return 'reports:'.implode(':', [$this->organizationId, $type, $from ?? '-', $to ?? '-', sha1(json_encode($scope) ?: '')]);
     }
 
     // ── Scoping ─────────────────────────────────────────────────────────
