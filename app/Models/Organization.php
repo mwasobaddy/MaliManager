@@ -100,6 +100,37 @@ class Organization extends Model
     }
 
     /**
+     * Amount above which a deposit refund's net payout needs two distinct
+     * approvers instead of one. Null means single approval, as before.
+     * Decimal string, 2dp.
+     */
+    public function depositApprovalThreshold(): ?string
+    {
+        $threshold = $this->settings['deposit_approval_threshold'] ?? null;
+
+        if ($threshold === null || $threshold === '') {
+            return null;
+        }
+
+        return number_format((float) $threshold, 2, '.', '');
+    }
+
+    /**
+     * Whether this organization runs the full six-state refund workflow
+     * (acknowledge → inspect → review → decide). Simple orgs settle in one
+     * sitting: deposit minus photo deductions equals the payout. Defaults
+     * off under 50 units; an explicit setting always wins.
+     */
+    public function formalRefundFlow(?int $unitCount = null): bool
+    {
+        if (array_key_exists('formal_refund_flow', $this->settings ?? [])) {
+            return (bool) $this->settings['formal_refund_flow'];
+        }
+
+        return $unitCount !== null && $unitCount >= 50;
+    }
+
+    /**
      * The interface lens for this organization: `simple` hides advanced
      * modules from the sidebar for landlords who need four actions, `pro`
      * shows everything. Existing organizations predate the question and

@@ -11,7 +11,8 @@ return new class extends Migration
      * these columns record the actual payout — who sent it, when, and the
      * payment reference for reconciling against M-Pesa/bank statements.
      * Review columns record who signed off the deductions and why a
-     * submission was sent back.
+     * submission was sent back. The inspection link ties a refund to the
+     * AI condition report generated from its deduction photos.
      */
     public function up(): void
     {
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->text('review_note')->nullable();
+            $table->foreignId('inspection_id')->nullable()->constrained('inspections')->nullOnDelete();
         });
     }
 
@@ -32,6 +34,7 @@ return new class extends Migration
             $table->dropColumn('paid_at', 'paid_reference');
             $table->dropConstrainedForeignId('reviewed_by');
             $table->dropColumn(['reviewed_at', 'review_note']);
+            $table->dropConstrainedForeignId('inspection_id');
         });
     }
 };

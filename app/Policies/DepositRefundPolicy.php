@@ -43,13 +43,14 @@ class DepositRefundPolicy
         return $organization !== null && $this->canRequestIn($user, $organization);
     }
 
-    /** Approve or reject. Money out needs the deposits key: anyone with
+    /** Approve or reject. Money out needs approval rights: anyone with
      * `lease.manage` can raise a refund, but only the landlord's priced
      * roles decide it — a caretaker who reads meters must not approve
-     * their own payouts. */
+     * their own payouts. Managers holding `deposit.approve` can decide
+     * without being able to pay. */
     public function decide(User $user, DepositRefund $refund): bool
     {
-        return $this->canMoveMoney($user, $refund);
+        return $this->canDecide($user, $refund);
     }
 
     /** Approve or send back inspected deductions. Own key: a reviewer signs
@@ -92,6 +93,26 @@ class DepositRefundPolicy
         return $user->hasRole(PlatformRole::Admin->value)
             || $user->isOwnerOf($organization)
             || ($user->hasSubPermission($organization, SubPermissionKey::DepositManage)
+                && $this->delegatedToRefund($user, $refund));
+    }
+
+    /**
+     * Deciding is a notch below paying: holders of the approve key may
+     * release a refund (or send one back) on delegated properties, but
+     * only manage holders move the money.
+     */
+    private function canDecide(User $user, DepositRefund $refund): bool
+    {
+        $organization = $this->findOrganization($refund);
+
+        if (! $organization) {
+            return $user->hasRole(PlatformRole::Admin->value);
+        }
+
+        return $user->hasRole(PlatformRole::Admin->value)
+            || $user->isOwnerOf($organization)
+            || (($user->hasSubPermission($organization, SubPermissionKey::DepositManage)
+                || $user->hasSubPermission($organization, SubPermissionKey::DepositApprove))
                 && $this->delegatedToRefund($user, $refund));
     }
 

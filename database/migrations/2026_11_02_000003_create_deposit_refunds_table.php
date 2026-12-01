@@ -31,6 +31,11 @@ return new class extends Migration
             $table->timestamp('decided_at')->nullable();
             $table->text('decision_note')->nullable();
 
+            // First approval on big payouts: banked while the refund stays
+            // pending, released only by a different second approver.
+            $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('approved_at')->nullable();
+
             $table->timestamps();
             $table->softDeletes();
 

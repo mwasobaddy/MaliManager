@@ -43,6 +43,8 @@ enum SubPermissionKey: string
 
     case DepositManage = 'deposit.manage';
 
+    case DepositApprove = 'deposit.approve';
+
     case DepositReview = 'deposit.review';
 
     case ExpenseManage = 'expense.manage';
@@ -84,7 +86,7 @@ enum SubPermissionKey: string
             self::OccupantManage, self::OccupantCreate, self::OccupantEdit, self::OccupantDelete => 'occupant',
             self::LeaseManage, self::LeaseCreate, self::LeaseEdit, self::LeaseDelete, self::LeaseManageTemplates => 'lease',
             self::PaymentManage, self::PaymentRecord => 'payment',
-            self::DepositManage, self::DepositReview => 'deposit',
+            self::DepositManage, self::DepositApprove, self::DepositReview => 'deposit',
             self::ExpenseManage, self::ExpenseRecord, self::ExpenseApprove => 'expense',
             self::MaintenanceManage, self::MaintenanceCreate, self::MaintenanceEdit, self::MaintenanceDelete, self::MaintenanceDelegate => 'maintenance',
             self::StaffManage, self::StaffCreate, self::StaffEdit, self::StaffDelete => 'staff',
@@ -154,6 +156,7 @@ enum SubPermissionKey: string
             self::PaymentManage => 'Manage payments',
             self::PaymentRecord => 'Record payments',
             self::DepositManage => 'Manage deposits and refunds',
+            self::DepositApprove => 'Approve deposit refunds',
             self::DepositReview => 'Review deposit deductions',
             self::ExpenseManage => 'Manage expenses',
             self::ExpenseRecord => 'Record expenses',

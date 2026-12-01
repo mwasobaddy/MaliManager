@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -37,13 +38,33 @@ class DepositRefund extends Model
         'decided_by',
         'decided_at',
         'decision_note',
+        'approved_by',
+        'approved_at',
         'paid_by',
         'paid_at',
         'paid_reference',
         'reviewed_by',
         'reviewed_at',
         'review_note',
+        'inspection_id',
     ];
+
+    /**
+     * Net payout: the refund minus its deductions, 2dp. The two-person
+     * approval threshold compares against this, not the headline amount.
+     */
+    public function netPayout(): string
+    {
+        $deductions = $this->relationLoaded('deductions')
+            ? $this->deductions->sum('amount_cents')
+            : (int) $this->deductions()->sum('amount_cents');
+
+        return bcsub(
+            number_format($this->amount_cents / 100, 2, '.', ''),
+            number_format($deductions / 100, 2, '.', ''),
+            2
+        );
+    }
 
     /**
      * @return array<string, string>
@@ -54,6 +75,7 @@ class DepositRefund extends Model
             'status' => DepositRefundStatus::class,
             'amount_cents' => 'integer',
             'decided_at' => 'datetime',
+            'approved_at' => 'datetime',
             'paid_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
@@ -67,6 +89,16 @@ class DepositRefund extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function inspection(): BelongsTo
+    {
+        return $this->belongsTo(Inspection::class);
+    }
+
+    public function paidPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class, 'deposit_refund_id');
     }
 
     public function deductions(): HasMany
@@ -87,6 +119,11 @@ class DepositRefund extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function scopeForOrganization(Builder $query, int $organizationId): Builder

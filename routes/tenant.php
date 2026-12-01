@@ -134,13 +134,27 @@ Route::middleware([
         });
 
         Route::patch('/deposit-refunds/{refund}', [DepositRefundController::class, 'update'])
-            ->middleware('sub-permission:deposit.manage')
+            ->middleware('sub-permission:deposit.manage,deposit.approve')
+            ->whereNumber('refund')
             ->name('tenant.deposit-refunds.update');
         Route::post('/deposit-refunds/{refund}/pay', [DepositRefundController::class, 'pay'])
             ->middleware('sub-permission:deposit.manage')
+            ->whereNumber('refund')
             ->name('tenant.deposit-refunds.pay');
+        Route::post('/deposit-refunds/{refund}/approve-and-pay', [DepositRefundController::class, 'approveAndPay'])
+            ->middleware('sub-permission:deposit.manage')
+            ->whereNumber('refund')
+            ->name('tenant.deposit-refunds.approve-and-pay');
+        Route::post('/deposit-refunds/{refund}/inspection-summary', [DepositRefundController::class, 'inspectionSummary'])
+            ->middleware('sub-permission:lease.manage')
+            ->whereNumber('refund')
+            ->name('tenant.deposit-refunds.inspection-summary');
+        Route::put('/deposit-refunds/settings', [DepositRefundController::class, 'updateSettings'])
+            ->middleware('sub-permission:deposit.manage')
+            ->name('tenant.deposit-refunds.settings.update');
         Route::post('/deposit-refunds/{refund}/review', [DepositRefundController::class, 'review'])
             ->middleware('sub-permission:deposit.review')
+            ->whereNumber('refund')
             ->name('tenant.deposit-refunds.review');
         Route::get('/properties', [PropertyController::class, 'index'])
             ->middleware('sub-permission:property.manage')

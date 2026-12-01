@@ -7,14 +7,15 @@ namespace App\Actions\Deposits;
 use App\Enums\DepositRefundStatus;
 use App\Models\DepositDeduction;
 use App\Models\DepositRefund;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Service;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Adds a damage line item with photo proof to an awaiting-inspection
- * refund. Photos are mandatory: an undocumented deduction is a dispute
- * waiting to happen.
+ * Adds a damage line item with photo proof. Formal-flow refunds edit while
+ * awaiting inspection; simple-flow refunds edit inline while pending so one
+ * sitting covers deductions and payout. Photos are mandatory.
  */
 class StoreDepositDeduction extends Service
 {
@@ -24,7 +25,16 @@ class StoreDepositDeduction extends Service
      */
     public function handle(DepositRefund $refund, User $actor, array $data, array $photos): DepositDeduction
     {
-        abort_unless($refund->status === DepositRefundStatus::AwaitingInspection, 422, 'Deductions can only be added while a refund awaits inspection.');
+        $organization = Organization::query()->whereKey($refund->organization_id)->first(['settings']);
+        $simplePending = $refund->status === DepositRefundStatus::Pending
+            && $organization !== null
+            && ! $organization->formalRefundFlow();
+
+        abort_unless(
+            $refund->status === DepositRefundStatus::AwaitingInspection || $simplePending,
+            422,
+            'Deductions can only be added while a refund awaits inspection.'
+        );
         abort_if($photos === [], 422, 'Attach at least one photo as proof.');
 
         return $this->transaction(function () use ($actor, $refund, $data, $photos): DepositDeduction {

@@ -31,6 +31,9 @@ import {
     destroy as destroyDeduction,
     store as storeDeduction,
 } from '@/routes/tenant/deposit-refunds/deductions';
+import { update as updateRefundSettings } from '@/routes/tenant/deposit-refunds/settings';
+import { show as showInspection } from '@/routes/tenant/inspections';
+import { show as showPayment } from '@/routes/tenant/payments';
 import type {
     DepositRefund,
     LeaseOption,
@@ -42,6 +45,8 @@ type Props = {
     focusedRefund: DepositRefund | null;
     leases: LeaseOption[];
     filters: { status: string; search: string };
+    formal_refund_flow: boolean;
+    approval_threshold: string | null;
 };
 
 /** Debounce so a fast typist issues one request, not one per keystroke. */
@@ -52,10 +57,15 @@ export default function DepositRefunds({
     focusedRefund,
     leases,
     filters,
+    formal_refund_flow,
+    approval_threshold,
 }: Props) {
     const { query, setOverlayParam } = useOverlayParam();
     const { context } = usePage().props;
-    const canDecide = (context?.permissions ?? []).includes('deposit.manage');
+    const canDecide =
+        (context?.permissions ?? []).includes('deposit.manage') ||
+        (context?.permissions ?? []).includes('deposit.approve');
+    const canPay = (context?.permissions ?? []).includes('deposit.manage');
     const canReview = (context?.permissions ?? []).includes('deposit.review');
 
     const sort = {
@@ -196,6 +206,20 @@ export default function DepositRefunds({
         setSearchDraft(filters.search);
     }
 
+    const [threshold, setThreshold] = useState(approval_threshold ?? '');
+    const [formalOn, setFormalOn] = useState(formal_refund_flow);
+
+    function saveRefundSettings() {
+        router.put(
+            updateRefundSettings.url(),
+            {
+                approval_threshold: threshold === '' ? null : threshold,
+                formal_refund_flow: formalOn,
+            },
+            { preserveScroll: true },
+        );
+    }
+
     const columns = useMemo<ColumnDef<DepositRefund, unknown>[]>(
         () => [
             {
@@ -296,6 +320,66 @@ export default function DepositRefunds({
                     />
                 </div>
 
+                {canPay && (
+                    <Card className="gap-3 p-4 sm:py-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="min-w-0 flex-1 text-sm">
+                                <span className="font-medium">
+                                    {formalOn ? 'Formal flow' : 'Simple flow'}
+                                </span>{' '}
+                                <span className="text-muted-foreground">
+                                    {formalOn
+                                        ? 'Inspection, review, then two-person sign-off. Payouts over the threshold need a second approver.'
+                                        : 'Approve and pay in one step. Payouts over the threshold still need a second approver.'}
+                                </span>
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Label
+                                    htmlFor="refund-threshold"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Second approval over (KES)
+                                </Label>
+                                <Input
+                                    id="refund-threshold"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={threshold}
+                                    onChange={(event) =>
+                                        setThreshold(event.target.value)
+                                    }
+                                    placeholder="No limit"
+                                    className="w-32"
+                                />
+                                <Label
+                                    htmlFor="refund-formal-flow"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Formal flow
+                                </Label>
+                                <Input
+                                    id="refund-formal-flow"
+                                    type="checkbox"
+                                    checked={formalOn}
+                                    onChange={(event) =>
+                                        setFormalOn(event.target.checked)
+                                    }
+                                    className="size-4"
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveRefundSettings}
+                                >
+                                    Save
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+                )}
+
                 <Card className="gap-0 py-0">
                     <div className="flex flex-wrap items-center gap-2 border-b border-border-strong p-4">
                         <div className="relative min-w-56 flex-1">
@@ -381,7 +465,10 @@ export default function DepositRefunds({
                 <RefundSheet
                     refund={viewedRefund}
                     canDecide={canDecide}
+                    canPay={canPay}
                     canReview={canReview}
+                    formalFlow={formal_refund_flow}
+                    approvalThreshold={approval_threshold}
                     onClose={closeSheets}
                 />
             )}
@@ -490,16 +577,31 @@ function RequestSheet({
 function RefundSheet({
     refund,
     canDecide,
+    canPay,
     canReview,
+    formalFlow,
+    approvalThreshold,
     onClose,
 }: {
     refund: DepositRefund;
     canDecide: boolean;
+    canPay: boolean;
     canReview: boolean;
+    formalFlow: boolean;
+    approvalThreshold: string | null;
     onClose: () => void;
 }) {
     const [note, setNote] = useState('');
     const [reference, setReference] = useState('');
+    const beyondFormalEntry = refund.status !== 'pending';
+    // Formal inspection/review UI shows in formal mode, or when a legacy
+    // row already moved past pending before the org simplified.
+    const showFormal = formalFlow || beyondFormalEntry;
+    const needsSecondApproval =
+        refund.status === 'pending' &&
+        refund.approver_name !== null &&
+        approvalThreshold !== null &&
+        Number(refund.net_payout) > Number(approvalThreshold);
 
     return (
         <ResponsiveOverlay
@@ -586,13 +688,209 @@ function RefundSheet({
                                     </dd>
                                 </div>
                             )}
+                            {refund.paid_payment_id !== null && (
+                                <div className="grid grid-cols-[7rem_1fr] gap-2">
+                                    <dt className="text-muted-foreground">
+                                        Receipt
+                                    </dt>
+                                    <dd>
+                                        <a
+                                            href={showPayment.url({
+                                                payment: refund.paid_payment_id,
+                                            })}
+                                            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                                        >
+                                            View payout receipt
+                                        </a>
+                                    </dd>
+                                </div>
+                            )}
                         </>
                     )}
                 </dl>
 
-                <DeductionsSection refund={refund} onClose={onClose} />
+                <DeductionsSection
+                    refund={refund}
+                    formalFlow={formalFlow}
+                    onClose={onClose}
+                />
 
-                {refund.status === 'in_review' && canReview && (
+                {(refund.inspection_id !== null ||
+                    refund.deductions.some(
+                        (deduction) => deduction.photos.length > 0,
+                    )) && (
+                    <div className="grid gap-2 rounded-lg border border-border-strong p-3">
+                        <p className="text-sm font-medium">
+                            Inspection summary
+                        </p>
+                        {refund.inspection_id !== null ? (
+                            <p className="text-xs text-muted-foreground">
+                                {refund.inspection_reported
+                                    ? 'AI condition summary ready — open the inspection to read it.'
+                                    : 'Inspection created with the photos; connect AI to generate the summary report.'}
+                            </p>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">
+                                Build a property inspection from the deduction
+                                photos, with an AI condition summary.
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {refund.inspection_id !== null &&
+                                refund.property_slug !== null && (
+                                    <a
+                                        href={showInspection.url({
+                                            property: refund.property_slug,
+                                            inspection: refund.inspection_id,
+                                        })}
+                                        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                                    >
+                                        View inspection
+                                    </a>
+                                )}
+                            {refund.inspection_id === null && (
+                                <Form
+                                    {...refundRoutes.inspectionSummary.form(
+                                        refund.id,
+                                    )}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={onClose}
+                                >
+                                    {({ processing }) => (
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={processing}
+                                        >
+                                            Generate inspection summary
+                                        </Button>
+                                    )}
+                                </Form>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {!formalFlow && refund.status === 'pending' && (
+                    <div className="grid gap-2 rounded-lg border border-border-strong p-3">
+                        <p className="text-sm font-medium">One-click settle</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                            Deposit {refund.currency} {refund.amount} −
+                            deductions{' '}
+                            {formatMoney(
+                                refund.deductions.reduce(
+                                    (sum, deduction) =>
+                                        sum + deduction.amount_cents,
+                                    0,
+                                ) / 100,
+                                refund.currency,
+                            )}{' '}
+                            = payout{' '}
+                            {formatMoney(
+                                refund.net_payout,
+                                refund.currency,
+                            )}
+                        </p>
+                        {needsSecondApproval && (
+                            <p className="text-xs text-muted-foreground">
+                                First approval recorded
+                                {refund.approver_name
+                                    ? ` by ${refund.approver_name}`
+                                    : ''}
+                                . A different approver must release payouts over{' '}
+                                {refund.currency} {approvalThreshold}.
+                            </p>
+                        )}
+                        {canPay && (
+                            <>
+                                <Label htmlFor="refund-approve-pay-reference">
+                                    Payment reference (optional)
+                                </Label>
+                                <Input
+                                    id="refund-approve-pay-reference"
+                                    name="reference"
+                                    form="refund-approve-pay-form"
+                                    placeholder="M-Pesa CODE123"
+                                    value={reference}
+                                    onChange={(event) =>
+                                        setReference(event.target.value)
+                                    }
+                                />
+                                <div className="flex gap-2">
+                                    <Form
+                                        id="refund-approve-pay-form"
+                                        {...refundRoutes.approveAndPay.form(
+                                            refund.id,
+                                        )}
+                                        options={{ preserveScroll: true }}
+                                        onSuccess={onClose}
+                                    >
+                                        {({ errors, processing }) => (
+                                            <>
+                                                <input
+                                                    type="hidden"
+                                                    name="reference"
+                                                    value={reference}
+                                                />
+                                                <Button
+                                                    type="submit"
+                                                    size="sm"
+                                                    disabled={processing}
+                                                >
+                                                    <Check className="size-4" />
+                                                    Approve &amp; pay
+                                                </Button>
+                                                <InputError
+                                                    message={errors.reference}
+                                                />
+                                                <InputError
+                                                    message={errors.decision}
+                                                />
+                                            </>
+                                        )}
+                                    </Form>
+                                    <Form
+                                        {...refundRoutes.update.form(refund.id)}
+                                        options={{
+                                            preserveScroll: true,
+                                        }}
+                                        onSuccess={onClose}
+                                    >
+                                        {({
+                                            errors: rejectErrors,
+                                            processing: rejectProcessing,
+                                        }) => (
+                                            <>
+                                                <input
+                                                    type="hidden"
+                                                    name="decision"
+                                                    value="reject"
+                                                />
+                                                <Button
+                                                    type="submit"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={rejectProcessing}
+                                                >
+                                                    <X className="size-4" />
+                                                    Reject instead
+                                                </Button>
+                                                <InputError
+                                                    message={
+                                                        rejectErrors.decision
+                                                    }
+                                                />
+                                            </>
+                                        )}
+                                    </Form>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+
+                {refund.status === 'in_review' && canReview && showFormal && (
                     <div className="grid gap-2 rounded-lg border border-border-strong p-3">
                         <p className="text-sm font-medium">
                             Review the deductions
@@ -680,81 +978,89 @@ function RefundSheet({
                     </div>
                 )}
 
-                {refund.status === 'pending' && canDecide && (
-                    <div className="grid gap-2 rounded-lg border border-border-strong p-3">
-                        <Label htmlFor="refund-decision-note">
-                            Decision note (optional)
-                        </Label>
-                        <Textarea
-                            id="refund-decision-note"
-                            rows={2}
-                            maxLength={2000}
-                            value={note}
-                            onChange={(event) => setNote(event.target.value)}
-                        />
-                        <div className="flex gap-2">
-                            <Form
-                                {...refundRoutes.update.form(refund.id)}
-                                options={{ preserveScroll: true }}
-                                onSuccess={onClose}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <input
-                                            type="hidden"
-                                            name="decision"
-                                            value="approve"
-                                        />
-                                        <input
-                                            type="hidden"
-                                            name="note"
-                                            value={note}
-                                        />
-                                        <Button
-                                            type="submit"
-                                            size="sm"
-                                            disabled={processing}
-                                        >
-                                            <Check className="size-4" />
-                                            Approve
-                                        </Button>
-                                        <InputError message={errors.decision} />
-                                    </>
-                                )}
-                            </Form>
-                            <Form
-                                {...refundRoutes.update.form(refund.id)}
-                                options={{ preserveScroll: true }}
-                                onSuccess={onClose}
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <input
-                                            type="hidden"
-                                            name="decision"
-                                            value="reject"
-                                        />
-                                        <input
-                                            type="hidden"
-                                            name="note"
-                                            value={note}
-                                        />
-                                        <Button
-                                            type="submit"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={processing}
-                                        >
-                                            <X className="size-4" />
-                                            Reject
-                                        </Button>
-                                        <InputError message={errors.decision} />
-                                    </>
-                                )}
-                            </Form>
+                {refund.status === 'pending' &&
+                    canDecide &&
+                    (formalFlow || !canPay) && (
+                        <div className="grid gap-2 rounded-lg border border-border-strong p-3">
+                            <Label htmlFor="refund-decision-note">
+                                Decision note (optional)
+                            </Label>
+                            <Textarea
+                                id="refund-decision-note"
+                                rows={2}
+                                maxLength={2000}
+                                value={note}
+                                onChange={(event) =>
+                                    setNote(event.target.value)
+                                }
+                            />
+                            <div className="flex gap-2">
+                                <Form
+                                    {...refundRoutes.update.form(refund.id)}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={onClose}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="decision"
+                                                value="approve"
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="note"
+                                                value={note}
+                                            />
+                                            <Button
+                                                type="submit"
+                                                size="sm"
+                                                disabled={processing}
+                                            >
+                                                <Check className="size-4" />
+                                                Approve
+                                            </Button>
+                                            <InputError
+                                                message={errors.decision}
+                                            />
+                                        </>
+                                    )}
+                                </Form>
+                                <Form
+                                    {...refundRoutes.update.form(refund.id)}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={onClose}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <input
+                                                type="hidden"
+                                                name="decision"
+                                                value="reject"
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="note"
+                                                value={note}
+                                            />
+                                            <Button
+                                                type="submit"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
+                                                <X className="size-4" />
+                                                Reject
+                                            </Button>
+                                            <InputError
+                                                message={errors.decision}
+                                            />
+                                        </>
+                                    )}
+                                </Form>
+                            </div>
                         </div>
-                    </div>
-                )}
+                    )}
 
                 {refund.status === 'approved' && canDecide && (
                     <Form
@@ -800,9 +1106,11 @@ DepositRefunds.layout = {
 
 function DeductionsSection({
     refund,
+    formalFlow,
     onClose,
 }: {
     refund: DepositRefund;
+    formalFlow: boolean;
     onClose: () => void;
 }) {
     const totalCents = refund.deductions.reduce(
@@ -810,6 +1118,12 @@ function DeductionsSection({
         0,
     );
     const [showForm, setShowForm] = useState(false);
+    // Deductions are editable while a refund awaits inspection in formal
+    // mode; a simple-flow pending refund edits inline instead of moving
+    // through the inspection queue.
+    const editable =
+        refund.status === 'awaiting_inspection' ||
+        (!formalFlow && refund.status === 'pending');
 
     return (
         <div className="grid gap-2">
@@ -821,7 +1135,7 @@ function DeductionsSection({
             </h2>
             {refund.deductions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    {refund.status === 'awaiting_inspection'
+                    {editable
                         ? 'No damage recorded yet — add each item with a photo.'
                         : 'No deductions were recorded.'}
                 </p>
@@ -841,7 +1155,7 @@ function DeductionsSection({
                                         {refund.currency} {deduction.amount}
                                     </p>
                                 </div>
-                                {refund.status === 'awaiting_inspection' && (
+                                {editable && (
                                     <Form
                                         {...destroyDeduction.form({
                                             refund: refund.id,
@@ -889,7 +1203,7 @@ function DeductionsSection({
                 </ul>
             )}
 
-            {refund.status === 'awaiting_inspection' && (
+            {editable && (
                 <>
                     {!showForm ? (
                         <div className="flex gap-2">
@@ -902,22 +1216,24 @@ function DeductionsSection({
                                 <Plus className="size-4" />
                                 Add deduction
                             </Button>
-                            <Form
-                                {...refundRoutes.submit.form(refund.id)}
-                                options={{ preserveScroll: true }}
-                                onSuccess={onClose}
-                            >
-                                {({ processing }) => (
-                                    <Button
-                                        type="submit"
-                                        size="sm"
-                                        disabled={processing}
-                                    >
-                                        <Check className="size-4" />
-                                        Submit for review
-                                    </Button>
-                                )}
-                            </Form>
+                            {refund.status === 'awaiting_inspection' && (
+                                <Form
+                                    {...refundRoutes.submit.form(refund.id)}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={onClose}
+                                >
+                                    {({ processing }) => (
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            disabled={processing}
+                                        >
+                                            <Check className="size-4" />
+                                            Submit for review
+                                        </Button>
+                                    )}
+                                </Form>
+                            )}
                         </div>
                     ) : (
                         <Form

@@ -30,6 +30,8 @@ export type DepositRefund = {
     decider_name: string | null;
     decided_at: string | null;
     decision_note: string | null;
+    approver_name: string | null;
+    net_payout: string;
     reviewed_by: number | null;
     reviewer_name: string | null;
     reviewed_at: string | null;
@@ -38,10 +40,14 @@ export type DepositRefund = {
     tenant_name: string | null;
     unit_name: string | null;
     property_name: string | null;
+    property_slug: string | null;
     paid_by: number | null;
     payer_name: string | null;
     paid_at: string | null;
     paid_reference: string | null;
+    paid_payment_id: number | null;
+    inspection_id: number | null;
+    inspection_reported: boolean;
     created_at: string | null;
 };
 
