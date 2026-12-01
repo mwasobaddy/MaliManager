@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDomains;
 use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
@@ -17,7 +18,10 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  */
 class Tenant extends BaseTenant
 {
-    use HasDomains, HasFactory;
+    // Database accessor only (database()->manager()->createDatabase() for
+    // the concierge enterprise tier). Single-DB stays the default: nothing
+    // here auto-creates databases on tenant registration.
+    use HasDatabase, HasDomains, HasFactory;
 
     /** @use HasFactory<TenantFactory> */
     protected static function newFactory(): TenantFactory

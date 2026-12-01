@@ -1,0 +1,158 @@
+openapi: 3.1.0
+info:
+  title: MaliManager Listings API
+  version: 1.0.0
+  description: >-
+    Public rental listings for partners. The unversioned endpoint stays
+    open with a tight throttle for casual use; versioned access needs a
+    partner API key with the `listings:read` scope and counts against a
+    daily quota. Quota breaches answer 429 with an upgrade hint.
+servers:
+  - url: https://malimanager.test/api
+security: []
+paths:
+  /listings:
+    get:
+      summary: Public listings (anonymous, throttled)
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/MinRent'
+        - $ref: '#/components/parameters/MaxRent'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Paginated units
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+        '422':
+          description: Bad filter or sort
+  /v1/listings:
+    get:
+      summary: Public listings (partner key, quota-counted)
+      security:
+        - partnerKey: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/MinRent'
+        - $ref: '#/components/parameters/MaxRent'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Paginated units
+          headers:
+            X-Api-Version:
+              schema:
+                type: string
+                example: v1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+        '401':
+          description: Missing, unknown, revoked, or expired key
+        '403':
+          description: Key lacks the listings:read scope
+        '422':
+          description: Bad filter or sort
+        '429':
+          description: Quota exhausted for the day
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Daily quota exceeded.
+                  quota_per_day:
+                    type: integer
+                  resets_at:
+                    type: string
+                  hint:
+                    type: string
+components:
+  securitySchemes:
+    partnerKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Bearer <64-hex-char key>
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+    Query:
+      name: query
+      in: query
+      schema:
+        type: string
+    MinRent:
+      name: min_rent
+      in: query
+      schema:
+        type: number
+    MaxRent:
+      name: max_rent
+      in: query
+      schema:
+        type: number
+    Type:
+      name: type
+      in: query
+      schema:
+        type: string
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [newest, cheapest, priciest]
+  schemas:
+    ListingPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listing'
+        links:
+          type: object
+        meta:
+          type: object
+    Listing:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        rent_amount:
+          type: string
+        rent_frequency:
+          type: string
+        deposit:
+          type: string
+        currency:
+          type: string
+        photo_url:
+          type: string
+          nullable: true
+        trust:
+          type: array
+          items:
+            type: string
+        property_name:
+          type: string
+        organization_name:
+          type: string

@@ -108,8 +108,8 @@ class OnboardingController extends Controller
             'organization' => $organization->only('id', 'name'),
             'plans' => Plan::where('is_active', true)
                 ->orderBy('sort_order')
-                ->get(['name', 'slug', 'description', 'price', 'currency'])
-                ->map(fn ($plan) => [...$plan->toArray(), 'price_label' => $plan->price === 0 ? 'Free forever' : number_format($plan->price).' '.$plan->currency]),
+                ->get(['name', 'slug', 'description', 'price', 'currency', 'has_dedicated_db', 'has_custom_domain'])
+                ->map(fn ($plan) => [...$plan->toArray(), 'price_label' => $plan->price === 0 ? 'Free forever' : number_format($plan->price).' '.$plan->currency, 'concierge' => (bool) $plan->has_dedicated_db]),
             'user' => [
                 'phone' => $request->user()->phone,
                 'notification_channel' => $request->user()->notification_channel ?? 'email',
@@ -126,6 +126,16 @@ class OnboardingController extends Controller
             ->firstOrFail();
 
         $plan = Plan::where('slug', $request->string('plan_slug')->toString())->firstOrFail();
+
+        // Enterprise is a concierge tier: no one-tap checkout. Owners ask
+        // for a call and ops provisions the isolated database by hand.
+        // (Custom domains alone stay self-serve; only a dedicated database
+        // needs the white-glove path.)
+        abort_if(
+            $plan->has_dedicated_db,
+            422,
+            'The enterprise tier is custom — request a call and we will set it up with you.',
+        );
 
         $choose->handle(
             $organization,

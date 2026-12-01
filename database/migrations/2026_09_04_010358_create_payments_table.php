@@ -23,8 +23,11 @@ return new class extends Migration
             // Safaricom C2B TransID. Unique so a retried callback can never
             // double-post; duplicates resolve to the existing row.
             $table->string('mpesa_receipt')->nullable()->unique();
-            // Payout rows created when a deposit refund is marked paid.
-            $table->foreignId('deposit_refund_id')->nullable()->constrained()->nullOnDelete();
+            // Payout rows created when a deposit refund is marked paid. The
+            // foreign key lives in the 2026-11-25 paid-tracking migration:
+            // deposit_refunds does not exist yet when this table is
+            // created, and MySQL refuses forward references.
+            $table->foreignId('deposit_refund_id')->nullable();
 
             $table->decimal('amount', 14, 2);
             $table->string('currency', 3)->default('KES');

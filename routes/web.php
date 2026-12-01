@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SuspendedController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EnterpriseInquiryController;
 use App\Http\Controllers\Guest\GuestController;
 use App\Http\Controllers\Guest\LandlordController;
 use App\Http\Controllers\HomeController;
@@ -75,6 +76,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('onboarded');
     Route::post('setup/plan', [OnboardingController::class, 'storePlan'])
         ->name('onboarding.plan.store')
+        ->middleware('onboarded');
+
+    // Enterprise is a concierge tier: no checkout, just a callback
+    // request that ops triages with enterprise:inquiries.
+    Route::post('setup/enterprise-inquiry', [EnterpriseInquiryController::class, 'store'])
+        ->name('onboarding.enterprise-inquiry.store')
         ->middleware('onboarded');
 
     // Searchers (and any user with a linked person) can review their own

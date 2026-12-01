@@ -39,6 +39,15 @@ class BillingService extends Service
     }
 
     /**
+     * The latest failed attempt, so the billing page can show what went
+     * wrong with a retry path instead of silence.
+     */
+    public function failedAttempt(Organization $organization): ?PaymentAttempt
+    {
+        return $organization->paymentAttempts()->where('status', 'failed')->latest()->first();
+    }
+
+    /**
      * Everything the billing page needs: chosen plan and price, trial and
      * subscription state, and any in-flight attempt.
      *
@@ -62,6 +71,11 @@ class BillingService extends Service
             'pending_attempt' => ($attempt = $this->pendingAttempt($organization)) ? [
                 'gateway' => $attempt->gateway,
                 'created_at' => $attempt->created_at?->toDateTimeString(),
+            ] : null,
+            'failed_attempt' => ($failed = $this->failedAttempt($organization)) ? [
+                'gateway' => $failed->gateway,
+                'created_at' => $failed->created_at?->toDateTimeString(),
+                'reason' => $failed->meta['result_description'] ?? null,
             ] : null,
         ];
     }

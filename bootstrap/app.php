@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsureOrganizationHasProperty;
 use App\Http\Middleware\EnsureOrganizationIsActive;
 use App\Http\Middleware\EnsureSubPermission;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'has-property' => EnsureOrganizationHasProperty::class,
             'sub-permission' => EnsureSubPermission::class,
             'organization.active' => EnsureOrganizationIsActive::class,
+            'auth.api-key' => AuthenticateApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

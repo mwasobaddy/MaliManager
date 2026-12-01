@@ -25,10 +25,21 @@ return new class extends Migration
             $table->text('review_note')->nullable();
             $table->foreignId('inspection_id')->nullable()->constrained('inspections')->nullOnDelete();
         });
+
+        // The payout link declared on payments at creation time: its table
+        // (deposit_refunds) only exists from this migration onward, so the
+        // constraint lands here where MySQL can resolve it.
+        Schema::table('payments', function (Blueprint $table) {
+            $table->foreign('deposit_refund_id')->references('id')->on('deposit_refunds')->nullOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('payments', function (Blueprint $table) {
+            $table->dropForeign(['deposit_refund_id']);
+        });
+
         Schema::table('deposit_refunds', function (Blueprint $table) {
             $table->dropConstrainedForeignId('paid_by');
             $table->dropColumn('paid_at', 'paid_reference');

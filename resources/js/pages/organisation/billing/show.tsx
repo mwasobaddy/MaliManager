@@ -35,6 +35,11 @@ type BillingStatus = {
         gateway: string;
         created_at: string;
     } | null;
+    failed_attempt: {
+        gateway: string;
+        created_at: string;
+        reason: string | null;
+    } | null;
 };
 
 type Props = {
@@ -259,6 +264,23 @@ export default function BillingShow({
 
                 {can_manage && payable ? (
                     <>
+                        {billing.failed_attempt !== null &&
+                            billing.pending_attempt === null && (
+                                <Card className="border-status-danger">
+                                    <CardHeader>
+                                        <CardTitle className="text-base font-medium">
+                                            Last payment did not go through
+                                        </CardTitle>
+                                        <CardDescription>
+                                            {billing.failed_attempt.reason ??
+                                                'The payment failed before completing.'}{' '}
+                                            Try again below, or contact support
+                                            if it keeps failing — every attempt
+                                            is recorded.
+                                        </CardDescription>
+                                    </CardHeader>
+                                </Card>
+                            )}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="text-base font-medium">
