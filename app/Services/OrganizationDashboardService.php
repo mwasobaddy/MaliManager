@@ -10,6 +10,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\MoveOutNotice;
 use App\Models\Organization;
 use App\Models\Property;
+use App\Models\Unit;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -89,6 +90,9 @@ class OrganizationDashboardService extends Service
             'overdue_leases' => $overdue['leases'],
             'overdue_total' => $overdue['total'],
             'overdue_count' => $overdue['count'],
+            // The three landlord questions, answered first: who hasn't
+            // paid, what's empty, what broke. Scoped like everything else.
+            'answers' => $this->landlordAnswers($organization, $propertyIds, $overdue['leases']),
             'flags' => $this->predictiveFlags($organization, $propertyIds),
             'budget_watch' => app(ExpenseService::class)->budgetWatch($organization->id, $propertyIds),
         ];
@@ -350,6 +354,62 @@ class OrganizationDashboardService extends Service
                 'days_overdue' => $balance['days_overdue'],
                 'currency' => $balance['lease']->currency,
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * The three landlord questions in one payload: who hasn't paid (worst
+     * first, capped), what's empty (vacant units with their property),
+     * what broke (open maintenance, urgent first). Everything scoped to
+     * the accessible properties.
+     *
+     * @param  list<int>  $propertyIds
+     * @param  list<array{id: int, occupant: string, unit: string|null, property: string, outstanding: string, days_overdue: int, currency: string|null}>  $overdueLeases
+     * @return array{arrears: list<array{id: int, occupant: string, unit: string|null, property: string, outstanding: string, days_overdue: int, currency: string|null}>, vacant_units: list<array{id: int, unit: string, property: string}>, open_issues: list<array{id: int, title: string, unit: string|null, property: string, priority: string, age_days: int}>}
+     */
+    private function landlordAnswers(Organization $organization, array $propertyIds, array $overdueLeases): array
+    {
+        $vacantUnits = $propertyIds === []
+            ? []
+            : Unit::query()
+                ->whereIn('property_id', $propertyIds)
+                ->where('status', 'vacant')
+                ->with('property:id,name')
+                ->orderBy('name')
+                ->limit(10)
+                ->get(['id', 'name', 'property_id'])
+                ->map(fn (Unit $unit): array => [
+                    'id' => $unit->id,
+                    'unit' => $unit->name,
+                    'property' => $unit->property?->name ?? 'Unknown property',
+                ])
+                ->all();
+
+        $openIssues = $propertyIds === []
+            ? []
+            : MaintenanceRequest::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('property_id', $propertyIds)
+                ->whereIn('status', ['opened', 'assigned', 'in_progress'])
+                ->with(['property:id,name', 'unit:id,name'])
+                ->orderByRaw("case priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end")
+                ->orderByDesc('created_at')
+                ->limit(10)
+                ->get(['id', 'title', 'property_id', 'unit_id', 'priority', 'status', 'created_at'])
+                ->map(fn (MaintenanceRequest $request): array => [
+                    'id' => $request->id,
+                    'title' => $request->title,
+                    'unit' => $request->unit?->name,
+                    'property' => $request->property?->name ?? 'Unknown property',
+                    'priority' => $request->priority,
+                    'age_days' => $request->created_at->diffInDays(now()),
+                ])
+                ->all();
+
+        return [
+            'arrears' => array_slice($overdueLeases, 0, 5),
+            'vacant_units' => $vacantUnits,
+            'open_issues' => $openIssues,
         ];
     }
 

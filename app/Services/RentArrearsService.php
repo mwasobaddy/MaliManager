@@ -235,6 +235,104 @@ class RentArrearsService extends Service
     }
 
     /**
+     * Arrears ageing keyed by lease currency, optionally restricted to
+     * properties (staff see only delegated ones; branch reports narrow
+     * further). Unlike balancesFor — which nets every received payment
+     * regardless of currency — each bucket nets only same-currency
+     * payments, so a USD balance never cancels KES dues.
+     *
+     * @param  array<int>|null  $propertyIds
+     * @return array<string, array{leases: int, by_currency: array<string, string>}>
+     */
+    public function ageingByCurrency(Organization $organization, ?array $propertyIds = null): array
+    {
+        $leases = Lease::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'active')
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')->orWhereDate('ends_at', '>=', now()->toDateString());
+            })
+            ->when($propertyIds !== null, fn ($query) => $query->whereIn('property_id', $propertyIds))
+            ->get();
+
+        $buckets = [
+            'current' => ['leases' => 0, 'by_currency' => []],
+            '30' => ['leases' => 0, 'by_currency' => []],
+            '60' => ['leases' => 0, 'by_currency' => []],
+            '90+' => ['leases' => 0, 'by_currency' => []],
+        ];
+
+        if ($leases->isEmpty()) {
+            return $buckets;
+        }
+
+        $paidByLeaseCurrency = Payment::query()
+            ->whereIn('lease_id', $leases->modelKeys())
+            ->where('status', 'received')
+            ->where('type', '!=', 'deposit')
+            ->groupBy('lease_id', 'currency')
+            ->selectRaw('lease_id, currency, SUM(amount) as total')
+            ->get();
+
+        $paidLookup = [];
+
+        foreach ($paidByLeaseCurrency as $row) {
+            $paidLookup[$row->lease_id][strtoupper((string) $row->currency)] = number_format((float) $row->total, 2, '.', '');
+        }
+
+        foreach ($this->balancesFor($leases) as $leaseId => $balance) {
+            /** @var Lease $lease */
+            $lease = $balance['lease'];
+            $currency = strtoupper((string) ($lease->currency ?? 'KES'));
+
+            $paid = $paidLookup[$leaseId][$currency] ?? '0.00';
+            $outstanding = bcsub(bcadd($balance['expected'], $balance['expected_utility'], 2), $paid, 2);
+
+            if (bccomp($outstanding, '0', 2) !== 1) {
+                $outstanding = '0.00';
+            }
+
+            // Bucket by the oldest unpaid due, not the latest due date: a
+            // lease with a due this month can still be a year behind.
+            $days = 0;
+
+            if (bccomp($outstanding, '0', 2) === 1 && $balance['overdue']) {
+                $firstOverdue = $this->firstOverdueDate($balance['lease']);
+                $days = $firstOverdue !== null ? $firstOverdue->diffInDays(now()) : $balance['days_overdue'];
+            }
+
+            $bucket = $days <= 0 ? 'current' : ($days <= 30 ? '30' : ($days <= 60 ? '60' : '90+'));
+
+            $buckets[$bucket]['leases']++;
+            $buckets[$bucket]['by_currency'][$currency] = bcadd(
+                $buckets[$bucket]['by_currency'][$currency] ?? '0.00',
+                $outstanding,
+                2
+            );
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * Rent due by one lease inside a date range, priced at the rent in
+     * effect on each due date. Decimal string, 2dp, in lease currency.
+     */
+    public function rentDueInRange(Lease $lease, CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        $rates = $this->ratesForLease($lease);
+        $total = '0.00';
+
+        foreach ($this->dueDates($lease) as $due) {
+            if ($due->toDateString() >= $from->toDateString() && $due->toDateString() <= $to->toDateString()) {
+                $total = bcadd($total, $this->rateFor($rates, $due, $lease), 2);
+            }
+        }
+
+        return $total;
+    }
+
+    /**
      * Dated rates per lease, oldest first: one schedule query for the whole
      * batch. Leases without rows (created before rent history existed, or
      * built directly in tests) price every period at their current rent.

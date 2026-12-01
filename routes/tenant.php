@@ -341,6 +341,8 @@ Route::middleware([
                 ->name('tenant.reports.csv');
             Route::get('/reports/print', [ReportController::class, 'print'])
                 ->name('tenant.reports.print');
+            Route::put('/reports/settings', [ReportController::class, 'updateSettings'])
+                ->name('tenant.reports.settings.update');
 
             // Ask-your-data assistant.
             Route::get('/assistant', [AssistantController::class, 'page'])

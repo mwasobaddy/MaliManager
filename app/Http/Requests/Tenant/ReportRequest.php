@@ -33,6 +33,14 @@ class ReportRequest extends FormRequest
             'type' => ['required', Rule::in(ReportService::TYPES)],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'branch' => ['nullable', 'integer', Rule::exists('branches', 'id')],
         ];
+    }
+
+    public function branchId(): ?int
+    {
+        $branch = $this->validated()['branch'] ?? null;
+
+        return $branch === null ? null : (int) $branch;
     }
 }

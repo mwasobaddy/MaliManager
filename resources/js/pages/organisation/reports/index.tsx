@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Download, Printer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Heading from '@/components/heading';
@@ -20,6 +20,7 @@ import {
     data as dataRoute,
     print as printRoute,
 } from '@/routes/tenant/reports';
+import { update as updateReportSettings } from '@/routes/tenant/reports/settings';
 
 type Column = { key: string; label: string };
 
@@ -33,6 +34,8 @@ type ReportPayload = {
 
 type Props = {
     types: string[];
+    branches: { id: number; name: string }[];
+    board_pack_frequency: string;
 };
 
 const REPORT_LABELS: Record<string, string> = {
@@ -41,7 +44,16 @@ const REPORT_LABELS: Record<string, string> = {
     expenses: 'Expenses',
     maintenance: 'Maintenance',
     market: 'Internal market analysis',
+    rent_collection: 'Rent collection',
+    arrears_ageing: 'Arrears ageing',
+    property_pl: 'Property P&L',
 };
+
+const BOARD_PACK_FREQUENCIES = [
+    { value: 'off', label: 'Off' },
+    { value: 'weekly', label: 'Weekly' },
+    { value: 'monthly', label: 'Monthly' },
+];
 
 const PRESETS = [
     { label: 'Last 30 days', days: 30 },
@@ -56,18 +68,36 @@ function isoDaysAgo(days: number | null): string {
         : new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 }
 
-export default function ReportsIndex({ types }: Props) {
+export default function ReportsIndex({
+    types,
+    branches,
+    board_pack_frequency,
+}: Props) {
+    const { context } = usePage().props;
+    const permissions = context?.permissions ?? [];
+    const canManageReports =
+        (context as { is_owner?: boolean } | undefined)?.is_owner === true ||
+        [
+            'expense.manage',
+            'maintenance.manage',
+            'lease.manage',
+            'occupant.manage',
+        ].some((key) => permissions.includes(key));
+
     const [type, setType] = useState<string>(types[0] ?? 'occupancy');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
+    const [branch, setBranch] = useState('');
     const [report, setReport] = useState<ReportPayload | null>(null);
     const [loading, setLoading] = useState(true);
+    const [frequency, setFrequency] = useState(board_pack_frequency);
 
     // Current query shared by table + CSV + print so they always match.
     const query = () => ({
         type,
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
+        ...(branch ? { branch } : {}),
     });
 
     useEffect(() => {
@@ -88,11 +118,19 @@ export default function ReportsIndex({ types }: Props) {
             cancelled = true;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [type, from, to]);
+    }, [type, from, to, branch]);
 
     const applyPreset = (days: number | null) => {
         setFrom(isoDaysAgo(days));
         setTo(days === null ? '' : new Date().toISOString().slice(0, 10));
+    };
+
+    const saveBoardPack = () => {
+        router.put(
+            updateReportSettings.url(),
+            { board_pack_frequency: frequency },
+            { preserveScroll: true },
+        );
     };
 
     return (
@@ -187,7 +225,89 @@ export default function ReportsIndex({ types }: Props) {
                             onChange={(e) => setTo(e.target.value)}
                         />
                     </div>
+                    {branches.length > 0 && (
+                        <div className="grid gap-1">
+                            <Label
+                                htmlFor="branch"
+                                className="text-xs text-muted-foreground"
+                            >
+                                Branch
+                            </Label>
+                            <Select
+                                value={branch || 'all'}
+                                onValueChange={(value) =>
+                                    setBranch(value === 'all' ? '' : value)
+                                }
+                            >
+                                <SelectTrigger
+                                    id="branch"
+                                    className="w-44"
+                                    aria-label="Filter by branch"
+                                >
+                                    <SelectValue placeholder="All branches" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        All branches
+                                    </SelectItem>
+                                    {branches.map((item) => (
+                                        <SelectItem
+                                            key={item.id}
+                                            value={String(item.id)}
+                                        >
+                                            {item.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
+
+                {canManageReports && (
+                    <Card className="gap-3 p-4 sm:py-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="min-w-0 flex-1 text-sm">
+                                <span className="font-medium">Board pack</span>{' '}
+                                <span className="text-muted-foreground">
+                                    A PDF of collection, arrears, and property
+                                    P&amp;L emailed to owners and managers.
+                                </span>
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <Select
+                                    value={frequency}
+                                    onValueChange={setFrequency}
+                                >
+                                    <SelectTrigger
+                                        className="w-36"
+                                        aria-label="Board pack frequency"
+                                    >
+                                        <SelectValue placeholder="Frequency" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {BOARD_PACK_FREQUENCIES.map((item) => (
+                                            <SelectItem
+                                                key={item.value}
+                                                value={item.value}
+                                            >
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveBoardPack}
+                                >
+                                    Save
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+                )}
 
                 <Card>
                     {loading || !report ? (
@@ -199,7 +319,7 @@ export default function ReportsIndex({ types }: Props) {
                     ) : report.rows.length === 0 ? (
                         <Empty
                             title="No data for this range"
-                            description="Try widening the date range or picking another dataset."
+                            description="Try widening the date range, clearing the branch filter, or picking another dataset."
                         />
                     ) : (
                         <>

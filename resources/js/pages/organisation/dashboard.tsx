@@ -1,5 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarClock, HandCoins, TriangleAlert, Wrench } from 'lucide-react';
+import {
+    CalendarClock,
+    DoorOpen,
+    HandCoins,
+    TriangleAlert,
+    Wrench,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ComboPoint } from '@/components/dashboard/combo-chart';
 import { ComboChart } from '@/components/dashboard/combo-chart';
@@ -91,6 +97,27 @@ type BudgetWatch = {
     over: boolean;
 };
 
+type VacantUnit = {
+    id: number;
+    unit: string;
+    property: string;
+};
+
+type OpenIssue = {
+    id: number;
+    title: string;
+    unit: string | null;
+    property: string;
+    priority: string;
+    age_days: number;
+};
+
+type Answers = {
+    arrears: OverdueLease[];
+    vacant_units: VacantUnit[];
+    open_issues: OpenIssue[];
+};
+
 type Props = {
     organization: Organization;
     available_years: number[];
@@ -110,6 +137,7 @@ type Props = {
     overdue_leases: OverdueLease[];
     overdue_total: string;
     overdue_count: number;
+    answers: Answers;
     flags: Flag[];
     budget_watch: BudgetWatch[];
     year: number | null;
@@ -130,6 +158,7 @@ export default function OrganizationDashboard({
     overdue_leases,
     overdue_total,
     overdue_count,
+    answers,
     flags,
     budget_watch,
     year,
@@ -264,6 +293,154 @@ export default function OrganizationDashboard({
                         },
                     ]}
                 />
+
+                <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base font-medium">
+                                <HandCoins className="size-4 text-muted-foreground" />
+                                Who hasn&apos;t paid
+                            </CardTitle>
+                            <CardDescription>
+                                {answers.arrears.length === 0
+                                    ? 'Every active lease is paid up.'
+                                    : 'Worst outstanding balances first.'}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {answers.arrears.length === 0 ? (
+                                <p className="py-6 text-center text-sm text-muted-foreground">
+                                    Nothing owed right now.
+                                </p>
+                            ) : (
+                                <ul className="space-y-3">
+                                    {answers.arrears.map((lease) => (
+                                        <li
+                                            key={lease.id}
+                                            className="flex items-center justify-between gap-4 text-sm"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate font-medium">
+                                                    {lease.occupant ||
+                                                        'No occupant'}
+                                                </p>
+                                                <p className="truncate text-muted-foreground">
+                                                    {lease.unit
+                                                        ? `${lease.unit} · `
+                                                        : ''}
+                                                    {lease.property}
+                                                </p>
+                                            </div>
+                                            <span className="shrink-0 font-medium tabular-nums">
+                                                {formatMoney(
+                                                    lease.outstanding,
+                                                    lease.currency ??
+                                                        organization.currency,
+                                                )}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base font-medium">
+                                <DoorOpen className="size-4 text-muted-foreground" />
+                                What&apos;s empty
+                            </CardTitle>
+                            <CardDescription>
+                                {answers.vacant_units.length === 0
+                                    ? 'Every unit is occupied.'
+                                    : 'Vacant units ready to fill.'}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {answers.vacant_units.length === 0 ? (
+                                <p className="py-6 text-center text-sm text-muted-foreground">
+                                    No vacant units right now.
+                                </p>
+                            ) : (
+                                <ul className="space-y-3">
+                                    {answers.vacant_units.map((unit) => (
+                                        <li
+                                            key={unit.id}
+                                            className="flex items-center justify-between gap-4 text-sm"
+                                        >
+                                            <p className="truncate font-medium">
+                                                {unit.unit}
+                                            </p>
+                                            <p className="shrink-0 truncate text-muted-foreground">
+                                                {unit.property}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base font-medium">
+                                <Wrench className="size-4 text-muted-foreground" />
+                                What broke
+                            </CardTitle>
+                            <CardDescription>
+                                {answers.open_issues.length === 0
+                                    ? 'No open maintenance.'
+                                    : 'Open requests, urgent first.'}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {answers.open_issues.length === 0 ? (
+                                <p className="py-6 text-center text-sm text-muted-foreground">
+                                    Nothing broken right now.
+                                </p>
+                            ) : (
+                                <ul className="space-y-3">
+                                    {answers.open_issues.map((issue) => (
+                                        <li
+                                            key={issue.id}
+                                            className="flex items-center justify-between gap-4 text-sm"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate font-medium">
+                                                    {issue.title}
+                                                </p>
+                                                <p className="truncate text-muted-foreground">
+                                                    {issue.unit
+                                                        ? `${issue.unit} · `
+                                                        : ''}
+                                                    {issue.property}
+                                                </p>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <Badge
+                                                    variant={
+                                                        issue.priority ===
+                                                            'urgent' ||
+                                                        issue.priority ===
+                                                            'high'
+                                                            ? 'destructive'
+                                                            : 'secondary'
+                                                    }
+                                                >
+                                                    {issue.priority}
+                                                </Badge>
+                                                <span className="text-muted-foreground tabular-nums">
+                                                    {issue.age_days}d
+                                                </span>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
 
                 <ComboChart
                     title="Operations"
