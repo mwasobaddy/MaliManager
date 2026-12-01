@@ -167,26 +167,15 @@ test('deleting a type in use unlabels its properties instead of cascading', func
         ->and(PropertyType::withTrashed()->find($property->property_type_id))->not->toBeNull();
 });
 
-test('deleting a type with the wrong password is rejected', function () {
+test('deleting a type needs no password', function () {
     $type = PropertyType::where('slug', 'villa')->firstOrFail();
 
-    $this->actingAs($this->admin)
-        ->delete(route('platform.property-types.destroy', $type->id), [
-            'password' => 'wrong-password',
-        ])
-        ->assertSessionHasErrors('password');
-
-    expect(PropertyType::where('slug', 'villa')->exists())->toBeTrue();
-});
-
-test('deleting a type without a password is rejected', function () {
-    $type = PropertyType::where('slug', 'villa')->firstOrFail();
-
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($this->admin)
         ->delete(route('platform.property-types.destroy', $type->id))
-        ->assertSessionHasErrors('password');
+        ->assertRedirect();
 
-    expect(PropertyType::where('slug', 'villa')->exists())->toBeTrue();
+    expect(PropertyType::where('slug', 'villa')->exists())->toBeFalse();
 });
 
 test('a role without the create permission cannot create a type', function () {

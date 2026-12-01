@@ -465,6 +465,7 @@ export default function PaymentsIndex({ payments, statuses, summary }: Props) {
 
                 {canDelete && deleteTarget !== null && (
                     <ConfirmDeleteOverlay
+                        requirePassword={false}
                         open
                         onOpenChange={(open) => {
                             if (!open) {
@@ -479,6 +480,7 @@ export default function PaymentsIndex({ payments, statuses, summary }: Props) {
 
                 {canDelete && bulkOpen && selectedIds.length > 0 && (
                     <ConfirmDeleteOverlay
+                        requirePassword={false}
                         open
                         onOpenChange={(open) => {
                             if (!open) {

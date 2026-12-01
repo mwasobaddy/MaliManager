@@ -48,6 +48,7 @@ class ExportAuditRequest extends FormRequest
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'columns' => ['nullable', 'array'],
             'columns.*' => ['string', Rule::in(ExportAuditLog::HEADERS)],
+            'format' => ['nullable', Rule::in(['csv', 'pdf'])],
         ];
     }
 

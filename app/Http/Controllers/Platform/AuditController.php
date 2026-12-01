@@ -67,14 +67,14 @@ class AuditController extends Controller
 
     public function export(ExportAuditRequest $request, ExportAuditLog $export): \Symfony\Component\HttpFoundation\Response
     {
-        $csv = $export->handle($request->toData());
+        $signed = $export->signed($request->toData());
 
         return response()->streamDownload(
-            function () use ($csv): void {
-                echo $csv->content;
+            function () use ($signed): void {
+                echo $signed['csv']->content;
             },
-            $csv->filename,
-            ['Content-Type' => 'text/csv'],
+            $signed['csv']->filename,
+            ['Content-Type' => 'text/csv', 'X-Export-Signature' => $signed['signature']],
         );
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Tenant;
 
-use App\Concerns\PasswordValidationRules;
 use App\Support\TenancyContext;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -16,8 +15,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class DestroyLandParcelSectionRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     public function authorize(): bool
     {
         $organization = TenancyContext::organization();
@@ -36,8 +33,6 @@ class DestroyLandParcelSectionRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return [];
     }
 }

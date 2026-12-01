@@ -48,7 +48,8 @@ type Props = {
 };
 
 /**
- * Confirms a destructive action with the actor's password.
+ * Confirms a destructive action, asking for the actor's password only when
+ * the endpoint requires it (`requirePassword`, default true).
  *
  * Always a centred Modal, never a Sheet: the backdrop blocks the rest of the
  * interface and forces attention on the action, where a sheet reads as
@@ -75,7 +76,8 @@ export default function ConfirmDeleteOverlay({
     danger = true,
     closeOnSuccess = false,
     onSuccess,
-}: Props) {
+    requirePassword = true,
+}: Props & { requirePassword?: boolean }) {
     const form = useForm({ password: '', ...payload });
 
     // A new target (different rows, module or verb) starts with a blank
@@ -122,23 +124,25 @@ export default function ConfirmDeleteOverlay({
                 </DialogHeader>
 
                 <form onSubmit={confirm} className="space-y-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="confirm-delete-password">
-                            Your password
-                        </Label>
-                        <Input
-                            id="confirm-delete-password"
-                            type="password"
-                            autoComplete="current-password"
-                            value={form.data.password}
-                            onChange={(event) =>
-                                form.setData('password', event.target.value)
-                            }
-                            autoFocus
-                            required
-                        />
-                        <InputError message={form.errors.password} />
-                    </div>
+                    {requirePassword && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="confirm-delete-password">
+                                Your password
+                            </Label>
+                            <Input
+                                id="confirm-delete-password"
+                                type="password"
+                                autoComplete="current-password"
+                                value={form.data.password}
+                                onChange={(event) =>
+                                    form.setData('password', event.target.value)
+                                }
+                                autoFocus
+                                required
+                            />
+                            <InputError message={form.errors.password} />
+                        </div>
+                    )}
 
                     <DialogFooter>
                         <Button

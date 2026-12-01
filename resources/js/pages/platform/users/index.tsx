@@ -986,6 +986,7 @@ export default function UsersIndex({
 
             {canDelete && bulkOpen && selectedIds.length > 0 && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

@@ -1534,6 +1534,7 @@ export default function UnitsIndex({
 
             {canDelete && deleteTarget !== null && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {
@@ -1548,6 +1549,7 @@ export default function UnitsIndex({
 
             {canDelete && bulkOpen && selectedIds.length > 0 && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

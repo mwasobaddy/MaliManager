@@ -249,7 +249,7 @@ test('updating an extra reprices it', function () {
         ->and((float) $extra->amount)->toBe(2500.0);
 });
 
-test('deleting an extra needs the current password', function () {
+test('deleting an extra needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = extrasOrganization($owner);
     $property = extrasProperty($organization, $owner);
@@ -267,17 +267,7 @@ test('deleting an extra needs the current password', function () {
     $extra = LeaseAdditionalCharge::firstOrFail();
 
     $this->actingAs($owner)
-        ->delete(extrasUrl($organization, extrasLeaseUrl($property, $lease, "/{$extra->id}")), [
-            'password' => 'wrong-password',
-        ])
-        ->assertSessionHasErrors('password');
-
-    expect(LeaseAdditionalCharge::count())->toBe(1);
-
-    $this->actingAs($owner)
-        ->delete(extrasUrl($organization, extrasLeaseUrl($property, $lease, "/{$extra->id}")), [
-            'password' => 'password',
-        ])
+        ->delete(extrasUrl($organization, extrasLeaseUrl($property, $lease, "/{$extra->id}")))
         ->assertRedirect();
 
     expect(LeaseAdditionalCharge::count())->toBe(0);

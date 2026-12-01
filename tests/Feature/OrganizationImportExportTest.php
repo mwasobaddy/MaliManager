@@ -118,7 +118,7 @@ test('import creates organizations from a csv', function () {
     // Provisioned exactly like a hand-created organization.
     expect($river->tenant)->not->toBeNull()
         ->and($river->tenant->domains()->value('domain'))->toBe('river-holdings.malimanager.test')
-        ->and($river->subRoles()->count())->toBe(3)
+        ->and($river->subRoles()->count())->toBe(4)
         ->and($river->users()->wherePivot('is_owner', true)->count())->toBe(1);
 });
 

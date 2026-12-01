@@ -331,7 +331,7 @@ test('updating a charge reprices and reassigns units', function () {
         ->and($charge->units->first()->pivot->amount)->toEqual(800);
 });
 
-test('deleting a charge needs the current password', function () {
+test('deleting a charge needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = utilityOrganization($owner);
     $property = utilityProperty($organization, $owner);
@@ -349,18 +349,9 @@ test('deleting a charge needs the current password', function () {
 
     $charge = UtilityCharge::firstOrFail();
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
-        ->delete(utilityChargeUrl($organization, "/utilities/charges/{$charge->id}"), [
-            'password' => 'wrong-password',
-        ])
-        ->assertSessionHasErrors('password');
-
-    expect(UtilityCharge::count())->toBe(1);
-
-    $this->actingAs($owner)
-        ->delete(utilityChargeUrl($organization, "/utilities/charges/{$charge->id}"), [
-            'password' => 'password',
-        ])
+        ->delete(utilityChargeUrl($organization, "/utilities/charges/{$charge->id}"))
         ->assertRedirect();
 
     expect(UtilityCharge::count())->toBe(0);

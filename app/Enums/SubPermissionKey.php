@@ -74,6 +74,8 @@ enum SubPermissionKey: string
 
     case AuditView = 'audit.view';
 
+    case BillingView = 'billing.view';
+
     /**
      * The module label for grouping in the UI.
      */
@@ -95,6 +97,7 @@ enum SubPermissionKey: string
             self::UtilityManage => 'utility',
             self::AiUse => 'ai',
             self::AuditView => 'audit',
+            self::BillingView => 'billing',
         };
     }
 
@@ -119,6 +122,7 @@ enum SubPermissionKey: string
             'utility' => 'Utilities',
             'ai' => 'AI assistant',
             'audit' => 'Audit log',
+            'billing' => 'Billing',
             default => ucfirst($this->module()),
         };
     }
@@ -175,6 +179,7 @@ enum SubPermissionKey: string
             self::StaffDelete => 'Delete staff',
             self::RoleManage => 'Manage roles',
             self::AuditView => 'View audit log',
+            self::BillingView => 'View billing',
         };
     }
 }

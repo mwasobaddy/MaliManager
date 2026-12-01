@@ -2,14 +2,11 @@
 
 namespace App\Http\Requests\Platform;
 
-use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DestroySubscriptionPaymentRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     public function authorize(): bool
     {
         return true;
@@ -20,8 +17,6 @@ class DestroySubscriptionPaymentRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return [];
     }
 }

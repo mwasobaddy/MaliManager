@@ -1,12 +1,11 @@
 <?php
 
-use App\Enums\SubPermissionKey;
 use App\Models\Audit;
 use App\Models\Organization;
 use App\Models\Plan;
-use App\Models\SubPermission;
 use App\Models\User;
 use App\Services\TenantService;
+use App\Support\DefaultSubRoles;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Auth\Events\Login;
@@ -109,8 +108,7 @@ test('member with audit.view permission can view the audit log', function () {
     $organization = createAuditOrganization($owner);
     $member = User::factory()->create(['onboarded_at' => now()]);
 
-    $role = $organization->subRoles()->create(['name' => 'Auditor', 'slug' => 'auditor', 'organization_id' => $organization->id]);
-    $role->subPermissions()->attach(SubPermission::where('key', SubPermissionKey::AuditView->value)->first());
+    $role = $organization->subRoles()->where('slug', DefaultSubRoles::AUDITOR)->firstOrFail();
     $organization->users()->attach($member->id, ['sub_role_id' => $role->id]);
 
     $this->actingAs($owner)

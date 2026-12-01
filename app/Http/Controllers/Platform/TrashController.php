@@ -8,6 +8,7 @@ use App\Actions\Trash\ForceDeleteTrashed;
 use App\Actions\Trash\RestoreTrashed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Trash\TrashBulkRequest;
+use App\Http\Requests\Trash\TrashDestroyRequest;
 use App\Http\Requests\Trash\TrashEmptyRequest;
 use App\Services\TrashService;
 use App\Support\TrashModules;
@@ -54,7 +55,7 @@ class TrashController extends Controller
         return $this->backWithReport($result, 'restored', 'Restored');
     }
 
-    public function force(TrashBulkRequest $request, ForceDeleteTrashed $action): RedirectResponse
+    public function force(TrashDestroyRequest $request, ForceDeleteTrashed $action): RedirectResponse
     {
         $moduleKey = (string) $request->validated('module');
         $this->authorizeModule($moduleKey);

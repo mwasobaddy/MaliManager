@@ -288,21 +288,20 @@ test('owner can remove a staff member with their current password', function () 
         ->and($staff->refresh()->trashed())->toBeTrue();
 });
 
-test('removing staff with the wrong password is rejected', function () {
+test('removing staff needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = createStaffOrganization($owner);
 
     $staff = addStaffMember($organization, $owner);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
-        ->delete(staffTenantUrl($organization, "/staff/{$staff->id}"), [
-            'password' => 'wrong-password',
-        ])->assertSessionHasErrors('password')
+        ->delete(staffTenantUrl($organization, "/staff/{$staff->id}"))
         ->assertRedirect();
 
     expect(OrganizationUser::where('organization_id', $organization->id)
-        ->where('user_id', $staff->id)->exists())->toBeTrue()
-        ->and($staff->refresh()->trashed())->toBeFalse();
+        ->where('user_id', $staff->id)->exists())->toBeFalse()
+        ->and($staff->refresh()->trashed())->toBeTrue();
 });
 
 test('staff with no assigned properties lands on the picker with a toast', function () {
@@ -474,7 +473,7 @@ test('built-in bundle names are reserved for sub-roles', function () {
     assertErrorToast();
 
     expect(SubRole::where('organization_id', $organization->id)->where('slug', 'caretaker!')->exists())->toBeFalse()
-        ->and(SubRole::where('organization_id', $organization->id)->count())->toBe(3);
+        ->and(SubRole::where('organization_id', $organization->id)->count())->toBe(4);
 });
 
 test('the landlord bundle is locked against edits', function () {
@@ -535,7 +534,7 @@ test('staff.manage without role.manage cannot manage sub-roles', function () {
         ->assertRedirect();
     assertErrorToast();
 
-    expect(SubRole::where('organization_id', $organization->id)->count())->toBe(4);
+    expect(SubRole::where('organization_id', $organization->id)->count())->toBe(5);
 });
 
 test('an empty custom sub-role can be deleted', function () {
@@ -647,7 +646,7 @@ test('staff without staff.manage cannot manage sub-roles', function () {
         ->assertRedirect();
     assertErrorToast();
 
-    expect(SubRole::where('organization_id', $organization->id)->count())->toBe(3);
+    expect(SubRole::where('organization_id', $organization->id)->count())->toBe(4);
 });
 
 test('the roles index searches, filters and paginates', function () {

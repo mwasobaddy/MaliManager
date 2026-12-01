@@ -655,6 +655,7 @@ export default function PropertyTypesIndex({
 
             {canDelete && viewedType && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open={isDeleteOpen}
                     onOpenChange={(open) => {
                         if (!open) {
@@ -679,6 +680,7 @@ export default function PropertyTypesIndex({
 
             {canDelete && bulkOpen && selectedIds.length > 0 && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

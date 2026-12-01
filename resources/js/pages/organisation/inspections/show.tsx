@@ -187,6 +187,7 @@ export default function InspectionShow({ propertySlug, inspection }: Props) {
             </div>
 
             <ConfirmDeleteOverlay
+                        requirePassword={false}
                 open={isDeleteOpen}
                 onOpenChange={setIsDeleteOpen}
                 action={

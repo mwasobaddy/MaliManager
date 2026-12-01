@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests\Trash;
 
-use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Bulk trash mutation: module plus row ids, verified by password.
+ * Bulk trash mutation: module plus row ids. Restore and soft-delete are
+ * reversible from the trash, so no password is asked; permanent removal
+ * uses TrashDestroyRequest instead.
  *
  * The route middleware owns authorization (tenant delete gates filter
  * the modules, platform delete gates filter theirs); the per-row tier
@@ -16,8 +17,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class TrashBulkRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     public function authorize(): bool
     {
         return true;
@@ -32,7 +31,6 @@ class TrashBulkRequest extends FormRequest
             'module' => ['required', 'string', 'max:64'],
             'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['integer', 'min:1'],
-            'password' => $this->currentPasswordRules(),
         ];
     }
 }

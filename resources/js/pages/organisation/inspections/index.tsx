@@ -201,6 +201,7 @@ export default function InspectionsIndex({ propertySlug, inspections }: Props) {
 
                 {canDelete && bulkOpen && selectedIds.length > 0 && (
                     <ConfirmDeleteOverlay
+                        requirePassword={false}
                         open
                         onOpenChange={(open) => {
                             if (!open) {

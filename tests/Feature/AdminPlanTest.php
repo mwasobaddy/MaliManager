@@ -99,19 +99,12 @@ test('the legacy create and edit pages redirect to the overlay urls', function (
         ->assertRedirect(route('platform.plans.index', ['mode' => 'edit', 'plan' => $plan->id]));
 });
 
-test('deleting a plan requires the current password', function () {
+test('deleting a plan needs no password', function () {
     $plan = Plan::factory()->create();
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($this->admin)
         ->delete(route('platform.plans.destroy', $plan))
-        ->assertSessionHasErrors('password');
-
-    expect(Plan::withTrashed()->find($plan->id))->not->toBeNull();
-
-    $this->actingAs($this->admin)
-        ->delete(route('platform.plans.destroy', $plan), [
-            'password' => 'password',
-        ])
         ->assertRedirect(route('platform.plans.index'));
 
     expect(Plan::find($plan->id))->toBeNull();

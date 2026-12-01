@@ -13,6 +13,8 @@ use App\Models\Audit;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Support\TenancyContext;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -67,14 +69,59 @@ class AuditController extends Controller
 
     public function export(ExportAuditRequest $request, ExportAuditLog $export): \Symfony\Component\HttpFoundation\Response
     {
-        $csv = $export->handle($request->toData());
+        if ($request->string('format')->toString() === 'pdf') {
+            return $this->pdf($request, $export);
+        }
+
+        $signed = $export->signed($request->toData());
 
         return response()->streamDownload(
-            function () use ($csv): void {
-                echo $csv->content;
+            function () use ($signed): void {
+                echo $signed['csv']->content;
             },
-            $csv->filename,
-            ['Content-Type' => 'text/csv'],
+            $signed['csv']->filename,
+            ['Content-Type' => 'text/csv', 'X-Export-Signature' => $signed['signature']],
         );
+    }
+
+    /**
+     * Signed PDF export for the auditor's file: same rows as the CSV,
+     * with the HMAC signature embedded so the pack stays verifiable.
+     */
+    public function pdf(ExportAuditRequest $request, ExportAuditLog $export): \Symfony\Component\HttpFoundation\Response
+    {
+        $signed = $export->signed($request->toData());
+        $report = $export->rows($request->toData());
+
+        $pdf = Pdf::loadView('reports.audit-log', [
+            'organizationName' => TenancyContext::organization()?->name,
+            'generatedAt' => $signed['signed_at'],
+            'signature' => $signed['signature'],
+            'headers' => $report['headers'],
+            'rows' => $report['rows'],
+        ]);
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="audit-log.pdf"',
+            'X-Export-Signature' => $signed['signature'],
+        ]);
+    }
+
+    /**
+     * Read-only JSON feed of the same filtered rows for auditors:
+     * machine-readable proof without the CSV round-trip.
+     */
+    public function data(ExportAuditRequest $request, ExportAuditLog $export): JsonResponse
+    {
+        $data = $request->toData();
+        $report = $export->rows($data);
+
+        return response()->json([
+            'headers' => $report['headers'],
+            'rows' => $report['rows'],
+            'signature' => $export::signature($export->handle($data)->content),
+            'signed_at' => now()->toDateTimeString(),
+        ]);
     }
 }

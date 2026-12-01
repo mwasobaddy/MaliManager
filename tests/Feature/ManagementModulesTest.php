@@ -103,15 +103,16 @@ it('prevents admins from deleting their own account with a toast', function () {
     expect($admin->refresh()->trashed())->toBeFalse();
 });
 
-it('requires the current password to delete a user', function () {
+it('deletes another user without a password', function () {
     $admin = seededAdmin();
     $other = User::factory()->create(['onboarded_at' => now(), 'status' => 'active']);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($admin)
-        ->delete(route('platform.users.destroy', $other), ['password' => 'wrong-password'])
-        ->assertSessionHasErrors('password');
+        ->delete(route('platform.users.destroy', $other))
+        ->assertRedirect();
 
-    expect($other->refresh()->trashed())->toBeFalse();
+    expect($other->refresh()->trashed())->toBeTrue();
 });
 
 it('allows a permitted admin to delete another user with their password', function () {
@@ -125,7 +126,7 @@ it('allows a permitted admin to delete another user with their password', functi
     expect($other->refresh()->trashed())->toBeTrue();
 });
 
-it('requires the current password to delete an organization', function () {
+it('deletes an organization without a password', function () {
     (new RolesAndPermissionsSeeder)->run();
     (new PlansSeeder)->run();
     $admin = platformAdmin();
@@ -137,14 +138,9 @@ it('requires the current password to delete an organization', function () {
         plan: $plan,
     );
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($admin)
-        ->delete(route('platform.organizations.destroy', $organization), ['password' => 'wrong-password'])
-        ->assertSessionHasErrors('password');
-
-    expect($organization->refresh()->trashed())->toBeFalse();
-
-    $this->actingAs($admin)
-        ->delete(route('platform.organizations.destroy', $organization), ['password' => 'password'])
+        ->delete(route('platform.organizations.destroy', $organization))
         ->assertRedirect(route('platform.organizations.index'));
 
     expect($organization->refresh()->trashed())->toBeTrue();

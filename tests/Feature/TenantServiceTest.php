@@ -25,7 +25,7 @@ test('TenantService creates a full organization tenancy', function () {
     expect($organization)->toBeInstanceOf(Organization::class)
         ->and($organization->exists)->toBeTrue()
         ->and(Tenant::find($organization->tenant_id))->not->toBeNull()
-        ->and($organization->subRoles)->toHaveCount(3)
+        ->and($organization->subRoles)->toHaveCount(4)
         ->and($organization->users)->toHaveCount(1)
         ->and($organization->users->first()->pivot->is_owner)->toBeTrue()
         ->and($owner->hasRole('organization-owner'))->toBeTrue();

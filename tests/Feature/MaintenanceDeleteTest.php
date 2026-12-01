@@ -56,28 +56,14 @@ function maintenanceDeleteUrl(Organization $organization, string $path): string
     return "http://{$domain}{$path}";
 }
 
-test('deleting a maintenance request requires the current password', function () {
+test('deleting a maintenance request needs no password and soft-deletes it', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = maintenanceDeleteOrganization($owner);
     $record = maintenanceDeleteRecord($organization, $owner);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
         ->delete(maintenanceDeleteUrl($organization, "/maintenance/{$record->id}"))
-        ->assertRedirect()
-        ->assertInvalid('password');
-
-    expect(MaintenanceRequest::find($record->id))->not->toBeNull();
-});
-
-test('deleting a maintenance request with the password soft-deletes it', function () {
-    $owner = User::factory()->create(['onboarded_at' => now()]);
-    $organization = maintenanceDeleteOrganization($owner);
-    $record = maintenanceDeleteRecord($organization, $owner);
-
-    $this->actingAs($owner)
-        ->delete(maintenanceDeleteUrl($organization, "/maintenance/{$record->id}"), [
-            'password' => 'password',
-        ])
         ->assertRedirect();
 
     expect(MaintenanceRequest::find($record->id))->toBeNull()

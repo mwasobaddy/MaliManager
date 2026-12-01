@@ -1690,6 +1690,7 @@ export default function OccupantsIndex({
 
             {canDelete && deleteTarget && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open={isDeleteOpen}
                     onOpenChange={(open) =>
                         !open &&
@@ -1712,6 +1713,7 @@ export default function OccupantsIndex({
 
             {canDelete && bulkOpen && selectedIds.length > 0 && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

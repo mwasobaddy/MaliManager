@@ -23,7 +23,13 @@ class ExportAuditLog extends Service
 
     public function __construct(private AuditService $audit) {}
 
-    public function handle(ExportAuditData $data): CsvExport
+    /**
+     * The export rows in sheet order, before column selection: the CSV,
+     * the PDF, and the auditor JSON API all read the same rows.
+     *
+     * @return array{headers: list<string>, rows: list<list<string>>}
+     */
+    public function rows(ExportAuditData $data): array
     {
         $audits = $this->audit
             ->query(
@@ -45,13 +51,43 @@ class ExportAuditLog extends Service
                 $row['description'] ?? '',
                 $row['ip_address'] ?? '',
             ];
-        });
+        })->all();
+
+        return ['headers' => self::HEADERS, 'rows' => $rows];
+    }
+
+    public function handle(ExportAuditData $data): CsvExport
+    {
+        $report = $this->rows($data);
 
         return CsvExport::fromSelectedColumns(
             'audit-log.csv',
-            self::HEADERS,
-            $rows,
+            $report['headers'],
+            $report['rows'],
             $data->columns,
         );
+    }
+
+    /**
+     * The CSV plus a detached HMAC-SHA256 signature over its exact bytes.
+     * Verify offline with `audit:verify-export`; the PDF export embeds the
+     * same signature so a printed pack stays checkable.
+     *
+     * @return array{csv: CsvExport, signature: string, signed_at: string}
+     */
+    public function signed(ExportAuditData $data): array
+    {
+        $csv = $this->handle($data);
+
+        return [
+            'csv' => $csv,
+            'signature' => static::signature($csv->content),
+            'signed_at' => now()->toDateTimeString(),
+        ];
+    }
+
+    public static function signature(string $content): string
+    {
+        return hash_hmac('sha256', $content, (string) config('app.key'));
     }
 }

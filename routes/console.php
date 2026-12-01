@@ -9,7 +9,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // The activity log grows unbounded otherwise; audit pages filter on it.
-Schedule::command('activity:prune --days=180')->daily();
+// Retention is per plan tier (enterprise keeps seven years), enforced by
+// audit:prune — the generic activitylog:prune knows only one window.
+Schedule::command('audit:prune')->daily();
 
 // Trial-ending and lapsed billing reminders on each owner's channel.
 Schedule::command('billing:remind')->dailyAt('09:00');

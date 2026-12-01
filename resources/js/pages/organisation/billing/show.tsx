@@ -50,12 +50,14 @@ type Props = {
         till_number: string | null;
         notes: string | null;
     };
+    can_manage: boolean;
 };
 
 export default function BillingShow({
     organization,
     billing,
     payment_details,
+    can_manage,
 }: Props) {
     const [phone, setPhone] = useState('');
     const payable = billing.plan !== null && billing.plan.price > 0;
@@ -123,125 +125,139 @@ export default function BillingShow({
                     </CardContent>
                 </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base font-medium">
-                            How tenants pay you
-                        </CardTitle>
-                        <CardDescription>
-                            Shown on the tenant rentals page and appended to
-                            rent reminders. Everything optional.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Form
-                            {...paymentDetails.form()}
-                            className="grid gap-4"
-                            options={{ preserveScroll: true }}
-                        >
-                            {({ processing, errors }) => (
-                                <>
-                                    <div className="grid gap-4 md:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="paybill_number">
-                                                M-Pesa paybill number
-                                            </Label>
-                                            <Input
-                                                id="paybill_number"
-                                                name="paybill_number"
-                                                type="text"
-                                                inputMode="numeric"
-                                                autoComplete="off"
-                                                placeholder="522522"
-                                                defaultValue={
-                                                    payment_details.paybill_number ??
-                                                    ''
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.paybill_number}
-                                            />
-                                        </div>
+                {can_manage ? (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base font-medium">
+                                How tenants pay you
+                            </CardTitle>
+                            <CardDescription>
+                                Shown on the tenant rentals page and appended to
+                                rent reminders. Everything optional.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Form
+                                {...paymentDetails.form()}
+                                className="grid gap-4"
+                                options={{ preserveScroll: true }}
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-4 md:grid-cols-2">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="paybill_number">
+                                                    M-Pesa paybill number
+                                                </Label>
+                                                <Input
+                                                    id="paybill_number"
+                                                    name="paybill_number"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    placeholder="522522"
+                                                    defaultValue={
+                                                        payment_details.paybill_number ??
+                                                        ''
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.paybill_number
+                                                    }
+                                                />
+                                            </div>
 
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="account_reference">
-                                                Account reference
-                                            </Label>
-                                            <Input
-                                                id="account_reference"
-                                                name="account_reference"
-                                                type="text"
-                                                autoComplete="off"
-                                                placeholder="UNIT-A1"
-                                                defaultValue={
-                                                    payment_details.account_reference ??
-                                                    ''
-                                                }
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.account_reference
-                                                }
-                                            />
-                                        </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="account_reference">
+                                                    Account reference
+                                                </Label>
+                                                <Input
+                                                    id="account_reference"
+                                                    name="account_reference"
+                                                    type="text"
+                                                    autoComplete="off"
+                                                    placeholder="UNIT-A1"
+                                                    defaultValue={
+                                                        payment_details.account_reference ??
+                                                        ''
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.account_reference
+                                                    }
+                                                />
+                                            </div>
 
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="till_number">
-                                                M-Pesa till number
-                                            </Label>
-                                            <Input
-                                                id="till_number"
-                                                name="till_number"
-                                                type="text"
-                                                inputMode="numeric"
-                                                autoComplete="off"
-                                                placeholder="555666"
-                                                defaultValue={
-                                                    payment_details.till_number ??
-                                                    ''
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.till_number}
-                                            />
-                                        </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="till_number">
+                                                    M-Pesa till number
+                                                </Label>
+                                                <Input
+                                                    id="till_number"
+                                                    name="till_number"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    placeholder="555666"
+                                                    defaultValue={
+                                                        payment_details.till_number ??
+                                                        ''
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={errors.till_number}
+                                                />
+                                            </div>
 
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="notes">
-                                                Notes for tenants
-                                            </Label>
-                                            <Input
-                                                id="notes"
-                                                name="notes"
-                                                type="text"
-                                                autoComplete="off"
-                                                placeholder="Rent due on the 5th"
-                                                defaultValue={
-                                                    payment_details.notes ?? ''
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.notes}
-                                            />
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="notes">
+                                                    Notes for tenants
+                                                </Label>
+                                                <Input
+                                                    id="notes"
+                                                    name="notes"
+                                                    type="text"
+                                                    autoComplete="off"
+                                                    placeholder="Rent due on the 5th"
+                                                    defaultValue={
+                                                        payment_details.notes ??
+                                                        ''
+                                                    }
+                                                />
+                                                <InputError
+                                                    message={errors.notes}
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                        >
-                                            {processing
-                                                ? 'Saving…'
-                                                : 'Save payment details'}
-                                        </Button>
-                                    </div>
-                                </>
-                            )}
-                        </Form>
-                    </CardContent>
-                </Card>
+                                        <div>
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                {processing
+                                                    ? 'Saving…'
+                                                    : 'Save payment details'}
+                                            </Button>
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                You can view billing, but only an owner can
+                                change payment details or pay.
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
 
-                {payable ? (
+                {can_manage && payable ? (
                     <>
                         <Card>
                             <CardHeader>
@@ -342,7 +358,7 @@ export default function BillingShow({
                             </CardContent>
                         </Card>
                     </>
-                ) : (
+                ) : can_manage ? (
                     <Card>
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
@@ -352,7 +368,7 @@ export default function BillingShow({
                             </p>
                         </CardContent>
                     </Card>
-                )}
+                ) : null}
             </div>
         </>
     );

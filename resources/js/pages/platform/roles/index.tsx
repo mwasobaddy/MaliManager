@@ -848,6 +848,7 @@ export default function RolesIndex({
 
             {canDelete && viewedRole && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open={isDeleteOpen}
                     onOpenChange={(open) => {
                         if (!open) {
@@ -871,6 +872,7 @@ export default function RolesIndex({
 
             {canDelete && bulkOpen && selectedIds.length > 0 && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

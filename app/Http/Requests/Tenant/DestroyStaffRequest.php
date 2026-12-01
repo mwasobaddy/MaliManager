@@ -2,18 +2,14 @@
 
 namespace App\Http\Requests\Tenant;
 
-use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DestroyStaffRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     /**
      * Enforced by `sub-permission:staff.delete` on the route; this form is not a
-     * second gate. The `current_password` rule confirms the actor, it does not
-     * authorize the action.
+     * second gate. Archiving is reversible from the trash, so no password is asked.
      */
     public function authorize(): bool
     {
@@ -27,8 +23,6 @@ class DestroyStaffRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return [];
     }
 }

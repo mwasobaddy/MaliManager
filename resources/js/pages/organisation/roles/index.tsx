@@ -798,6 +798,7 @@ export default function StaffRolesIndex({
 
             {viewedRole && !viewedRole.is_locked && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open={isDeleteOpen}
                     onOpenChange={(open) => {
                         if (!open) {

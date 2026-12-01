@@ -16,6 +16,10 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * Tier-scoped like everything else in the trash: the row must be visible
  * to the actor first. Media attached to photos-carrying models is cleared
  * first so a permanent delete leaves no orphaned files behind.
+ *
+ * Permanent deletion is owners and platform admins only — delegated
+ * staff can archive and restore their own rows, but only an owner can
+ * destroy them. The password check lives in TrashDestroyRequest.
  */
 class ForceDeleteTrashed extends Service
 {
@@ -24,6 +28,11 @@ class ForceDeleteTrashed extends Service
      */
     public function handle(User $actor, ?Organization $organization, string $context, string $moduleKey, array $ids): array
     {
+        $mayDestroy = $actor->isPlatformAdmin()
+            || ($organization !== null && $actor->isOwnerOf($organization));
+
+        abort_unless($mayDestroy, 403, 'Only owners can permanently delete.');
+
         $deleted = [];
         $skipped = [];
 

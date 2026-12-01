@@ -116,7 +116,7 @@ test('expenses reject invalid categories and mismatched units', function () {
         ])->assertRedirect();
 });
 
-test('deleting an expense requires the current password and expense.delete', function () {
+test('deleting an expense needs no password but does need expense.delete', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = expenseOrganization($owner);
     $property = expenseProperty($organization, $owner);
@@ -133,12 +133,9 @@ test('deleting an expense requires the current password and expense.delete', fun
 
     $expense = Expense::first();
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
-        ->delete(expenseUrl($organization, "/expenses/{$expense->id}"), ['password' => 'wrong'])
-        ->assertSessionHasErrors('password');
-
-    $this->actingAs($owner)
-        ->delete(expenseUrl($organization, "/expenses/{$expense->id}"), ['password' => 'password'])
+        ->delete(expenseUrl($organization, "/expenses/{$expense->id}"))
         ->assertRedirect();
 
     expect($expense->refresh()->trashed())->toBeTrue();

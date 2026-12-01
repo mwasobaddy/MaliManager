@@ -277,15 +277,16 @@ test('bulk delete skips built-in roles and trashes the rest', function () {
         ->and($admin->fresh()->trashed())->toBeFalse();
 });
 
-test('deleting a role requires the current password', function () {
+test('deleting a role needs no password', function () {
     $role = makeCustomRole();
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($this->admin)
-        ->delete(route('platform.roles.destroy', $role), ['password' => 'wrong'])
-        ->assertSessionHasErrors('password');
+        ->delete(route('platform.roles.destroy', $role))
+        ->assertRedirect();
 
-    expect(Role::where('name', 'billing-manager')->exists())->toBeTrue()
-        ->and($role->fresh()->trashed())->toBeFalse();
+    expect(Role::where('name', 'billing-manager')->exists())->toBeFalse()
+        ->and($role->fresh()->trashed())->toBeTrue();
 });
 
 test('deleting a role leaves its pivots for restore; force clears them', function () {

@@ -20,6 +20,11 @@ return new class extends Migration
             $table->json('properties')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
+            // Tamper-evident chain: each row hashes its content plus the
+            // previous row's hash. Rows are append-only (the model refuses
+            // updates and deletes), so a missing link proves interference.
+            $table->string('hash', 64)->nullable();
+            $table->string('prev_hash', 64)->nullable();
             $table->timestamps();
 
             // The audit listing filters by tenant and orders by recency.

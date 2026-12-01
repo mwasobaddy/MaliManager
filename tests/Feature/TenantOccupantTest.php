@@ -850,7 +850,7 @@ test('owner can remove an occupant with their current password', function () {
         ->and(Person::where('email', 'jane@acme.test')->exists())->toBeTrue();
 });
 
-test('removing an occupant with the wrong password is rejected', function () {
+test('removing an occupant needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = createOccupantOrganization($owner);
 
@@ -863,13 +863,12 @@ test('removing an occupant with the wrong password is rejected', function () {
 
     $occupant = addOccupant($organization, $owner, $property);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
-        ->delete(occupantTenantUrl($organization, "/sunset-heights/occupants/{$occupant->id}"), [
-            'password' => 'wrong-password',
-        ])->assertSessionHasErrors('password')
+        ->delete(occupantTenantUrl($organization, "/sunset-heights/occupants/{$occupant->id}"))
         ->assertRedirect();
 
-    expect($occupant->refresh()->trashed())->toBeFalse()
+    expect($occupant->refresh()->trashed())->toBeTrue()
         ->and($occupant->units()->count())->toBe(0);
 });
 

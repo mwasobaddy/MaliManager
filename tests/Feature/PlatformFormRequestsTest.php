@@ -160,30 +160,26 @@ test('import requests reject a file over 2mb', function (string $route) {
     'users' => 'platform.users.import',
 ]);
 
-test('destroying a user requires the current password', function () {
+test('destroying a user needs no password', function () {
     $victim = User::factory()->create(['status' => 'active']);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($this->admin)
-        ->delete(route('platform.users.destroy', $victim), ['password' => 'wrong'])
-        ->assertSessionHasErrors('password');
-
-    expect(User::find($victim->id))->not->toBeNull();
-
-    $this->actingAs($this->admin)
-        ->delete(route('platform.users.destroy', $victim), ['password' => 'password'])
+        ->delete(route('platform.users.destroy', $victim))
         ->assertSessionHasNoErrors();
 
     expect(User::find($victim->id))->toBeNull();
 });
 
-test('destroying an organization requires the current password', function () {
+test('destroying an organization needs no password', function () {
     $organization = Organization::factory()->create();
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($this->admin)
-        ->delete(route('platform.organizations.destroy', $organization), ['password' => 'nope'])
-        ->assertSessionHasErrors('password');
+        ->delete(route('platform.organizations.destroy', $organization))
+        ->assertRedirect();
 
-    expect(Organization::find($organization->id))->not->toBeNull();
+    expect(Organization::find($organization->id))->toBeNull();
 });
 
 test('the admin password factory value is still the default', function () {

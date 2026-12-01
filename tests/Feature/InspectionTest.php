@@ -187,7 +187,7 @@ test('inspection show page exposes the property slug for its route actions', fun
             ->where('propertySlug', 'sunset-heights'));
 });
 
-test('deleting an inspection requires the current password', function () {
+test('deleting an inspection needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = inspectionOrg($owner);
     $property = inspectionProperty($organization, $owner);
@@ -207,38 +207,9 @@ test('deleting an inspection requires the current password', function () {
         'created_by' => $owner->id,
     ]);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
         ->delete(inspectionUrl($organization, "/sunset-heights/inspections/{$inspection->id}"))
-        ->assertRedirect()
-        ->assertInvalid('password');
-
-    expect(Inspection::find($inspection->id))->not->toBeNull();
-});
-
-test('deleting an inspection with the password soft-deletes it', function () {
-    $owner = User::factory()->create(['onboarded_at' => now()]);
-    $organization = inspectionOrg($owner);
-    $property = inspectionProperty($organization, $owner);
-
-    $unit = $property->units()->create([
-        'name' => 'A1',
-        'status' => 'occupied',
-        'created_by' => $owner->id,
-    ]);
-
-    $inspection = Inspection::create([
-        'organization_id' => $organization->id,
-        'property_id' => $property->id,
-        'unit_id' => $unit->id,
-        'title' => 'Move-in check',
-        'inspection_date' => now()->toDateString(),
-        'created_by' => $owner->id,
-    ]);
-
-    $this->actingAs($owner)
-        ->delete(inspectionUrl($organization, "/sunset-heights/inspections/{$inspection->id}"), [
-            'password' => 'password',
-        ])
         ->assertRedirect();
 
     expect(Inspection::find($inspection->id))->toBeNull()

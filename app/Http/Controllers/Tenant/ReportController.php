@@ -36,6 +36,14 @@ class ReportController extends Controller
         'occupant.manage',
     ];
 
+    /**
+     * Read-only keys that may view (and export) reports without managing
+     * a module. Auditors land here: every dataset, zero writes.
+     */
+    private const READ_KEYS = [
+        'audit.view',
+    ];
+
     public function index(ReportIndexRequest $request): Response
     {
         $organization = $this->authorize($request);
@@ -180,10 +188,10 @@ class ReportController extends Controller
             abort(403);
         }
 
-        $held = $membership->subRole
+        $held = $membership?->sub_role_id !== null && $membership->subRole
             ->subPermissions()
             ->pluck('key')
-            ->intersect(self::MANAGE_KEYS)
+            ->intersect(array_merge(self::MANAGE_KEYS, self::READ_KEYS))
             ->isNotEmpty();
 
         abort_unless($held, 403);

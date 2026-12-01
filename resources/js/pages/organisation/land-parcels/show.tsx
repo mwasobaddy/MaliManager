@@ -916,6 +916,7 @@ export default function LandParcelShow({
 
             {canManageSections && deleteSectionId !== null && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open={deleteSectionId !== null}
                     onOpenChange={(open) => {
                         if (!open) {

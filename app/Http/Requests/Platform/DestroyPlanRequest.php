@@ -2,14 +2,11 @@
 
 namespace App\Http\Requests\Platform;
 
-use App\Concerns\PasswordValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DestroyPlanRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     /**
      * Authorization is handled by the `can:deletePlans` route middleware.
      */
@@ -20,14 +17,13 @@ class DestroyPlanRequest extends FormRequest
 
     /**
      * Deleting a pricing tier changes what an organization can be sold, so it
-     * asks for the password like the other destructive actions in the app.
+     * archives instead of erasing, so it asks for no password; permanent
+     * removal happens from the trash with a password.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return [];
     }
 }

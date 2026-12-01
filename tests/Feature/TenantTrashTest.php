@@ -106,21 +106,22 @@ test('an owner can restore a trashed unit', function () {
     expect($unit->fresh()->trashed())->toBeFalse();
 });
 
-test('restore refuses a wrong password', function () {
+test('restore needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $property = trashProperty($owner);
     $unit = trashUnit($property, $owner);
     $unit->delete();
 
+    // Archiving is reversible, so restoring asks for nothing — not even
+    // a wrong password stops it.
     $this->actingAs($owner)
         ->post(trashUrl($property->organization, '/trash/restore'), [
             'module' => 'units',
             'ids' => [$unit->id],
-            'password' => 'wrong-password',
         ])
-        ->assertSessionHasErrors('password');
+        ->assertRedirect();
 
-    expect($unit->fresh()->trashed())->toBeTrue();
+    expect($unit->fresh()->trashed())->toBeFalse();
 });
 
 test('an owner can permanently delete from trash', function () {

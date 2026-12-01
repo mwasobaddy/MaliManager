@@ -2,18 +2,15 @@
 
 namespace App\Http\Requests\Tenant;
 
-use App\Concerns\PasswordValidationRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Guards recurring-expense template deletion. The route gate
- * (expense.manage) authorizes and the current password verifies the
- * actor; generated rows are independent records and stay put.
+ * (expense.manage) authorizes; archiving is reversible from the trash,
+ * so no password is asked; generated rows are independent records and stay put.
  */
 class DestroyRecurringExpenseRequest extends FormRequest
 {
-    use PasswordValidationRules;
-
     public function authorize(): bool
     {
         return true;
@@ -24,8 +21,6 @@ class DestroyRecurringExpenseRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => $this->currentPasswordRules(),
-        ];
+        return [];
     }
 }

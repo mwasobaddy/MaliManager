@@ -342,8 +342,10 @@ Route::middleware([
             ->middleware('sub-permission:lease.edit')
             ->name('tenant.leases.renewal-suggestion');
 
-        Route::middleware('sub-permission:lease.manage_templates')->group(function () {
-            // Organization reports (CSV + print-to-PDF).
+        Route::middleware('sub-permission:lease.manage_templates,audit.view')->group(function () {
+            // Organization reports (CSV + print-to-PDF). Auditors read
+            // every dataset; the controller still owns the write-free
+            // guarantee, and board-pack settings stay owner-or-manager.
             Route::get('/reports', [ReportController::class, 'index'])
                 ->name('tenant.reports.index');
             Route::get('/reports/data', [ReportController::class, 'data'])
@@ -354,7 +356,9 @@ Route::middleware([
                 ->name('tenant.reports.print');
             Route::put('/reports/settings', [ReportController::class, 'updateSettings'])
                 ->name('tenant.reports.settings.update');
+        });
 
+        Route::middleware('sub-permission:lease.manage_templates')->group(function () {
             // Ask-your-data assistant.
             Route::get('/assistant', [AssistantController::class, 'page'])
                 ->middleware('sub-permission:ai.use')
@@ -678,6 +682,8 @@ Route::middleware([
         Route::middleware('sub-permission:audit.view')->group(function () {
             Route::get('/audit', [AuditController::class, 'index'])
                 ->name('tenant.audit.index');
+            Route::get('/audit/data', [AuditController::class, 'data'])
+                ->name('tenant.audit.data');
             Route::get('/audit/export', [AuditController::class, 'export'])
                 ->name('tenant.audit.export');
             Route::get('/audit/{activity}', [AuditController::class, 'show'])

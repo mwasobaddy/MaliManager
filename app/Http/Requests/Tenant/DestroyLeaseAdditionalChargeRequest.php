@@ -16,8 +16,6 @@ class DestroyLeaseAdditionalChargeRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'password' => ['required', 'current_password'],
-        ];
+        return [];
     }
 }

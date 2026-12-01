@@ -72,7 +72,7 @@ test('owner can remove a section', function () {
     expect(LandParcelSection::find($section->id))->toBeNull();
 });
 
-test('removing a section without the password is refused', function () {
+test('removing a section needs no password', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = sectionOrg($owner);
     $parcel = sectionParcel($organization, $owner);
@@ -82,12 +82,12 @@ test('removing a section without the password is refused', function () {
         'created_by' => $owner->id,
     ]);
 
+    // Archiving is reversible from the trash, so no password is asked.
     $this->actingAs($owner)
         ->delete(parcelUrl($organization, "/land-parcels/{$parcel->slug}/sections/{$section->id}"))
-        ->assertRedirect()
-        ->assertInvalid('password');
+        ->assertRedirect();
 
-    expect(LandParcelSection::find($section->id))->not->toBeNull();
+    expect(LandParcelSection::find($section->id))->toBeNull();
 });
 
 test('parcel show includes sections and permission flags', function () {

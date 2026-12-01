@@ -9,6 +9,7 @@ use App\Actions\Trash\RestoreTrashed;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Trash\TrashBulkRequest;
+use App\Http\Requests\Trash\TrashDestroyRequest;
 use App\Http\Requests\Trash\TrashEmptyRequest;
 use App\Services\TrashService;
 use App\Support\TenancyContext;
@@ -61,7 +62,7 @@ class TrashController extends Controller
         return $this->backWithReport($result, 'restored', 'Restored');
     }
 
-    public function force(TrashBulkRequest $request, ForceDeleteTrashed $action): RedirectResponse
+    public function force(TrashDestroyRequest $request, ForceDeleteTrashed $action): RedirectResponse
     {
         $organization = TenancyContext::organization();
         abort_unless($organization !== null, 404);

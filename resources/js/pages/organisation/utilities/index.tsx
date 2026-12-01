@@ -2156,6 +2156,7 @@ export default function UtilitiesIndex({
 
             {canManageCharges && deleteCharge !== null && (
                 <ConfirmDeleteOverlay
+                        requirePassword={false}
                     open
                     onOpenChange={(open) => {
                         if (!open) {

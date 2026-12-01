@@ -6,6 +6,7 @@ use App\Actions\Billing\ConfirmCardPayment;
 use App\Actions\Billing\InitializeCardPayment;
 use App\Actions\Billing\InitiateMpesaPayment;
 use App\Actions\Billing\UpdatePaymentDetails;
+use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\InitiateCardPaymentRequest;
 use App\Http\Requests\Tenant\InitiateMpesaPaymentRequest;
@@ -26,9 +27,9 @@ use Inertia\Response;
  */
 class BillingController extends Controller
 {
-    public function show(BillingService $billing): Response|RedirectResponse
+    public function show(Request $request, BillingService $billing): Response|RedirectResponse
     {
-        $organization = $this->ownedOrganization();
+        $organization = $this->visibleOrganization();
 
         if ($organization instanceof RedirectResponse) {
             return $organization;
@@ -38,6 +39,7 @@ class BillingController extends Controller
             'organization' => $organization->only('id', 'name', 'slug'),
             'billing' => $billing->statusFor($organization),
             'payment_details' => $organization->paymentDetails(),
+            'can_manage' => $request->user()?->isOwnerOf($organization) ?? false,
         ]);
     }
 
@@ -134,5 +136,29 @@ class BillingController extends Controller
         }
 
         return $organization;
+    }
+
+    /**
+     * Reading billing belongs to owners and finance staff holding
+     * billing.view. Anything that moves money stays owner-only above.
+     */
+    private function visibleOrganization(): Organization|RedirectResponse
+    {
+        $user = request()->user();
+        $organization = TenancyContext::organization();
+
+        if ($organization === null || $user === null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Only organization owners can do that.']);
+
+            return redirect()->route('tenant.properties.index');
+        }
+
+        if ($user->isOwnerOf($organization) || $user->hasSubPermission($organization, SubPermissionKey::BillingView)) {
+            return $organization;
+        }
+
+        Inertia::flash('toast', ['type' => 'error', 'message' => 'Only organization owners can do that.']);
+
+        return redirect()->route('tenant.properties.index');
     }
 }

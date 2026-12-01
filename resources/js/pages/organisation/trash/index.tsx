@@ -263,6 +263,7 @@ export default function TrashIndex({ modules, activeModule, items }: Props) {
                         submitLabel={dialog.submitLabel}
                         processingLabel={dialog.processingLabel}
                         danger={dialog.danger}
+                        requirePassword={pending?.type !== 'restore'}
                         closeOnSuccess
                     />
                 )}

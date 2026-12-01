@@ -18,6 +18,8 @@ class DefaultSubRoles
 
     public const AGENT = 'agent';
 
+    public const AUDITOR = 'auditor';
+
     /**
      * Create the default sub-roles for a newly created organization.
      */
@@ -57,8 +59,16 @@ class DefaultSubRoles
         foreach (self::bundles() as $slug => $role) {
             $subRole = $organization->subRoles()->where('slug', $slug)->first();
 
+            // New bundles (e.g. auditor) reach existing organizations by
+            // creating the missing role; existing roles only gain
+            // permissions, never lose customisation.
             if (! $subRole) {
-                continue;
+                $subRole = $organization->subRoles()->create([
+                    'name' => $role['name'],
+                    'slug' => $slug,
+                    'description' => $role['description'],
+                    'created_by' => null,
+                ]);
             }
 
             $keys = array_map(fn (SubPermissionKey $key): string => $key->value, $role['permissions']);
@@ -133,6 +143,14 @@ class DefaultSubRoles
                     SubPermissionKey::LandParcelManage,
                     SubPermissionKey::LeaseManage,
                     SubPermissionKey::AiUse,
+                ],
+            ],
+            self::AUDITOR => [
+                'name' => 'Auditor',
+                'description' => 'Read-only audit and finance visibility, including exports. Cannot change anything.',
+                'permissions' => [
+                    SubPermissionKey::AuditView,
+                    SubPermissionKey::BillingView,
                 ],
             ],
         ];
