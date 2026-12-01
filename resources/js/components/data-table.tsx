@@ -7,8 +7,8 @@ import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronsUpDown, SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Empty } from '@/components/ui/empty';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Empty } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 

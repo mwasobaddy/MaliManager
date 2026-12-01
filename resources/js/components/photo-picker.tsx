@@ -342,6 +342,7 @@ export function PhotoPicker({
                             };
                             setDrag({ list: 'uploads', index });
                             setDropIndex(index);
+
                             try {
                                 event.currentTarget.setPointerCapture(
                                     event.pointerId,
@@ -351,6 +352,7 @@ export function PhotoPicker({
                                 // pointers cannot be captured: moves still
                                 // bubble through the strip either way.
                             }
+
                             event.preventDefault();
                         }}
                         onPointerMove={(event) =>
@@ -411,6 +413,7 @@ export function PhotoPicker({
                             };
                             setDrag({ list: 'reused', index });
                             setDropIndex(index);
+
                             try {
                                 event.currentTarget.setPointerCapture(
                                     event.pointerId,
@@ -420,6 +423,7 @@ export function PhotoPicker({
                                 // pointers cannot be captured: moves still
                                 // bubble through the strip either way.
                             }
+
                             event.preventDefault();
                         }}
                         onPointerMove={(event) =>

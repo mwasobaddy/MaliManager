@@ -38,8 +38,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import * as usersRoutes from '@/routes/platform/users';
 import { bulk as trashBulk } from '@/routes/platform/trash';
+import * as usersRoutes from '@/routes/platform/users';
 
 type PersonRow = {
     id: number;

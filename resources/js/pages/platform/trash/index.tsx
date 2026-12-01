@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
+import type { ColumnDef } from '@tanstack/react-table';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ActionIconButton } from '@/components/action-icon-button';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
-import Heading from '@/components/heading';
-import { Card } from '@/components/ui/card';
 import { DataTable } from '@/components/data-table';
+import Heading from '@/components/heading';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Empty } from '@/components/ui/empty';
 import { Pagination } from '@/components/ui/pagination';
-import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format-date';
 import {
     empty as trashEmpty,
@@ -16,7 +17,6 @@ import {
     index as trashIndex,
     restore as trashRestore,
 } from '@/routes/platform/trash';
-import type { ColumnDef } from '@tanstack/react-table';
 
 type TrashRow = {
     id: number;

@@ -28,6 +28,7 @@ import { LabelledIconButton } from '@/components/labelled-icon-button';
 import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { SearchableSelect } from '@/components/searchable-select';
+import { TableOverflowMenu } from '@/components/table-overflow-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -48,7 +49,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { TableOverflowMenu } from '@/components/table-overflow-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
@@ -359,6 +359,7 @@ export default function UtilitiesIndex({
                 setChargeAmounts((amounts) => {
                     const rest = { ...amounts };
                     delete rest[id];
+
                     return rest;
                 });
             }

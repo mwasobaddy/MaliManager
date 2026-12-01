@@ -1,8 +1,9 @@
 import { Head } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { Building2, CalendarRange, History, Home } from 'lucide-react';
 import { useState } from 'react';
-import { Form } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +14,6 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';

@@ -7,6 +7,7 @@ import {
     SetupSidePanel,
     SetupStepsTopCard,
 } from '@/components/setup-side-panel';
+import type { SetupProgress } from '@/components/setup-steps';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -27,7 +28,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import type { SetupProgress } from '@/components/setup-steps';
 import { becomeLandlord as storeLandlord, home } from '@/routes/guest';
 
 /**

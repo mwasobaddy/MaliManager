@@ -53,6 +53,7 @@ export function FrequencySelect({
         if (!isControlled) {
             setInternalValue(next);
         }
+
         onValueChange?.(next);
     }
 

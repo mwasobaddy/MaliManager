@@ -1,13 +1,13 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { ChartNoAxesColumn } from 'lucide-react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
-import { Empty } from '@/components/ui/empty';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Empty } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {

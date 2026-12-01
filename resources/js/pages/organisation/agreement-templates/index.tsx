@@ -1,9 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import { FileText, SquarePen, Plus, Trash2 } from 'lucide-react';
-import { LabelledIconButton } from '@/components/labelled-icon-button';
 import Heading from '@/components/heading';
-import { Empty } from '@/components/ui/empty';
+import { LabelledIconButton } from '@/components/labelled-icon-button';
 import { Button } from '@/components/ui/button';
+import { Empty } from '@/components/ui/empty';
 import agreementTemplates from '@/routes/tenant/agreement-templates';
 
 type Template = {

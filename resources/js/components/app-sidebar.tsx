@@ -78,9 +78,9 @@ import {
     index as propertiesIndex,
 } from '@/routes/tenant/properties';
 import { index as reportsNavIndex } from '@/routes/tenant/reports';
+import { index as staffRolesIndex } from '@/routes/tenant/roles';
 import { update as updateSecurityPolicy } from '@/routes/tenant/security-policy';
 import { index as staffIndex } from '@/routes/tenant/staff';
-import { index as staffRolesIndex } from '@/routes/tenant/roles';
 import { index as trashIndex } from '@/routes/tenant/trash';
 import { index as unitsIndex } from '@/routes/tenant/units';
 import { index as utilityReadingsIndex } from '@/routes/tenant/utilities';

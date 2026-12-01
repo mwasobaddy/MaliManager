@@ -20,16 +20,15 @@ import { CsvImportSheet, downloadCsv } from '@/components/csv-actions';
 import { CsvExportSheet } from '@/components/csv-export-sheet';
 import { DataTable } from '@/components/data-table';
 import Heading from '@/components/heading';
-import { TableOverflowMenu } from '@/components/table-overflow-menu';
 import { LabelledIconButton } from '@/components/labelled-icon-button';
 import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
+import { TableOverflowMenu } from '@/components/table-overflow-menu';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { formatMoney } from '@/lib/format-money';
 import {
     Select,
     SelectContent,
@@ -38,6 +37,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { formatMoney } from '@/lib/format-money';
 import * as expenseRoutes from '@/routes/platform/expenses';
 import { bulk as trashBulk } from '@/routes/platform/trash';
 

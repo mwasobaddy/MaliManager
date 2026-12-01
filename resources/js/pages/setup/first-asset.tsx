@@ -14,9 +14,9 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { show as becomeLandlord } from '@/routes/guest/become-landlord';
 import { create as createParcel } from '@/routes/tenant/land-parcels';
 import { create as createProperty } from '@/routes/tenant/properties';
-import { show as becomeLandlord } from '@/routes/guest/become-landlord';
 
 type Organization = {
     id: number;

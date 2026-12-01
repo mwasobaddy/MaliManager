@@ -15,9 +15,9 @@ import {
 import { useEffect, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Iphone } from '@/components/ui/iphone';
+import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
-import { cn } from '@/lib/utils';
 
 /**
  * Shared shell for every auth screen.

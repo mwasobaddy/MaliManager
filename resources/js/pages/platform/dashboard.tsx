@@ -15,11 +15,11 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatMoney } from '@/lib/format-money';
+import { cn } from '@/lib/utils';
 import { dashboard as platformDashboard } from '@/routes';
 import { impersonate } from '@/routes/platform';
 import * as orgRoutes from '@/routes/platform/organizations';
-import { formatMoney } from '@/lib/format-money';
-import { cn } from '@/lib/utils';
 
 type Organization = {
     id: number;

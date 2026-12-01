@@ -25,9 +25,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { plan as planStep } from '@/routes/onboarding';
 import { review as setupReview } from '@/routes/tenant/setup';
 import { store as storeTeam } from '@/routes/tenant/setup/team';
-import { plan as planStep } from '@/routes/onboarding';
 
 type SubRole = {
     id: number;

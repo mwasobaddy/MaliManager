@@ -73,6 +73,7 @@ export function SearchableSelect({
         if (!isControlled) {
             setInternalValue(next);
         }
+
         onValueChange?.(next);
     }
 
