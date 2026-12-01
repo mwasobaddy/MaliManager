@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
                 } | null;
                 property: { id: number; name: string; slug: string } | null;
                 permissions: string[];
+                unread_notifications: number;
             };
             sidebarOpen: boolean;
             centralUrl?: string;

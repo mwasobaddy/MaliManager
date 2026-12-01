@@ -41,6 +41,24 @@ class SaveAiSettings extends Service
             $attributes['allowed_user_ids'] = array_map(intval(...), $data->allowedUserIds);
         }
 
+        if ($data->allowedRoles !== null) {
+            $roles = [];
+
+            foreach ($data->allowedRoles as $role) {
+                $normalized = strtolower(trim((string) $role));
+
+                if ($normalized !== '') {
+                    $roles[] = $normalized;
+                }
+            }
+
+            $attributes['allowed_roles'] = array_values(array_unique($roles));
+        }
+
+        if ($data->monthlyTokenLimit !== null) {
+            $attributes['monthly_token_limit'] = max(0, $data->monthlyTokenLimit);
+        }
+
         if ($data->apiKey) {
             $attributes['api_key'] = $data->apiKey;
         }

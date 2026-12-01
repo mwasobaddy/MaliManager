@@ -57,3 +57,6 @@ Inertia::render() does no index fallback: 'searcher/assistant' 500s when the fil
 
 ## Scope through trashed parents with withTrashed
 When scoping child rows (units, land-parcel sections) by a SoftDeletes parent, add withTrashed() inside the whereHas constraint and on direct parent reads. Otherwise a trashed parent hides its children from the trash they already sit in.
+
+## Every notifier writes a delivery row
+Each NotificationService send records a notifications row up front (status queued) and marks it sent/failed after. The notification centre and topbar badge read these rows, so a send without a record is invisible to finance and support.

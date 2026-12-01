@@ -13,6 +13,8 @@ use App\Services\PlatformOverviewService;
 use App\Support\InertiaRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -74,6 +76,29 @@ class PlatformController extends Controller
             'histories' => $metrics ? $overview->histories() : null,
             'operations' => $metrics ? $overview->operations() : null,
         ]);
+    }
+
+    /**
+     * Retry one failed queue job by uuid. Admin-only; the job re-runs
+     * through the normal worker, and idempotent jobs (unique per
+     * lease/org/week) cannot double-send on retry.
+     */
+    public function retryFailedJob(string $job): RedirectResponse
+    {
+        abort_unless(
+            DB::table('failed_jobs')->where('uuid', $job)->exists(),
+            404,
+            'Failed job not found.',
+        );
+
+        Artisan::call('queue:retry', ['id' => $job]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Job queued for retry.',
+        ]);
+
+        return back();
     }
 
     public function impersonate(ImpersonateUserRequest $request, Organization $organization, User $user): RedirectResponse|\Illuminate\Http\Response

@@ -104,7 +104,7 @@ export type Histories = {
 export type Operations = {
     failed_jobs: {
         count: number;
-        recent: Array<{ queue: string; age: string }>;
+        recent: Array<{ uuid: string; queue: string; age: string }>;
     };
     audit: Array<{ text: string; age: string }>;
     integrations: Array<{

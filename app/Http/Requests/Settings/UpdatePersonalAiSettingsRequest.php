@@ -35,6 +35,7 @@ class UpdatePersonalAiSettingsRequest extends FormRequest
             'api_key' => ['nullable', 'string', 'min:20'],
             'features' => ['nullable', 'array'],
             'features.*' => [Rule::in(array_column(AiFeature::cases(), 'value'))],
+            'monthly_token_limit' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -48,6 +49,7 @@ class UpdatePersonalAiSettingsRequest extends FormRequest
             baseUrl: $validated['base_url'] ?? null,
             features: array_values($validated['features'] ?? []),
             apiKey: ! empty($validated['api_key']) ? (string) $validated['api_key'] : null,
+            monthlyTokenLimit: isset($validated['monthly_token_limit']) ? (int) $validated['monthly_token_limit'] : null,
         );
     }
 }

@@ -21,6 +21,11 @@ class AiGateway
     /**
      * The effective credential for this user and feature, or null when AI
      * is unavailable (no keys, feature disabled, or user not allowed).
+     *
+     * Order: personal key, organization key, the capped platform default,
+     * then the occupant scan. The platform fallback is what makes AI work
+     * with zero configuration: an org without its own key still gets
+     * triage, renewals, and digests until it brings its own key.
      */
     public function resolve(User $user, AiFeature $feature, ?Organization $organization = null): ?ResolvedAiCredential
     {
@@ -58,6 +63,25 @@ class AiGateway
             if ($scan) {
                 return $this->credential($scan, source: 'organization');
             }
+        }
+
+        // Capped platform default: zero-config AI until the org brings its
+        // own key. Personal and org keys above always win.
+        return $this->platformDefault($user, $feature);
+    }
+
+    /**
+     * The shared platform credential, if one is provisioned, usable for
+     * the feature, within its monthly cap, and open to this user.
+     */
+    public function platformDefault(User $user, AiFeature $feature): ?ResolvedAiCredential
+    {
+        $platform = AiSetting::query()
+            ->where('owner_type', 'platform')
+            ->first();
+
+        if ($platform && $this->usable($platform, $feature) && $this->memberAllowed($platform, $user)) {
+            return $this->credential($platform, source: 'platform');
         }
 
         return null;
@@ -174,9 +198,11 @@ class AiGateway
 
         if ($setting->owner_type === (new Organization)->getMorphClass()) {
             $query->where('organization_id', $setting->owner_id);
-        } else {
+        } elseif ($setting->owner_type !== 'platform') {
             $query->where('user_id', $setting->owner_id);
         }
+        // Platform rows aggregate every user: the cap sits on the shared
+        // key, so the query above stays unscoped for them.
 
         $used = (int) $query->sum('prompt_tokens') + (int) $query->sum('completion_tokens');
 

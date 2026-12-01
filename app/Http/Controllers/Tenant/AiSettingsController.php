@@ -51,7 +51,10 @@ class AiSettingsController extends Controller
                 'features' => $setting?->features ?? [],
                 'allow_all_members' => $setting?->allow_all_members ?? false,
                 'allowed_user_ids' => $setting?->allowed_user_ids ?? [],
+                'allowed_roles' => $setting?->allowed_roles ?? [],
+                'monthly_token_limit' => $setting?->monthly_token_limit ?? 0,
             ],
+            'platform_default' => $this->gateway->platformDefault($request->user(), AiFeature::AskData) !== null,
             'providers' => AiProvider::options(),
             'models' => collect(AiProvider::cases())
                 ->mapWithKeys(fn (AiProvider $p) => [$p->value => $p->suggestedModels()])

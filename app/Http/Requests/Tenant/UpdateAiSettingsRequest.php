@@ -40,6 +40,9 @@ class UpdateAiSettingsRequest extends FormRequest
             'allow_all_members' => ['nullable', 'boolean'],
             'allowed_user_ids' => ['nullable', 'array'],
             'allowed_user_ids.*' => ['integer'],
+            'allowed_roles' => ['nullable', 'array'],
+            'allowed_roles.*' => ['nullable', 'string', 'max:100'],
+            'monthly_token_limit' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -55,6 +58,8 @@ class UpdateAiSettingsRequest extends FormRequest
             apiKey: ! empty($validated['api_key']) ? (string) $validated['api_key'] : null,
             allowAllMembers: $this->boolean('allow_all_members'),
             allowedUserIds: $validated['allowed_user_ids'] ?? [],
+            allowedRoles: $validated['allowed_roles'] ?? [],
+            monthlyTokenLimit: isset($validated['monthly_token_limit']) ? (int) $validated['monthly_token_limit'] : null,
         );
     }
 }

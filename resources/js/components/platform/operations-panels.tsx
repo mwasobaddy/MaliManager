@@ -1,4 +1,7 @@
+import { Form } from '@inertiajs/react';
+import { RotateCcw } from 'lucide-react';
 import { StatusIcon } from '@/components/status-cell';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -6,6 +9,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { retry as retryFailedJob } from '@/routes/platform/failed-jobs';
 import type { Operations } from './types';
 
 export function OperationsPanels({ operations }: { operations: Operations }) {
@@ -85,9 +89,31 @@ export function OperationsPanels({ operations }: { operations: Operations }) {
                                             <span className="font-medium">
                                                 {job.queue}
                                             </span>
-                                            <span className="ml-auto text-muted-foreground">
+                                            <span className="text-muted-foreground">
                                                 {job.age}
                                             </span>
+                                            <Form
+                                                {...retryFailedJob.form(
+                                                    job.uuid,
+                                                )}
+                                                options={{
+                                                    preserveScroll: true,
+                                                }}
+                                                className="ml-auto"
+                                            >
+                                                {({ processing }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                        aria-label={`Retry failed job on ${job.queue}`}
+                                                    >
+                                                        <RotateCcw className="size-4" />
+                                                        Retry
+                                                    </Button>
+                                                )}
+                                            </Form>
                                         </li>
                                     ),
                                 )}

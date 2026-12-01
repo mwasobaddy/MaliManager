@@ -585,7 +585,7 @@ class PlatformOverviewService extends Service
      * about the vendor being up.
      *
      * @return array{
-     *     failed_jobs: array{count: int, recent: list<array{queue: string, age: string}>},
+     *     failed_jobs: array{count: int, recent: list<array{uuid: string, queue: string, age: string}>},
      *     audit: list<array{text: string, age: string}>,
      *     integrations: list<array{key: string, label: string, detail: string, configured: bool}>,
      * }
@@ -597,8 +597,9 @@ class PlatformOverviewService extends Service
         $recentFailed = DB::table('failed_jobs')
             ->orderByDesc('failed_at')
             ->limit(5)
-            ->get(['queue', 'failed_at'])
+            ->get(['uuid', 'queue', 'failed_at'])
             ->map(fn (object $job) => [
+                'uuid' => (string) $job->uuid,
                 'queue' => (string) $job->queue,
                 'age' => CarbonImmutable::parse($job->failed_at)->diffForHumans(),
             ])

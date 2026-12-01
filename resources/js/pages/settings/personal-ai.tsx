@@ -29,6 +29,7 @@ type Props = {
         has_key: boolean;
         masked_key: string | null;
         features: string[];
+        monthly_token_limit: number;
     };
     providers: { value: string; label: string }[];
     models: Record<string, string[]>;
@@ -57,6 +58,11 @@ export default function PersonalAi({
     );
     const [enabledFeatures, setEnabledFeatures] = useState<string[]>(
         setting.features,
+    );
+    const [tokenLimit, setTokenLimit] = useState(
+        setting.monthly_token_limit > 0
+            ? String(setting.monthly_token_limit)
+            : '',
     );
 
     const toggleFeature = (value: string) => {
@@ -183,6 +189,25 @@ export default function PersonalAi({
                                 />
                             </div>
                             <InputError message={pageErrors.api_key ?? ''} />
+                            <div className="grid gap-2">
+                                <Label htmlFor="personal-token-limit">
+                                    Monthly token cap{' '}
+                                    <span className="font-normal text-muted-foreground">
+                                        (0 or empty means unlimited)
+                                    </span>
+                                </Label>
+                                <Input
+                                    id="personal-token-limit"
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    placeholder="No limit"
+                                    value={tokenLimit}
+                                    onChange={(event) =>
+                                        setTokenLimit(event.target.value)
+                                    }
+                                />
+                            </div>
                             <p className="text-xs text-muted-foreground">
                                 Your usage this month: {usage.calls} call
                                 {usage.calls === 1 ? '' : 's'} ·{' '}
@@ -239,6 +264,10 @@ export default function PersonalAi({
                                     base_url: baseUrl || undefined,
                                     api_key: apiKey || undefined,
                                     features: enabledFeatures,
+                                    monthly_token_limit:
+                                        tokenLimit === ''
+                                            ? null
+                                            : Number(tokenLimit),
                                 },
                                 { preserveScroll: true },
                             )

@@ -23,6 +23,10 @@ return new class extends Migration
             // reminders): email or sms. Chosen during onboarding, editable
             // in profile settings. Email is the default until SMS lands.
             $table->string('notification_channel')->default('email');
+            // Per-event channel overrides (rent_reminder, billing_reminder,
+            // weekly_digest, board_pack, operational_notice): auto follows
+            // notification_channel, otherwise the stored mail|sms wins.
+            $table->json('notification_preferences')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password')->nullable();
             $table->text('two_factor_secret')->nullable();

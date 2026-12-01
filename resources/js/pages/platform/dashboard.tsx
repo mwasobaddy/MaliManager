@@ -19,6 +19,7 @@ import { formatMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
 import { dashboard as platformDashboard } from '@/routes';
 import { impersonate } from '@/routes/platform';
+import { retry as retryFailedJob } from '@/routes/platform/failed-jobs';
 import * as orgRoutes from '@/routes/platform/organizations';
 
 type Organization = {
@@ -136,7 +137,7 @@ type Props = {
     operations: {
         failed_jobs: {
             count: number;
-            recent: Array<{ queue: string; age: string }>;
+            recent: Array<{ uuid: string; queue: string; age: string }>;
         };
         audit: Array<{ text: string; age: string }>;
         integrations: Array<{
@@ -1128,9 +1129,34 @@ export default function PlatformDashboard({
                                                             <span className="font-medium">
                                                                 {job.queue}
                                                             </span>
-                                                            <span className="ml-auto text-muted-foreground">
+                                                            <span className="text-muted-foreground">
                                                                 {job.age}
                                                             </span>
+                                                            <Form
+                                                                {...retryFailedJob.form(
+                                                                    job.uuid,
+                                                                )}
+                                                                options={{
+                                                                    preserveScroll: true,
+                                                                }}
+                                                                className="ml-auto"
+                                                            >
+                                                                {({
+                                                                    processing,
+                                                                }) => (
+                                                                    <Button
+                                                                        type="submit"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        disabled={
+                                                                            processing
+                                                                        }
+                                                                        aria-label={`Retry failed job on ${job.queue}`}
+                                                                    >
+                                                                        Retry
+                                                                    </Button>
+                                                                )}
+                                                            </Form>
                                                         </li>
                                                     ),
                                                 )}

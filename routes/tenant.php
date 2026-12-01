@@ -23,6 +23,7 @@ use App\Http\Controllers\Tenant\MaintenanceController;
 use App\Http\Controllers\Tenant\MaintenanceNoteController;
 use App\Http\Controllers\Tenant\MoveOutNoticeController;
 use App\Http\Controllers\Tenant\MpesaCallbackController;
+use App\Http\Controllers\Tenant\NotificationController;
 use App\Http\Controllers\Tenant\OccupantController;
 use App\Http\Controllers\Tenant\OrganizationDashboardController;
 use App\Http\Controllers\Tenant\OrganizationSecurityController;
@@ -110,6 +111,16 @@ Route::middleware([
     Route::middleware(['auth', 'organization.active', 'has-property'])->group(function () {
         Route::get('/overview', [OrganizationDashboardController::class, 'index'])
             ->name('tenant.overview');
+
+        // Notification centre: every user reads their own deliveries.
+        // No module key — the rows are already scoped to the recipient.
+        Route::get('/notifications', [NotificationController::class, 'index'])
+            ->name('tenant.notifications.index');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
+            ->whereNumber('notification')
+            ->name('tenant.notifications.read');
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])
+            ->name('tenant.notifications.read-all');
 
         // Organization-wide, because a refund is a decision about money held,
         // not a property-level listing.

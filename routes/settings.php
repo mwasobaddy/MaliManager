@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationPreferenceController;
 use App\Http\Controllers\Settings\PersonalAiController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -45,4 +46,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('settings.personal-ai.update');
     Route::delete('settings/personal-ai', [PersonalAiController::class, 'destroyKey'])
         ->name('settings.personal-ai.destroy');
+});
+
+// Per-event notification channels (rent reminders by SMS, digests by
+// email): each user routes their own traffic.
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('settings/notifications', [NotificationPreferenceController::class, 'edit'])
+        ->name('settings.notifications.edit');
+    Route::put('settings/notifications', [NotificationPreferenceController::class, 'update'])
+        ->name('settings.notifications.update');
 });

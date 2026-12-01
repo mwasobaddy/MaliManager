@@ -38,6 +38,7 @@ class PersonalAiController extends Controller
                 'has_key' => $setting !== null,
                 'masked_key' => $this->maskKey($setting?->api_key),
                 'features' => $setting?->features ?? [],
+                'monthly_token_limit' => $setting?->monthly_token_limit ?? 0,
             ],
             'providers' => AiProvider::options(),
             'models' => collect(AiProvider::cases())

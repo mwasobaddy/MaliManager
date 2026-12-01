@@ -2,43 +2,27 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\BoardPack\SendBoardPack;
+use App\Jobs\SendBoardPackJob;
 use App\Models\Organization;
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('board-pack:send')]
-#[Description('Email due board packs (weekly/monthly) to owners and managers')]
 class SendBoardPackCommand extends Command
 {
-    /**
-     * Execute the console command.
-     */
-    public function handle(SendBoardPack $send): int
+    protected $signature = 'board-pack:send';
+
+    protected $description = 'Email due board packs (weekly/monthly) to owners and managers';
+
+    public function handle(): int
     {
         $organizations = Organization::query()
             ->whereIn('settings->board_pack_frequency', ['weekly', 'monthly'])
-            ->get(['id', 'name', 'settings']);
-
-        $sent = 0;
+            ->get(['id', 'name']);
 
         foreach ($organizations as $organization) {
-            if (! $send->due($organization)) {
-                continue;
-            }
-
-            try {
-                $result = $send->handle($organization);
-                $sent += $result['sent'];
-                $this->info("{$result['organization']}: {$result['sent']} sent ({$result['period']}).");
-            } catch (\Throwable $exception) {
-                report($exception);
-                $this->error("{$organization->name}: failed ({$exception->getMessage()}).");
-            }
+            SendBoardPackJob::dispatch($organization->id, now()->toDateString());
         }
 
-        $this->info("Board packs done: {$sent} emails.");
+        $this->info("Board packs queued for {$organizations->count()} organization(s).");
 
         return self::SUCCESS;
     }

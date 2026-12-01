@@ -3,8 +3,10 @@
 namespace App\Actions\BoardPack;
 
 use App\Mail\BoardPackMail;
+use App\Models\Notification;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\User;
 use App\Services\Reporting\ReportService;
 use App\Services\Service;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -47,10 +49,22 @@ class SendBoardPack extends Service
         $sent = 0;
 
         foreach ($this->recipients($organization) as $email) {
+            $record = Notification::create([
+                'organization_id' => $organization->id,
+                'user_id' => User::query()->where('email', $email)->value('id'),
+                'event' => 'board_pack',
+                'channel' => Notification::CHANNEL_MAIL,
+                'subject' => "Board pack — {$organization->name} · {$periodLabel}",
+                'body' => null,
+                'status' => Notification::STATUS_QUEUED,
+            ]);
+
             try {
                 Mail::to($email)->send(new BoardPackMail($organization->name, $periodLabel, $pdf));
+                $record->forceFill(['status' => Notification::STATUS_SENT, 'sent_at' => now()])->save();
                 $sent++;
             } catch (\Throwable $exception) {
+                $record->forceFill(['status' => Notification::STATUS_FAILED, 'error' => $exception->getMessage()])->save();
                 logger()->warning('Board pack delivery failed.', [
                     'organization_id' => $organization->id,
                     'email' => $email,

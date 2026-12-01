@@ -9,6 +9,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { edit as editPersonalAi } from '@/routes/settings/personal-ai';
+import { edit as editNotificationPreferences } from '@/routes/settings/notifications';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -25,6 +26,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'AI',
         href: editPersonalAi(),
+        icon: null,
+    },
+    {
+        title: 'Notifications',
+        href: editNotificationPreferences(),
         icon: null,
     },
     {

@@ -64,6 +64,7 @@ class User extends Authenticatable implements PasskeyUser
             'password' => 'hashed',
             'onboarded_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -122,6 +123,22 @@ class User extends Authenticatable implements PasskeyUser
     public function prefersSms(): bool
     {
         return $this->notification_channel === 'sms';
+    }
+
+    /**
+     * Channel for one event: an explicit per-event preference wins,
+     * otherwise the global channel applies. Unknown values fall back
+     * to the global channel so a stale preference never silences anyone.
+     */
+    public function channelFor(string $event): string
+    {
+        $preference = ($this->notification_preferences ?? [])[$event] ?? 'auto';
+
+        if (in_array($preference, ['mail', 'sms'], true)) {
+            return $preference === 'sms' ? 'sms' : 'mail';
+        }
+
+        return $this->prefersSms() ? 'sms' : 'mail';
     }
 
     /**

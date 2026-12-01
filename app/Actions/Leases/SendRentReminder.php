@@ -4,6 +4,7 @@ namespace App\Actions\Leases;
 
 use App\Mail\RentReminderMail;
 use App\Models\Lease;
+use App\Models\Notification;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\RentArrearsService;
@@ -54,14 +55,32 @@ class SendRentReminder extends Service
             : null;
 
         if ($recipient !== null) {
-            $this->notifications->sendRentReminder($recipient, $body);
+            $this->notifications->sendRentReminder($recipient, $body, $lease);
         } elseif ($channel === 'email' && $person?->email) {
-            Mail::to($person->email)->send(new RentReminderMail(
-                $balance['lease']->property?->name ?? '',
-                $body,
-            ));
+            $record = Notification::create([
+                'organization_id' => $lease->organization_id,
+                'user_id' => null,
+                'event' => 'rent_reminder',
+                'channel' => Notification::CHANNEL_MAIL,
+                'subject' => null,
+                'body' => $body,
+                'status' => Notification::STATUS_QUEUED,
+                'metadata' => ['lease_id' => $lease->id],
+            ]);
+
+            try {
+                Mail::to($person->email)->send(new RentReminderMail(
+                    $balance['lease']->property?->name ?? '',
+                    $body,
+                ));
+                $record->forceFill(['status' => Notification::STATUS_SENT, 'sent_at' => now()])->save();
+            } catch (\Throwable $exception) {
+                $record->forceFill(['status' => Notification::STATUS_FAILED, 'error' => $exception->getMessage()])->save();
+
+                throw new \DomainException('The reminder could not be delivered.');
+            }
         } elseif ($channel === 'sms' && $person?->phone) {
-            $this->notifications->sendSmsTo($person->phone, $body);
+            $this->notifications->sendSmsTo($person->phone, $body, 'rent_reminder', $lease->organization, ['lease_id' => $lease->id]);
         }
 
         $this->save($lease->fill(['last_reminded_at' => now()]));

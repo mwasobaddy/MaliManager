@@ -7,16 +7,20 @@ use App\Mail\OperationalNoticeMail;
 use App\Mail\RentReminderMail;
 use App\Models\DepositRefund;
 use App\Models\Lease;
+use App\Models\Notification;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Single front door for user notifications. Every notifier — the billing
- * cron today, rent reminders tomorrow — routes through the RECIPIENT's
- * stored channel preference, never the sender's. SMS needs the
- * recipient's phone; without one the message falls back to email with a
- * log line, so a missing number can never swallow a reminder.
+ * Single front door for user notifications. Every notifier routes
+ * through the recipient's per-event channel preference (falling back
+ * to their stored channel), never the sender's. SMS needs the
+ * recipient's phone; without one the message falls back to email
+ * with a log line, so a missing number can never swallow a reminder.
+ *
+ * Every send writes a delivery row: channel, status, and error are
+ * the proof of "who was told what" the notification centre reads.
  */
 class NotificationService extends Service
 {
@@ -25,13 +29,25 @@ class NotificationService extends Service
     /**
      * Deliver a billing reminder about an organization to its owner.
      */
-    public function sendBillingReminder(User $recipient, string $organizationName, string $planName, string $body): bool
+    public function sendBillingReminder(User $recipient, string $organizationName, string $planName, string $body, ?Organization $organization = null, array $metadata = []): bool
     {
-        if ($recipient->prefersSms() && $recipient->phone) {
-            $result = $this->sms->send($recipient->phone, $body);
+        $channel = $this->resolveChannel($recipient, 'billing_reminder');
 
-            if ($this->sms->succeeded($result)) {
-                return true;
+        if ($channel === Notification::CHANNEL_SMS && $recipient->phone) {
+            $record = $this->record($recipient, $organization, 'billing_reminder', Notification::CHANNEL_SMS, null, $body, $metadata);
+
+            try {
+                $result = $this->sms->send($recipient->phone, $body);
+
+                if ($this->sms->succeeded($result)) {
+                    $this->markSent($record);
+
+                    return true;
+                }
+
+                $this->markFailed($record, 'SMS gateway reported failure.');
+            } catch (\Throwable $exception) {
+                $this->markFailed($record, $exception->getMessage());
             }
 
             logger()->warning('Billing SMS failed, falling back to email.', [
@@ -39,21 +55,43 @@ class NotificationService extends Service
             ]);
         }
 
-        Mail::to($recipient->email)->send(new BillingReminderMail($organizationName, $planName, $body));
+        $record = $this->record($recipient, $organization, 'billing_reminder', Notification::CHANNEL_MAIL, null, $body, $metadata);
 
-        return true;
+        try {
+            Mail::to($recipient->email)->send(new BillingReminderMail($organizationName, $planName, $body));
+            $this->markSent($record);
+
+            return true;
+        } catch (\Throwable $exception) {
+            $this->markFailed($record, $exception->getMessage());
+
+            return false;
+        }
     }
 
     /**
      * Deliver a rent reminder to a tenant on their own channel preference.
      */
-    public function sendRentReminder(User $recipient, string $body): bool
+    public function sendRentReminder(User $recipient, string $body, ?Lease $lease = null, array $metadata = []): bool
     {
-        if ($recipient->prefersSms() && $recipient->phone) {
-            $result = $this->sms->send($recipient->phone, $body);
+        $organization = $lease?->organization;
+        $channel = $this->resolveChannel($recipient, 'rent_reminder');
 
-            if ($this->sms->succeeded($result)) {
-                return true;
+        if ($channel === Notification::CHANNEL_SMS && $recipient->phone) {
+            $record = $this->record($recipient, $organization, 'rent_reminder', Notification::CHANNEL_SMS, null, $body, $metadata);
+
+            try {
+                $result = $this->sms->send($recipient->phone, $body);
+
+                if ($this->sms->succeeded($result)) {
+                    $this->markSent($record);
+
+                    return true;
+                }
+
+                $this->markFailed($record, 'SMS gateway reported failure.');
+            } catch (\Throwable $exception) {
+                $this->markFailed($record, $exception->getMessage());
             }
 
             logger()->warning('Rent SMS failed, falling back to email.', [
@@ -61,12 +99,21 @@ class NotificationService extends Service
             ]);
         }
 
-        Mail::to($recipient->email)->send(new RentReminderMail(
-            propertyName: '',
-            body: $body,
-        ));
+        $record = $this->record($recipient, $organization, 'rent_reminder', Notification::CHANNEL_MAIL, null, $body, $metadata);
 
-        return true;
+        try {
+            Mail::to($recipient->email)->send(new RentReminderMail(
+                propertyName: '',
+                body: $body,
+            ));
+            $this->markSent($record);
+
+            return true;
+        } catch (\Throwable $exception) {
+            $this->markFailed($record, $exception->getMessage());
+
+            return false;
+        }
     }
 
     /**
@@ -74,13 +121,25 @@ class NotificationService extends Service
      * exists to route by). Throws on gateway failure — the caller
      * decides the fallback.
      */
-    public function sendSmsTo(string $phone, string $body): bool
+    public function sendSmsTo(string $phone, string $body, string $event = 'rent_reminder', ?Organization $organization = null, array $metadata = []): bool
     {
-        $result = $this->sms->send($phone, $body);
+        $record = $this->record(null, $organization, $event, Notification::CHANNEL_SMS, null, $body, $metadata, $phone);
 
-        if (! $this->sms->succeeded($result)) {
+        try {
+            $result = $this->sms->send($phone, $body);
+        } catch (\Throwable $exception) {
+            $this->markFailed($record, $exception->getMessage());
+
             throw new \DomainException('The SMS could not be delivered. Please try again.');
         }
+
+        if (! $this->sms->succeeded($result)) {
+            $this->markFailed($record, 'SMS gateway reported failure.');
+
+            throw new \DomainException('The SMS could not be delivered. Please try again.');
+        }
+
+        $this->markSent($record);
 
         return true;
     }
@@ -91,14 +150,26 @@ class NotificationService extends Service
      * other notifier here. Never throws: a failed notification must not
      * roll back the business write that triggered it.
      */
-    public function sendOperationalNotice(User $recipient, string $subject, string $body, ?string $url = null): bool
+    public function sendOperationalNotice(User $recipient, string $subject, string $body, ?string $url = null, string $event = 'operational_notice', ?Organization $organization = null, array $metadata = []): bool
     {
         try {
-            if ($recipient->prefersSms() && $recipient->phone) {
-                $result = $this->sms->send($recipient->phone, $body);
+            $channel = $this->resolveChannel($recipient, $event);
 
-                if ($this->sms->succeeded($result)) {
-                    return true;
+            if ($channel === Notification::CHANNEL_SMS && $recipient->phone) {
+                $record = $this->record($recipient, $organization, $event, Notification::CHANNEL_SMS, $subject, $body, $metadata);
+
+                try {
+                    $result = $this->sms->send($recipient->phone, $body);
+
+                    if ($this->sms->succeeded($result)) {
+                        $this->markSent($record);
+
+                        return true;
+                    }
+
+                    $this->markFailed($record, 'SMS gateway reported failure.');
+                } catch (\Throwable $exception) {
+                    $this->markFailed($record, $exception->getMessage());
                 }
 
                 logger()->warning('Operational SMS failed, falling back to email.', [
@@ -107,7 +178,10 @@ class NotificationService extends Service
                 ]);
             }
 
+            $record = $this->record($recipient, $organization, $event, Notification::CHANNEL_MAIL, $subject, $body, $metadata);
+
             Mail::to($recipient->email)->send(new OperationalNoticeMail($subject, $body, $url));
+            $this->markSent($record);
 
             return true;
         } catch (\Throwable $exception) {
@@ -135,7 +209,7 @@ class NotificationService extends Service
             ->get();
 
         foreach ($owners as $owner) {
-            $this->sendOperationalNotice($owner, $subject, $body, $url);
+            $this->sendOperationalNotice($owner, $subject, $body, $url, 'operational_notice', $organization);
         }
     }
 
@@ -150,7 +224,7 @@ class NotificationService extends Service
         $refund->loadMissing(['lease.person', 'requester']);
 
         if ($refund->requester instanceof User) {
-            return $this->sendOperationalNotice($refund->requester, $subject, $body, $url);
+            return $this->sendOperationalNotice($refund->requester, $subject, $body, $url, 'operational_notice', $refund->lease?->organization);
         }
 
         $person = $refund->lease?->person;
@@ -160,18 +234,21 @@ class NotificationService extends Service
             : null;
 
         if ($account !== null) {
-            return $this->sendOperationalNotice($account, $subject, $body, $url);
+            return $this->sendOperationalNotice($account, $subject, $body, $url, 'operational_notice', $refund->lease?->organization);
         }
 
         try {
             if ($person?->email) {
+                $record = $this->record(null, $refund->lease?->organization, 'operational_notice', Notification::CHANNEL_MAIL, $subject, $body, ['lease_id' => $refund->lease_id]);
+
                 Mail::to($person->email)->send(new OperationalNoticeMail($subject, $body, $url));
+                $this->markSent($record);
 
                 return true;
             }
 
             if ($person?->phone) {
-                return $this->sendSmsTo($person->phone, $body);
+                return $this->sendSmsTo($person->phone, $body, 'operational_notice', $refund->lease?->organization, ['lease_id' => $refund->lease_id]);
             }
         } catch (\Throwable $exception) {
             logger()->warning('Operational notice to tenant failed.', [
@@ -201,9 +278,52 @@ class NotificationService extends Service
                 : null);
 
         if ($account instanceof User) {
-            return $this->sendOperationalNotice($account, $subject, $body, $url);
+            return $this->sendOperationalNotice($account, $subject, $body, $url, 'operational_notice', $lease->organization);
         }
 
         return false;
+    }
+
+    /**
+     * The channel a send to this recipient will actually use: the
+     * per-event preference, or the stored channel. SMS without a phone
+     * number reads as mail — the number is a requirement, not a hint.
+     */
+    public function resolveChannel(User $recipient, string $event): string
+    {
+        if ($recipient->channelFor($event) === Notification::CHANNEL_SMS && $recipient->phone) {
+            return Notification::CHANNEL_SMS;
+        }
+
+        return Notification::CHANNEL_MAIL;
+    }
+
+    /**
+     * Write the delivery row up front (queued), so even a send that
+     * fatals mid-flight leaves proof it was attempted.
+     */
+    public function record(?User $recipient, ?Organization $organization, string $event, string $channel, ?string $subject, ?string $body, array $metadata = [], ?string $phone = null): Notification
+    {
+        return Notification::create([
+            'organization_id' => $organization?->id,
+            'user_id' => $recipient?->id,
+            'phone' => $phone ?? ($channel === Notification::CHANNEL_SMS ? $recipient?->phone : null),
+            'event' => $event,
+            'channel' => $channel,
+            'subject' => $subject,
+            'body' => $body,
+            'status' => Notification::STATUS_QUEUED,
+            'metadata' => $metadata === [] ? null : $metadata,
+        ]);
+    }
+
+    public function markSent(Notification $notification): void
+    {
+        $notification->forceFill(['status' => Notification::STATUS_SENT, 'sent_at' => now(), 'error' => null])->save();
+    }
+
+    public function markFailed(Notification $notification, string $error): void
+    {
+        $notification->forceFill(['status' => Notification::STATUS_FAILED, 'error' => $error])->save();
     }
 }

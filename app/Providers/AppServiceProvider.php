@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Foundation\TenantAwareVite;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Passkeys;
@@ -58,6 +60,11 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
+
+        // SMS goes through a shared gateway account: at most 30 sends per
+        // minute across all jobs, with overflow released back onto the
+        // queue instead of thrown at Africa's Talking in one burst.
+        RateLimiter::for('sms', fn (): Limit => Limit::perMinute(30));
 
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)

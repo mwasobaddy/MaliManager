@@ -36,7 +36,10 @@ type Props = {
         features: string[];
         allow_all_members: boolean;
         allowed_user_ids: number[];
+        allowed_roles: string[];
+        monthly_token_limit: number;
     };
+    platform_default: boolean;
     providers: { value: string; label: string }[];
     models: Record<string, string[]>;
     modelGuidance: Record<string, ModelGuidance>;
@@ -55,6 +58,7 @@ export default function AiSettings({
     features,
     members,
     usage,
+    platform_default,
 }: Props) {
     const [provider, setProvider] = useState(setting.provider ?? 'openai');
     const [baseUrl, setBaseUrl] = useState(
@@ -68,6 +72,14 @@ export default function AiSettings({
     const [allowAll, setAllowAll] = useState(setting.allow_all_members);
     const [allowedIds, setAllowedIds] = useState<number[]>(
         setting.allowed_user_ids,
+    );
+    const [allowedRoles, setAllowedRoles] = useState(
+        (setting.allowed_roles ?? []).join(', '),
+    );
+    const [tokenLimit, setTokenLimit] = useState(
+        setting.monthly_token_limit > 0
+            ? String(setting.monthly_token_limit)
+            : '',
     );
 
     const toggleFeature = (value: string) => {
@@ -95,6 +107,12 @@ export default function AiSettings({
                 features: enabledFeatures,
                 allow_all_members: allowAll,
                 allowed_user_ids: allowedIds,
+                allowed_roles: allowedRoles
+                    .split(',')
+                    .map((role) => role.trim())
+                    .filter((role) => role !== ''),
+                monthly_token_limit:
+                    tokenLimit === '' ? null : Number(tokenLimit),
             },
             { preserveScroll: true },
         );
@@ -114,6 +132,22 @@ export default function AiSettings({
                     title="AI settings"
                     description="Bring your own LLM API key. Members you allow can use AI features with your key — usage is logged."
                 />
+
+                {platform_default && !setting.has_key && (
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm">
+                                <span className="font-medium">
+                                    Running on the shared platform default
+                                </span>{' '}
+                                <span className="text-muted-foreground">
+                                    (capped each month). Add your own key below
+                                    for higher limits and full control.
+                                </span>
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
 
                 <Card>
                     <CardHeader>
@@ -251,6 +285,45 @@ export default function AiSettings({
                                     </>
                                 )}
                             </div>
+                        </div>
+
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="ai-roles">
+                                Extra roles allowed{' '}
+                                <span className="font-normal text-muted-foreground">
+                                    (comma-separated role names, matched
+                                    case-insensitively)
+                                </span>
+                            </Label>
+                            <Input
+                                id="ai-roles"
+                                placeholder="manager, caretaker"
+                                value={allowedRoles}
+                                onChange={(event) =>
+                                    setAllowedRoles(event.target.value)
+                                }
+                            />
+                        </div>
+
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="ai-token-limit">
+                                Monthly token cap{' '}
+                                <span className="font-normal text-muted-foreground">
+                                    (0 or empty means unlimited — dispatches
+                                    past the cap are refused)
+                                </span>
+                            </Label>
+                            <Input
+                                id="ai-token-limit"
+                                type="number"
+                                min="0"
+                                step="1"
+                                placeholder="No limit"
+                                value={tokenLimit}
+                                onChange={(event) =>
+                                    setTokenLimit(event.target.value)
+                                }
+                            />
                         </div>
 
                         <fieldset className="md:col-span-2">

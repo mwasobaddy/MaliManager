@@ -6,6 +6,7 @@ use App\Enums\AiFeature;
 use App\Enums\PlatformPermissionKey;
 use App\Enums\SubPermissionKey;
 use App\Models\Lease;
+use App\Models\Notification;
 use App\Models\Organization;
 use App\Models\Property;
 use App\Models\SavedSearch;
@@ -93,6 +94,16 @@ class HandleInertiaRequests extends Middleware
                     ? $property->only('id', 'name', 'slug')
                     : null,
                 'permissions' => $this->permissions($user, $organization),
+                // Topbar badge: unread deliveries for this user (scoped to
+                // the current organization when one is active). One bounded
+                // count query per request.
+                'unread_notifications' => $user !== null
+                    ? Notification::query()
+                        ->where('user_id', $user->id)
+                        ->whereNull('read_at')
+                        ->when($organization !== null, fn ($query) => $query->where('organization_id', $organization->id))
+                        ->count()
+                    : 0,
             ],
             'impersonation' => $this->impersonation($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

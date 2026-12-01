@@ -53,6 +53,13 @@ Route::middleware(['auth', 'verified', 'admin'])->group(function () {
     Route::delete('platform/assistant/conversations/{id}', [AssistantController::class, 'destroyConversation'])
         ->middleware('can:aiUse')
         ->name('platform.assistant.conversation.destroy');
+
+    // Failed queue jobs: retry one by uuid. The job runs again through
+    // the normal worker; idempotent jobs (per-lease, per-org, per-week
+    // unique ids) make a double-send impossible.
+    Route::post('platform/failed-jobs/{job}/retry', [PlatformController::class, 'retryFailedJob'])
+        ->whereUuid('job')
+        ->name('platform.failed-jobs.retry');
 });
 
 // Central trash: soft-deleted platform rows grouped by module. No
