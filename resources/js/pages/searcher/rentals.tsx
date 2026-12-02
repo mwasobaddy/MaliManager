@@ -1,6 +1,12 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Form } from '@inertiajs/react';
-import { Building2, CalendarRange, History, Home } from 'lucide-react';
+import {
+    Building2,
+    CalendarRange,
+    History,
+    Home,
+    Smartphone,
+} from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -22,6 +28,7 @@ import {
     destroy as destroyMoveOutNotice,
     store as storeMoveOutNotice,
 } from '@/routes/searcher/move-out-notices';
+import { store as payRent } from '@/routes/searcher/rent-stk';
 
 type Lease = {
     id: number;
@@ -41,6 +48,7 @@ type Lease = {
     is_active: boolean;
     outstanding: string;
     is_overdue: boolean;
+    can_stk: boolean;
     move_out_notice: {
         id: number;
         move_out_date: string;
@@ -56,6 +64,7 @@ type Lease = {
 
 type Props = {
     leases: Lease[];
+    stk_available: boolean;
 };
 
 const frequencyLabel: Record<string, string> = {
@@ -65,7 +74,7 @@ const frequencyLabel: Record<string, string> = {
     yearly: 'per year',
 };
 
-export default function SearcherRentals({ leases }: Props) {
+export default function SearcherRentals({ leases, stk_available }: Props) {
     const [tab, setTab] = useState<'current' | 'history'>('current');
 
     const current = leases.filter((lease) => lease.is_active);
@@ -231,6 +240,47 @@ export default function SearcherRentals({ leases }: Props) {
                                         )}
                                     </div>
 
+                                    {lease.is_active &&
+                                        stk_available &&
+                                        lease.can_stk && (
+                                            <div className="rounded-lg border border-border bg-muted/40 p-3">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <div>
+                                                        <p className="text-sm font-medium">
+                                                            Pay with M-Pesa
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            A prompt goes to
+                                                            your phone; enter
+                                                            your PIN.
+                                                        </p>
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                payRent(
+                                                                    lease.id,
+                                                                ).url,
+                                                                {},
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        <Smartphone className="size-4" />
+                                                        Pay{' '}
+                                                        {formatMoney(
+                                                            lease.outstanding,
+                                                            lease.currency,
+                                                        )}
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )}
+
                                     {lease.is_active && (
                                         <MoveOutSection lease={lease} />
                                     )}
@@ -336,9 +386,12 @@ export default function SearcherRentals({ leases }: Props) {
  */
 function MoveOutSection({ lease }: { lease: Lease }) {
     const [isOpen, setIsOpen] = useState(false);
-    const minDate = new Date(Date.now() + 30 * 86400000)
-        .toISOString()
-        .slice(0, 10);
+    const [minDate] = useState(() => {
+        const date = new Date();
+        date.setDate(date.getDate() + 30);
+
+        return date.toISOString().slice(0, 10);
+    });
 
     if (lease.move_out_notice) {
         return (

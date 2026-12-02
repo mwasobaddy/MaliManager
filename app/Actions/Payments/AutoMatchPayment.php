@@ -22,10 +22,22 @@ class AutoMatchPayment extends Service
     /**
      * @return array{matched: bool, candidates: int}
      */
-    public function handle(Payment $payment, ?string $msisdn = null): array
+    public function handle(Payment $payment, ?string $msisdn = null, ?string $billRef = null): array
     {
         if ($payment->lease_id !== null || $payment->mpesa_receipt === null) {
             return ['matched' => false, 'candidates' => 0];
+        }
+
+        // The account number a tenant typed is the strongest signal: it is
+        // chosen for the unit, not guessed from the sender's phone.
+        if ($billRef !== null && trim($billRef) !== '') {
+            $lease = $this->byBillRef($payment, $billRef);
+
+            if ($lease !== null) {
+                $this->link($payment, $lease);
+
+                return ['matched' => true, 'candidates' => 1];
+            }
         }
 
         $suffix = PhoneNumber::suffix(PhoneNumber::normalize($msisdn ?? $this->senderPhone($payment)));
@@ -46,8 +58,28 @@ class AutoMatchPayment extends Service
             return ['matched' => false, 'candidates' => $candidates->count()];
         }
 
-        $lease = $candidates->first();
+        $this->link($payment, $candidates->first());
 
+        return ['matched' => true, 'candidates' => 1];
+    }
+
+    private function byBillRef(Payment $payment, string $billRef): ?Lease
+    {
+        $reference = strtoupper(trim($billRef));
+
+        $leases = Lease::query()
+            ->where('organization_id', $payment->organization_id)
+            ->where('status', 'active')
+            ->with(['unit:id,name', 'person:id,first_name,last_name,phone'])
+            ->get()
+            ->filter(fn (Lease $lease): bool => strtoupper(trim((string) $lease->unit?->name)) === $reference)
+            ->values();
+
+        return $leases->count() === 1 ? $leases->first() : null;
+    }
+
+    private function link(Payment $payment, Lease $lease): void
+    {
         $this->transaction(function () use ($payment, $lease): void {
             $payment->fill([
                 'lease_id' => $lease->id,
@@ -56,8 +88,6 @@ class AutoMatchPayment extends Service
             ]);
             $this->save($payment);
         });
-
-        return ['matched' => true, 'candidates' => 1];
     }
 
     private function isCandidate(Lease $lease, string $suffix, string $amount): bool

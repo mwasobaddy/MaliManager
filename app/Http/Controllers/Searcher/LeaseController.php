@@ -31,9 +31,10 @@ class LeaseController extends Controller
             : collect();
 
         $balances = app(RentArrearsService::class)->balancesFor($leases);
+        $stkAvailable = (string) config('services.mpesa.shortcode') !== '';
 
         $leases = $leases
-            ->map(function (Lease $lease) use ($balances): array {
+            ->map(function (Lease $lease) use ($balances, $stkAvailable): array {
                 $balance = $balances[$lease->id] ?? null;
                 $notice = $lease->relationLoaded('pendingMoveOutNotice')
                     ? $lease->pendingMoveOutNotice
@@ -58,6 +59,10 @@ class LeaseController extends Controller
                     'outstanding' => $balance['outstanding'] ?? '0.00',
                     'is_overdue' => $balance['overdue'] ?? false,
                     'payment_details' => $lease->organization?->paymentDetails(),
+                    'can_stk' => $stkAvailable
+                        && $lease->isActive()
+                        && bccomp((string) ($balance['outstanding'] ?? '0.00'), '0', 2) === 1
+                        && filled($lease->person?->phone),
                     'move_out_notice' => $notice === null ? null : [
                         'id' => $notice->id,
                         'move_out_date' => $notice->move_out_date->toDateString(),
@@ -68,6 +73,7 @@ class LeaseController extends Controller
 
         return Inertia::render('searcher/rentals', [
             'leases' => $leases,
+            'stk_available' => $stkAvailable,
         ]);
     }
 }

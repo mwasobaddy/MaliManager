@@ -14,6 +14,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Searcher\LeaseController;
 use App\Http\Controllers\Searcher\MoveOutNoticeController as SearcherMoveOutNoticeController;
 use App\Http\Controllers\Searcher\MyMaintenanceController;
+use App\Http\Controllers\Searcher\RentPaymentController;
 use App\Http\Controllers\Searcher\SearcherAssistantController;
 use Illuminate\Support\Facades\Route;
 
@@ -114,6 +115,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('searcher/move-out-notices/{notice}', [SearcherMoveOutNoticeController::class, 'destroy'])
         ->whereNumber('notice')
         ->name('searcher.move-out-notices.destroy');
+
+    Route::post('searcher/leases/{lease}/stk', [RentPaymentController::class, 'store'])
+        ->whereNumber('lease')
+        ->name('searcher.rent-stk.store');
 
     // Occupant-side maintenance requests (active-lease holders only; the
     // service enforces the lease requirement).

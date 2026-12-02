@@ -49,6 +49,7 @@ class RecordMpesaC2b extends Service
                     'method' => 'mpesa',
                     'reference' => $data['trans_id'],
                     'mpesa_receipt' => $data['trans_id'],
+                    'mpesa_bill_ref' => $data['bill_ref'] ?? null,
                     'status' => 'pending',
                     'type' => 'rent',
                     'notes' => $this->notes($data),
@@ -66,7 +67,7 @@ class RecordMpesaC2b extends Service
                 ->firstOrFail();
         }
 
-        $this->match->handle($payment->refresh(), $data['msisdn']);
+        $this->match->handle($payment->refresh(), $data['msisdn'], $data['bill_ref'] ?? null);
 
         return $payment->refresh();
     }

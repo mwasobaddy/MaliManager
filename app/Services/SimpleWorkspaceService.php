@@ -334,6 +334,83 @@ class SimpleWorkspaceService extends Service
      *
      * @return array<string, mixed>
      */
+
+    /**
+     * The Simple money page: this month's receipts and the C2B rows that
+     * still need a lease. Owner-only by route; no caretaker totals.
+     *
+     * @return array<string, mixed>
+     */
+    public function money(User $user, Organization $organization): array
+    {
+        $start = CarbonImmutable::now()->startOfMonth();
+        $end = CarbonImmutable::now()->endOfMonth();
+        $currency = (string) ($organization->settings['currency'] ?? 'KES');
+
+        $payments = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->with(['lease.person:id,first_name,last_name', 'lease.unit:id,name', 'lease.property:id,name'])
+            ->orderByDesc('paid_on')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->map(fn (Payment $payment): array => [
+                'id' => $payment->id,
+                'tenant_name' => $payment->lease?->person?->full_name,
+                'unit_name' => $payment->lease?->unit?->name,
+                'property_name' => $payment->lease?->property?->name,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'paid_on' => $payment->paid_on?->toDateString(),
+                'method' => $payment->method,
+                'status' => $payment->status,
+                'reference' => $payment->reference,
+            ])
+            ->all();
+
+        $received = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'received')
+            ->whereBetween('paid_on', [$start->toDateString(), $end->toDateString()])
+            ->selectRaw('COUNT(*) as count, COALESCE(SUM(amount), 0) as total')
+            ->first();
+
+        $unmatched = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'pending')
+            ->whereNotNull('mpesa_receipt')
+            ->whereNull('lease_id')
+            ->orderByDesc('paid_on')
+            ->get()
+            ->map(fn (Payment $payment): array => [
+                'id' => $payment->id,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'reference' => $payment->mpesa_receipt,
+                'paid_on' => $payment->paid_on?->toDateString(),
+            ])
+            ->all();
+
+        return [
+            'organization' => $organization->only('id', 'name', 'slug'),
+            'currency' => $currency,
+            'month_label' => $start->format('F Y'),
+            'summary' => [
+                'collected' => number_format((float) ($received?->total ?? 0), 2, '.', ''),
+                'count' => (int) ($received?->count ?? 0),
+            ],
+            'unmatched' => [
+                'count' => count($unmatched),
+                'total' => number_format(array_sum(array_map(fn (array $row): float => (float) $row['amount'], $unmatched)), 2, '.', ''),
+                'rows' => $unmatched,
+            ],
+            'payments' => $payments,
+            'payment_details' => $organization->paymentDetails(),
+            'stk_available' => (string) config('services.mpesa.shortcode') !== '',
+            'can_setup' => $user->isOwnerOf($organization),
+        ];
+    }
+
     public function tenants(
         User $user,
         Organization $organization,

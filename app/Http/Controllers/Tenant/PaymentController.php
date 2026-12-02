@@ -12,6 +12,7 @@ use App\Http\Requests\Tenant\UpdatePaymentRequest;
 use App\Models\Lease;
 use App\Models\Payment;
 use App\Services\PaymentService;
+use App\Services\SimpleWorkspaceService;
 use App\Services\StaffService;
 use App\Support\DeletionTier;
 use App\Support\Fx;
@@ -30,6 +31,10 @@ class PaymentController extends Controller
         $status = $request->string('status')->toString();
         $actor = $request->user();
         $organization = TenancyContext::organization();
+
+        if ($organization !== null && $organization->usesSimpleV2() && $actor !== null) {
+            return Inertia::render('simple/money', app(SimpleWorkspaceService::class)->money($actor, $organization));
+        }
 
         $payments = Payment::query()
             ->where('organization_id', TenancyContext::organization()?->id)

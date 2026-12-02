@@ -29,9 +29,11 @@ use App\Http\Controllers\Tenant\OrganizationDashboardController;
 use App\Http\Controllers\Tenant\OrganizationSecurityController;
 use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PropertyController;
+use App\Http\Controllers\Tenant\RentStkCallbackController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\SetupController;
 use App\Http\Controllers\Tenant\SimpleChargeController;
+use App\Http\Controllers\Tenant\SimplePaymentSetupController;
 use App\Http\Controllers\Tenant\SimpleTenantController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SubRoleController;
@@ -89,6 +91,11 @@ Route::middleware([
             ->name('tenant.setup.team.store');
         Route::get('/setup/review', [SetupController::class, 'review'])
             ->name('tenant.setup.review');
+
+        Route::get('/payments/setup', [SimplePaymentSetupController::class, 'show'])
+            ->name('tenant.payments.setup');
+        Route::put('/payments/setup', [SimplePaymentSetupController::class, 'update'])
+            ->name('tenant.payments.setup.update');
 
         // Self-serve billing for the organization's plan. Owner-only;
         // BillingController redirects staff. Kept outside has-property so
@@ -645,6 +652,11 @@ Route::middleware([
             ->withoutMiddleware(['auth', 'organization.active'])
             ->middleware('throttle:60,1')
             ->name('tenant.payments.c2b.confirm');
+
+        Route::post('/payments/stk/callback', [RentStkCallbackController::class, 'store'])
+            ->withoutMiddleware(['auth', 'organization.active'])
+            ->middleware('throttle:60,1')
+            ->name('tenant.payments.stk.callback');
 
         Route::middleware('sub-permission:lease.manage')->group(function () {
             Route::post('/land-parcels/{land_parcel}/sections/{land_parcel_section}/leases', [LandParcelSectionController::class, 'lease'])

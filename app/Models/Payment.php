@@ -64,6 +64,7 @@ class Payment extends Model
         'method',
         'reference',
         'mpesa_receipt',
+        'mpesa_bill_ref',
         'deposit_refund_id',
         'status',
         'type',

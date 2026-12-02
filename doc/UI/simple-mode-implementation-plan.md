@@ -70,6 +70,23 @@ cross-property tenant add, move-out, charges.
   fixed extras; outstanding uses the existing arrears calculation.
 - Vacant units are skipped rather than charged to nobody.
 
+## 0e. Phase 1e — payment setup, C2B matching, STK (landed)
+
+- Owner **Payment setup** at `/payments/setup`: paybill, till, account
+  reference and notes, reusing `UpdatePaymentDetails`. The Simple Money page
+  links to it and shows the tenant-facing instructions.
+- C2B confirmations now persist the paybill account reference and
+  `AutoMatchPayment` matches it to an active unit before falling back to
+  phone + exact rent.
+- Tenant **Pay now**: a rent STK intent is persisted before the Daraja call;
+  the callback correlates by CheckoutRequestID, is idempotent, and creates one
+  Payment on success. Failures are recorded on the intent.
+- The tenant portal exposes Pay now only for an active lease with an
+  outstanding balance and a phone number, and only when the platform M-Pesa
+  shortcode is configured.
+- `/payments` renders the Simple Money page for Simple organizations, with
+  this month's receipts and the unmatched M-Pesa queue.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

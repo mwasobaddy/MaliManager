@@ -1,0 +1,241 @@
+import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle, Banknote, Settings2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { formatMoney } from '@/lib/format-money';
+import { setup as paymentSetup } from '@/routes/tenant/payments';
+
+type PaymentRow = {
+    id: number;
+    tenant_name: string | null;
+    unit_name: string | null;
+    property_name: string | null;
+    amount: string;
+    currency: string;
+    paid_on: string | null;
+    method: string;
+    status: string;
+    reference: string | null;
+};
+
+type UnmatchedRow = {
+    id: number;
+    amount: string;
+    currency: string;
+    reference: string | null;
+    paid_on: string | null;
+};
+
+type Props = {
+    currency: string;
+    month_label: string;
+    summary: { collected: string; count: number };
+    unmatched: { count: number; total: string; rows: UnmatchedRow[] };
+    payments: PaymentRow[];
+    payment_details: {
+        paybill_number: string | null;
+        account_reference: string | null;
+        till_number: string | null;
+        notes: string | null;
+    };
+    stk_available: boolean;
+    can_setup: boolean;
+};
+
+const STATUS: Record<string, 'success' | 'warning' | 'danger'> = {
+    received: 'success',
+    pending: 'warning',
+    refunded: 'danger',
+};
+
+export default function SimpleMoney({
+    currency,
+    month_label,
+    summary,
+    unmatched,
+    payments,
+    payment_details,
+    stk_available,
+    can_setup,
+}: Props) {
+    const hasDetails =
+        payment_details.paybill_number ||
+        payment_details.till_number ||
+        payment_details.notes;
+
+    return (
+        <>
+            <Head title="Money" />
+
+            <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            Money
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {month_label} receipts and M-Pesa that still needs a
+                            tenant.
+                        </p>
+                    </div>
+                    {can_setup && (
+                        <Button asChild variant="outline">
+                            <Link href={paymentSetup()}>
+                                <Settings2 className="size-4" />
+                                Payment setup
+                            </Link>
+                        </Button>
+                    )}
+                </header>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                Collected this month
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                {formatMoney(summary.collected, currency)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {summary.count} payment
+                                {summary.count === 1 ? '' : 's'}
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card
+                        className={
+                            unmatched.count > 0
+                                ? 'border-status-warning-bg'
+                                : undefined
+                        }
+                    >
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                Unmatched M-Pesa
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                {unmatched.count}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {formatMoney(unmatched.total, currency)} waiting
+                                for a tenant
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                {!hasDetails && can_setup && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                        <div className="flex items-start gap-2">
+                            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-warning-fg" />
+                            <p>
+                                Tenants cannot see how to pay yet. Add a
+                                paybill, till or instructions.
+                            </p>
+                        </div>
+                        <Button asChild size="sm">
+                            <Link href={paymentSetup()}>Set up payments</Link>
+                        </Button>
+                    </div>
+                )}
+
+                {!stk_available && (
+                    <p className="text-xs text-muted-foreground">
+                        Tenant Pay now is off until the platform M-Pesa
+                        shortcode is configured. Manual details still work.
+                    </p>
+                )}
+
+                {unmatched.count > 0 && (
+                    <Card className="border-status-warning-bg">
+                        <CardContent className="space-y-2 pt-6">
+                            <div className="flex items-center gap-2 text-sm font-medium">
+                                <Banknote className="size-4" />
+                                Needs a tenant
+                            </div>
+                            {unmatched.rows.map((row) => (
+                                <div
+                                    key={row.id}
+                                    className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2 text-sm"
+                                >
+                                    <span className="truncate text-muted-foreground">
+                                        {row.reference ?? 'M-Pesa receipt'} ·{' '}
+                                        {row.paid_on ?? '—'}
+                                    </span>
+                                    <span className="shrink-0 font-medium tabular-nums">
+                                        {formatMoney(row.amount, row.currency)}
+                                    </span>
+                                </div>
+                            ))}
+                            <p className="text-xs text-muted-foreground">
+                                Switch to the full view to allocate these to a
+                                unit, or wait for the tenant to include the unit
+                                as the account number.
+                            </p>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        Recent payments
+                    </h2>
+                    {payments.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                                No payments yet. Record one from Home.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {payments.map((payment) => (
+                                <div
+                                    key={payment.id}
+                                    className="flex items-center gap-3 p-3 text-sm sm:p-4"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {payment.tenant_name ??
+                                                'Unmatched payment'}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {payment.unit_name}
+                                            {payment.property_name
+                                                ? ` · ${payment.property_name}`
+                                                : ''}
+                                            {payment.paid_on
+                                                ? ` · ${payment.paid_on}`
+                                                : ''}
+                                            {payment.reference
+                                                ? ` · ${payment.reference}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <span className="font-medium tabular-nums">
+                                            {formatMoney(
+                                                payment.amount,
+                                                payment.currency,
+                                            )}
+                                        </span>
+                                        <Badge
+                                            variant={
+                                                STATUS[payment.status] ??
+                                                'neutral'
+                                            }
+                                            className="capitalize"
+                                        >
+                                            {payment.status}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            </div>
+        </>
+    );
+}
