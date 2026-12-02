@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\OrganizationDashboardRequest;
 use App\Services\OrganizationDashboardService;
+use App\Services\SimpleWorkspaceService;
 use App\Support\TenancyContext;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,6 +24,15 @@ class OrganizationDashboardController extends Controller
 
         $year = $request->integer('year') ?: null;
         $month = $request->integer('month') ?: null;
+
+        if ($organization->usesSimpleV2()) {
+            return Inertia::render('simple/home', app(SimpleWorkspaceService::class)->home(
+                $request->user(),
+                $organization,
+                $year,
+                $month,
+            ));
+        }
 
         return Inertia::render('organisation/dashboard', app(OrganizationDashboardService::class)->payload(
             $request->user(),

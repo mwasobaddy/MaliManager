@@ -31,6 +31,7 @@ use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PropertyController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\SetupController;
+use App\Http\Controllers\Tenant\SimpleTenantController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SubRoleController;
 use App\Http\Controllers\Tenant\TrashController;
@@ -112,6 +113,11 @@ Route::middleware([
     Route::middleware(['auth', 'organization.active', 'has-property'])->group(function () {
         Route::get('/overview', [OrganizationDashboardController::class, 'index'])
             ->name('tenant.overview');
+
+        // Simple workspace: the tenant book across every house the actor
+        // can see. Pro keeps the property-scoped occupants pages.
+        Route::get('/tenants', [SimpleTenantController::class, 'index'])
+            ->name('tenant.tenants.index');
 
         // Notification centre: every user reads their own deliveries.
         // No module key — the rows are already scoped to the recipient.

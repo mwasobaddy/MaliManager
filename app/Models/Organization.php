@@ -147,6 +147,22 @@ class Organization extends Model
     }
 
     /**
+     * Whether this organization sees the rebuilt Simple workspace.
+     *
+     * Defaults on for Simple organizations so the lens ships without an
+     * admin toggle; setting `settings.simple_v2` to false is the rollback
+     * path while the workspace is piloted. Pro is never affected.
+     */
+    public function usesSimpleV2(): bool
+    {
+        if (! $this->isSimpleMode()) {
+            return false;
+        }
+
+        return (bool) ($this->settings['simple_v2'] ?? true);
+    }
+
+    /**
      * Whether a simple-mode organization has outgrown the simple lens:
      * more than one asset, any staff, or more than ten units. Dismissable
      * per organization; the lens itself never blocks a route.

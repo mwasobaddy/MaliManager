@@ -32,6 +32,19 @@ class AuthLanding
             return route('onboarding.show');
         }
 
+        // A single Simple organization goes straight to its Home on the
+        // tenant domain — no central dashboard and no property picker. The
+        // lens is per organization; multi-org owners keep the picker.
+        if (! TenancyContext::initialized()) {
+            $owned = $user->organizations()
+                ->wherePivot('is_owner', true)
+                ->get();
+
+            if ($owned->count() === 1 && $owned->first()->usesSimpleV2()) {
+                return self::simpleLanding($owned->first(), $request);
+            }
+        }
+
         // Central door vs work door: on the central domain without a property
         // context, anyone who is not an owner with accessible properties lands
         // on the guest home — that includes staff, who work through their
@@ -53,6 +66,12 @@ class AuthLanding
 
         if ($bounced !== null) {
             return $bounced;
+        }
+
+        // Inside a Simple tenant domain, the member's work door is the
+        // organization Home. bounceNonMember has already refused outsiders.
+        if (($tenantOrganization = TenancyContext::organization()) !== null && $tenantOrganization->usesSimpleV2()) {
+            return $request->getSchemeAndHttpHost().'/overview';
         }
 
         $access = app(PropertyAccessService::class);
@@ -198,6 +217,28 @@ class AuthLanding
         $scheme = $request->secure() ? 'https' : 'http';
 
         return "{$scheme}://{$domain}/overview";
+    }
+
+    /**
+     * The Simple workspace door: the organization home on the tenant
+     * domain, or the first-asset step when the organization is empty.
+     */
+    private static function simpleLanding(Organization $organization, Request $request): string
+    {
+        $domain = $organization->tenant?->domains()->first()?->domain;
+
+        if (! $domain) {
+            return route('dashboard');
+        }
+
+        $scheme = $request->secure() ? 'https' : 'http';
+
+        $hasAsset = $organization->properties()->exists()
+            || $organization->landParcels()->exists();
+
+        $path = $hasAsset ? 'overview' : 'setup/first-asset';
+
+        return "{$scheme}://{$domain}/{$path}";
     }
 
     private static function organizationLanding(Organization $organization, Request $request): string

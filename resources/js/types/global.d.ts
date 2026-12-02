@@ -18,8 +18,10 @@ declare module '@inertiajs/core' {
                     name: string;
                     slug: string;
                     mode: string;
+                    simple_v2: boolean;
                     suggest_pro_mode: boolean;
                 } | null;
+                is_owner: boolean;
                 property: { id: number; name: string; slug: string } | null;
                 permissions: string[];
                 unread_notifications: number;

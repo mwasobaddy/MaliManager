@@ -86,6 +86,7 @@ class HandleInertiaRequests extends Middleware
                     ? [
                         ...$organization->only('id', 'name', 'slug'),
                         'mode' => $organization->mode(),
+                        'simple_v2' => $organization->usesSimpleV2(),
                         'suggest_pro_mode' => $organization->suggestsProMode(),
                     ]
                     : null,

@@ -1,0 +1,302 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Enums\SubPermissionKey;
+use App\Models\Lease;
+use App\Models\Organization;
+use App\Models\Payment;
+use App\Models\Unit;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Read models for the Simple workspace. The lens changes presentation, not
+ * the records: every figure comes from the same leases, payments and units
+ * the Pro dashboard uses.
+ */
+class SimpleWorkspaceService extends Service
+{
+    public function __construct(private readonly RentArrearsService $arrears) {}
+
+    /**
+     * The Simple Home: this month's collection, a unit grid, and the money
+     * totals the actor is allowed to see.
+     *
+     * @return array<string, mixed>
+     */
+    public function home(User $user, Organization $organization, ?int $year = null, ?int $month = null): array
+    {
+        $period = $this->period($year, $month);
+        $propertyIds = $this->propertyIds($user, $organization);
+        $leases = $this->activeLeases($propertyIds);
+        $balances = $this->arrears->balancesFor($leases);
+        $paidThisMonth = $this->paidThisMonth(
+            $leases->modelKeys(),
+            $period['start'],
+            $period['end'],
+        );
+
+        $units = Unit::query()
+            ->whereIn('property_id', $propertyIds)
+            ->with('property:id,name,slug')
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
+
+        $leaseByUnit = $leases->keyBy('unit_id');
+        $currency = (string) ($organization->settings['currency'] ?? 'KES');
+        $showTotals = $user->isOwnerOf($organization)
+            || $user->hasSubPermission($organization, SubPermissionKey::PaymentManage);
+
+        $rows = [];
+        $expected = '0.00';
+        $collected = '0.00';
+        $outstanding = '0.00';
+        $counts = ['paid' => 0, 'partial' => 0, 'not_paid' => 0, 'vacant' => 0];
+
+        foreach ($units as $unit) {
+            /** @var Lease|null $lease */
+            $lease = $leaseByUnit->get($unit->id);
+            $balance = $lease !== null ? ($balances[$lease->id] ?? null) : null;
+
+            $futureStart = $lease?->starts_at?->gt($period['end']) ?? false;
+            $monthly = $lease !== null && ! $futureStart
+                ? $this->monthlyRent($lease)
+                : '0.00';
+            $paid = $lease !== null
+                ? (string) ($paidThisMonth->get($lease->id) ?? '0.00')
+                : '0.00';
+            $owed = $balance['outstanding'] ?? '0.00';
+
+            if ($lease === null || $futureStart) {
+                $status = 'vacant';
+            } elseif (bccomp($owed, '0', 2) <= 0) {
+                $status = 'paid';
+            } elseif (bccomp($paid, '0', 2) === 1) {
+                $status = 'partial';
+            } else {
+                $status = 'not_paid';
+            }
+
+            $counts[$status]++;
+            $expected = bcadd($expected, $monthly, 2);
+            $collected = bcadd($collected, $paid, 2);
+            $outstanding = bcadd($outstanding, $owed, 2);
+
+            $rows[] = [
+                'unit_id' => $unit->id,
+                'unit_name' => $unit->name,
+                'property_id' => $unit->property?->id,
+                'property_name' => $unit->property?->name,
+                'property_slug' => $unit->property?->slug,
+                'tenant_name' => $lease?->person?->full_name ?: null,
+                'tenant_phone' => $lease?->person?->phone,
+                'occupant_id' => $lease?->occupant_id,
+                'lease_id' => $lease?->id,
+                'status' => $status,
+                'expected' => $monthly,
+                'paid' => $paid,
+                'outstanding' => $owed,
+                'currency' => (string) ($lease?->currency ?? $currency),
+            ];
+        }
+
+        $order = ['not_paid' => 0, 'partial' => 1, 'vacant' => 2, 'paid' => 3];
+        usort($rows, function (array $a, array $b) use ($order): int {
+            $rank = ($order[$a['status']] ?? 9) <=> ($order[$b['status']] ?? 9);
+
+            return $rank !== 0
+                ? $rank
+                : strcmp(
+                    ($a['property_name'] ?? '').' '.($a['unit_name'] ?? ''),
+                    ($b['property_name'] ?? '').' '.($b['unit_name'] ?? ''),
+                );
+        });
+
+        $totalUnits = count($rows);
+        $percent = $showTotals && bccomp($expected, '0', 2) === 1
+            ? min(100, (int) round((float) bcdiv($collected, $expected, 4) * 100))
+            : 0;
+
+        return [
+            'organization' => $organization->only('id', 'name', 'slug'),
+            'greeting' => Str::before($user->name, ' '),
+            'currency' => $currency,
+            'period' => [
+                'year' => $period['year'],
+                'month' => $period['month'],
+                'label' => $period['start']->format('F Y'),
+            ],
+            'show_totals' => $showTotals,
+            'can_record_payments' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::PaymentRecord),
+            'counts' => $counts,
+            'total_units' => $totalUnits,
+            'summary' => $showTotals ? [
+                'expected' => $expected,
+                'collected' => $collected,
+                'outstanding' => $outstanding,
+                'percent' => $percent,
+            ] : null,
+            'units' => $rows,
+            'properties_count' => count($propertyIds),
+        ];
+    }
+
+    /**
+     * Active tenancies across every property the actor can see.
+     *
+     * @return array<string, mixed>
+     */
+    public function tenants(User $user, Organization $organization, string $search = ''): array
+    {
+        $propertyIds = $this->propertyIds($user, $organization);
+        $leases = $this->activeLeases($propertyIds);
+        $balances = $this->arrears->balancesFor($leases);
+        $term = Str::lower(trim($search));
+        $currency = (string) ($organization->settings['currency'] ?? 'KES');
+
+        $rows = $leases
+            ->filter(function (Lease $lease) use ($term): bool {
+                if ($term === '') {
+                    return true;
+                }
+
+                $haystack = Str::lower(implode(' ', array_filter([
+                    $lease->person?->full_name,
+                    $lease->person?->phone,
+                    $lease->unit?->name,
+                    $lease->property?->name,
+                ])));
+
+                return str_contains($haystack, $term);
+            })
+            ->map(function (Lease $lease) use ($balances, $currency): array {
+                $balance = $balances[$lease->id] ?? null;
+
+                return [
+                    'lease_id' => $lease->id,
+                    'occupant_id' => $lease->occupant_id,
+                    'name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+                    'phone' => $lease->person?->phone,
+                    'property_name' => $lease->property?->name,
+                    'property_slug' => $lease->property?->slug,
+                    'unit_name' => $lease->unit?->name,
+                    'outstanding' => $balance['outstanding'] ?? '0.00',
+                    'overdue' => (bool) ($balance['overdue'] ?? false),
+                    'currency' => (string) ($lease->currency ?? $currency),
+                ];
+            })
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->take(200)
+            ->all();
+
+        return [
+            'organization' => $organization->only('id', 'name', 'slug'),
+            'currency' => $currency,
+            'search' => $search,
+            'tenants' => $rows,
+            'count' => count($rows),
+        ];
+    }
+
+    /**
+     * @return array{year: int, month: int, start: CarbonImmutable, end: CarbonImmutable}
+     */
+    private function period(?int $year, ?int $month): array
+    {
+        $now = CarbonImmutable::now();
+        $year = $year ?? (int) $now->year;
+        $month = max(1, min(12, $month ?? (int) $now->month));
+        $start = CarbonImmutable::create($year, $month, 1)->startOfMonth();
+
+        return [
+            'year' => $year,
+            'month' => $month,
+            'start' => $start,
+            'end' => $start->endOfMonth(),
+        ];
+    }
+
+    /**
+     * Property ids the actor may see: all for owners, delegated (direct or
+     * branch) for staff.
+     *
+     * @return list<int>
+     */
+    private function propertyIds(User $user, Organization $organization): array
+    {
+        if ($user->isOwnerOf($organization)) {
+            return $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        }
+
+        return array_values(array_map(
+            'intval',
+            app(StaffService::class)->delegatedPropertyIds($user->membershipFor($organization)),
+        ));
+    }
+
+    /**
+     * @param  list<int>  $propertyIds
+     * @return EloquentCollection<int, Lease>
+     */
+    private function activeLeases(array $propertyIds): EloquentCollection
+    {
+        if ($propertyIds === []) {
+            return new EloquentCollection;
+        }
+
+        return Lease::query()
+            ->whereIn('property_id', $propertyIds)
+            ->where('status', 'active')
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhereDate('ends_at', '>=', now()->toDateString());
+            })
+            ->with([
+                'person:id,first_name,last_name,phone',
+                'unit:id,name,property_id',
+                'property:id,name,slug',
+            ])
+            ->get();
+    }
+
+    /**
+     * @param  list<int>  $leaseIds
+     * @return Collection<int|string, mixed>
+     */
+    private function paidThisMonth(array $leaseIds, CarbonImmutable $start, CarbonImmutable $end): Collection
+    {
+        if ($leaseIds === []) {
+            return collect();
+        }
+
+        return Payment::query()
+            ->whereIn('lease_id', $leaseIds)
+            ->where('status', 'received')
+            ->where('type', '!=', 'deposit')
+            ->whereBetween('paid_on', [$start->toDateString(), $end->toDateString()])
+            ->groupBy('lease_id')
+            ->selectRaw('lease_id, SUM(amount) as total')
+            ->pluck('total', 'lease_id');
+    }
+
+    private function monthlyRent(Lease $lease): string
+    {
+        $amount = number_format((float) ($lease->rent_amount ?? 0), 2, '.', '');
+
+        return match ($lease->rent_frequency ?? 'monthly') {
+            'daily' => bcmul($amount, '30', 2),
+            'weekly' => bcdiv(bcmul($amount, '52', 2), '12', 2),
+            'yearly' => bcdiv($amount, '12', 2),
+            default => $amount,
+        };
+    }
+}
