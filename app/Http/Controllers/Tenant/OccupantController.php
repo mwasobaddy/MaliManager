@@ -188,7 +188,13 @@ class OccupantController extends Controller
 
         $this->syncAgreementDocument($request, $occupant, $property);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Occupant added.']);
+        $simple = $property->organization->usesSimpleV2();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $simple ? 'Tenant added.' : 'Occupant added.']);
+
+        if ($simple) {
+            return redirect()->route('tenant.tenants.index');
+        }
 
         return redirect()->route('tenant.occupants.index', $property);
     }
@@ -257,7 +263,13 @@ class OccupantController extends Controller
 
         $occupantService->moveOut($occupant, $property, $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Occupant moved out. Their rental history is preserved.']);
+        $simple = $property->organization->usesSimpleV2();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $simple ? 'Tenant moved out. Their rental history is preserved.' : 'Occupant moved out. Their rental history is preserved.']);
+
+        if ($simple) {
+            return redirect()->route('tenant.tenants.index');
+        }
 
         return redirect()->route('tenant.occupants.index', $property);
     }

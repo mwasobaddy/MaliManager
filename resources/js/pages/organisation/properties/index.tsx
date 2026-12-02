@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { LabelledIconButton } from '@/components/labelled-icon-button';
+import { SimpleAddHouseSheet } from '@/components/simple-add-house-sheet';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -21,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { store as storeBranch } from '@/routes/tenant/branches';
 import { create, dashboard } from '@/routes/tenant/properties';
 
@@ -63,6 +65,9 @@ export default function PropertiesIndex({
     canCreateProperty,
 }: Props) {
     const pageUrl = usePage().url.split('?')[0];
+    const simple = usePage().props.context.organization?.simple_v2 === true;
+    const { query, setOverlayParam } = useOverlayParam();
+    const isCreateOpen = query.get('create') === '1';
     const [branchFormOpen, setBranchFormOpen] = useState(false);
     const [branchName, setBranchName] = useState('');
 
@@ -93,13 +98,21 @@ export default function PropertiesIndex({
                             label="Add property"
                             tooltip="Add a property to this organization"
                             color="primary"
-                            href={create().url}
+                            href={simple ? undefined : create().url}
+                            onClick={
+                                simple
+                                    ? () =>
+                                          setOverlayParam('create', '1', {
+                                              only: ['properties'],
+                                          })
+                                    : undefined
+                            }
                             className="ml-auto max-w-20 sm:max-w-24"
                         />
                     )}
                 </div>
 
-                {branches.length > 1 || is_owner ? (
+                {!simple && (branches.length > 1 || is_owner) ? (
                     <div className="flex flex-wrap items-center gap-2">
                         {branches.length > 1 ? (
                             <Select
@@ -146,7 +159,7 @@ export default function PropertiesIndex({
                         ) : null}
                     </div>
                 ) : null}
-                {is_owner && branchFormOpen ? (
+                {!simple && is_owner && branchFormOpen ? (
                     <Form
                         {...storeBranch.form()}
                         onSuccess={() => {
@@ -235,6 +248,17 @@ export default function PropertiesIndex({
                             </Link>
                         ))}
                     </div>
+                )}
+
+                {simple && (
+                    <SimpleAddHouseSheet
+                        open={isCreateOpen}
+                        onClose={() =>
+                            setOverlayParam('create', null, {
+                                only: ['properties'],
+                            })
+                        }
+                    />
                 )}
             </div>
         </>

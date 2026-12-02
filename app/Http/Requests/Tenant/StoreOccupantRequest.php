@@ -51,6 +51,7 @@ class StoreOccupantRequest extends FormRequest
             // deposit plus first-period rent in the same transaction; off
             // means a booking — inactive occupant, pending leases.
             'move_in_now' => ['nullable', 'boolean'],
+            'record_move_in_payments' => ['nullable', 'boolean'],
             'move_in_date' => ['nullable', 'date'],
             'payment_method' => ['nullable', 'string', Rule::in(Payment::METHODS)],
             'payment_reference' => ['nullable', 'string', 'max:255'],

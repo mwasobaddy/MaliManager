@@ -108,7 +108,7 @@ class CreateOccupant extends Service
                 }
             }
 
-            if ($moveIn) {
+            if ($moveIn && (bool) ($data['record_move_in_payments'] ?? true)) {
                 $first = $rows[0] ?? null;
 
                 if ($first) {

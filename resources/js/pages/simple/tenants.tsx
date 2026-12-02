@@ -1,12 +1,32 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Building2, Search, UserRound, Users } from 'lucide-react';
+import {
+    Banknote,
+    Building2,
+    LogOut,
+    Plus,
+    Search,
+    UserRound,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import {
+    SimpleAddTenantSheet
+    
+} from '@/components/simple-add-tenant-sheet';
+import type {SimplePropertyOption} from '@/components/simple-add-tenant-sheet';
+import {
+    SimpleMoveOutSheet
+    
+} from '@/components/simple-move-out-sheet';
+import type {SimpleMoveOutContext} from '@/components/simple-move-out-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { overview as overviewIndex } from '@/routes/tenant';
 import { index as occupantsIndex } from '@/routes/tenant/occupants';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 import { index as tenantsIndex } from '@/routes/tenant/tenants';
@@ -31,10 +51,25 @@ type Props = {
     search: string;
     tenants: TenantRow[];
     count: number;
+    properties: SimplePropertyOption[];
+    can_create_tenant: boolean;
+    can_move_out: boolean;
+    move_context: SimpleMoveOutContext | null;
 };
 
-export default function SimpleTenants({ search, tenants, count }: Props) {
+export default function SimpleTenants({
+    currency,
+    search,
+    tenants,
+    count,
+    properties,
+    can_create_tenant,
+    can_move_out,
+    move_context,
+}: Props) {
     const [term, setTerm] = useState(search);
+    const { query, setOverlayParam } = useOverlayParam();
+    const isAddOpen = query.get('add') === '1' && move_context === null;
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -44,6 +79,24 @@ export default function SimpleTenants({ search, tenants, count }: Props) {
             { search: term.trim() || undefined },
             { preserveState: true, preserveScroll: true },
         );
+    }
+
+    function openAdd() {
+        setOverlayParam('add', '1', { only: ['properties'] });
+    }
+
+    function closeAdd() {
+        setOverlayParam('add', null, { only: ['properties'] });
+    }
+
+    function openMoveOut(occupantId: number) {
+        setOverlayParam('move', String(occupantId), {
+            only: ['move_context'],
+        });
+    }
+
+    function closeMoveOut() {
+        setOverlayParam('move', null, { only: ['move_context'] });
     }
 
     return (
@@ -62,12 +115,20 @@ export default function SimpleTenants({ search, tenants, count }: Props) {
                                 : `${count} active tenant${count === 1 ? '' : 's'} across your houses.`}
                         </p>
                     </div>
-                    <Button asChild variant="outline">
-                        <Link href={propertiesIndex()}>
-                            <Building2 className="size-4" />
-                            Houses
-                        </Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        {can_create_tenant && (
+                            <Button type="button" onClick={openAdd}>
+                                <Plus className="size-4" />
+                                Add tenant
+                            </Button>
+                        )}
+                        <Button asChild variant="outline">
+                            <Link href={propertiesIndex()}>
+                                <Building2 className="size-4" />
+                                Houses
+                            </Link>
+                        </Button>
+                    </div>
                 </header>
 
                 <form onSubmit={submit} className="flex gap-2">
@@ -99,15 +160,22 @@ export default function SimpleTenants({ search, tenants, count }: Props) {
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {search
                                         ? 'Try a name, a phone number, a unit or a house.'
-                                        : 'Open a house to add its first tenant.'}
+                                        : 'Add your first tenant to a vacant unit.'}
                                 </p>
                             </div>
-                            <Button asChild>
-                                <Link href={propertiesIndex()}>
-                                    <Building2 className="size-4" />
-                                    Choose a house
-                                </Link>
-                            </Button>
+                            {can_create_tenant ? (
+                                <Button type="button" onClick={openAdd}>
+                                    <Plus className="size-4" />
+                                    Add tenant
+                                </Button>
+                            ) : (
+                                <Button asChild>
+                                    <Link href={propertiesIndex()}>
+                                        <Building2 className="size-4" />
+                                        Choose a house
+                                    </Link>
+                                </Button>
+                            )}
                         </CardContent>
                     </Card>
                 ) : (
@@ -125,54 +193,102 @@ export default function SimpleTenants({ search, tenants, count }: Props) {
                                     : unitsIndex();
 
                             return (
-                                <Link
+                                <div
                                     key={tenant.lease_id}
-                                    href={href}
-                                    prefetch
-                                    className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/50"
+                                    className="flex items-center gap-2 p-3 transition-colors hover:bg-muted/40 sm:gap-3 sm:p-4"
                                 >
-                                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-primary-100 text-primary-text">
-                                        <UserRound className="size-5" />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <p className="truncate font-medium">
-                                                {tenant.name}
-                                            </p>
-                                            {tenant.overdue && (
-                                                <Badge variant="danger">
-                                                    Owes
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {tenant.unit_name}
-                                            {tenant.property_name
-                                                ? ` · ${tenant.property_name}`
-                                                : ''}
-                                            {tenant.phone
-                                                ? ` · ${tenant.phone}`
-                                                : ''}
-                                        </p>
-                                    </div>
-                                    <p
-                                        className={
-                                            tenant.overdue
-                                                ? 'shrink-0 text-sm font-medium text-status-danger tabular-nums'
-                                                : 'shrink-0 text-sm text-muted-foreground tabular-nums'
-                                        }
+                                    <Link
+                                        href={href}
+                                        prefetch
+                                        className="flex min-w-0 flex-1 items-center gap-3"
                                     >
-                                        {tenant.overdue
-                                            ? formatMoney(
-                                                  tenant.outstanding,
-                                                  tenant.currency,
-                                              )
-                                            : 'Paid up'}
-                                    </p>
-                                </Link>
+                                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-primary-100 text-primary-text">
+                                            <UserRound className="size-5" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <p className="truncate font-medium">
+                                                    {tenant.name}
+                                                </p>
+                                                {tenant.overdue && (
+                                                    <Badge variant="danger">
+                                                        Owes
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {tenant.unit_name}
+                                                {tenant.property_name
+                                                    ? ` · ${tenant.property_name}`
+                                                    : ''}
+                                                {tenant.phone
+                                                    ? ` · ${tenant.phone}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                    </Link>
+
+                                    <div className="flex shrink-0 items-center gap-1">
+                                        <p
+                                            className={
+                                                tenant.overdue
+                                                    ? 'pr-1 text-sm font-medium text-status-danger tabular-nums'
+                                                    : 'pr-1 text-sm text-muted-foreground tabular-nums'
+                                            }
+                                        >
+                                            {tenant.overdue
+                                                ? formatMoney(
+                                                      tenant.outstanding,
+                                                      tenant.currency,
+                                                  )
+                                                : 'Paid up'}
+                                        </p>
+                                        <Link
+                                            href={overviewIndex({
+                                                query: { pay: tenant.lease_id },
+                                            })}
+                                            aria-label={`Record payment for ${tenant.name}`}
+                                            className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-brand-primary-100 hover:text-primary-text"
+                                        >
+                                            <Banknote className="size-4" />
+                                        </Link>
+                                        {can_move_out &&
+                                            tenant.occupant_id !== null && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openMoveOut(
+                                                            tenant.occupant_id as number,
+                                                        )
+                                                    }
+                                                    aria-label={`Move out ${tenant.name}`}
+                                                    className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-status-danger-bg hover:text-status-danger-fg"
+                                                >
+                                                    <LogOut className="size-4" />
+                                                </button>
+                                            )}
+                                    </div>
+                                </div>
                             );
                         })}
                     </div>
+                )}
+
+                {isAddOpen && (
+                    <SimpleAddTenantSheet
+                        open
+                        onClose={closeAdd}
+                        properties={properties}
+                        currency={currency}
+                    />
+                )}
+
+                {move_context && (
+                    <SimpleMoveOutSheet
+                        open
+                        context={move_context}
+                        onClose={closeMoveOut}
+                    />
                 )}
             </div>
         </>

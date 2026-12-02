@@ -82,6 +82,8 @@ function simpleTenancy(Organization $organization, Property $property, string $u
         'status' => 'active',
     ]);
 
+    $occupant->units()->attach($unit->id, ['created_by' => $property->created_by]);
+
     $lease = Lease::create([
         'person_id' => $person->id,
         'organization_id' => $organization->id,
@@ -265,6 +267,97 @@ test('a caretaker can print the receipt for a payment they recorded', function (
         ->assertInertia(fn ($page) => $page
             ->component('organisation/payments/receipt')
             ->where('amount', '18000.00'));
+});
+
+test('the tenant book exposes vacant units and a move-out context', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease, $occupant] = simpleTenancy($organization, $property, 'F-1', 21000);
+
+    $property->units()->create([
+        'name' => 'F-2',
+        'status' => 'vacant',
+        'rent_amount' => 17000,
+        'rent_frequency' => 'monthly',
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(simpleUrl($organization, '/tenants?move='.$occupant->id))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/tenants')
+            ->where('move_context.name', 'Daniel Otieno')
+            ->where('move_context.property_slug', $property->slug)
+            ->where('properties.0.units.0.name', 'F-2'));
+});
+
+test('a simple owner can add a house from the houses sheet', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/properties'), [
+            'name' => 'Mwiki Court',
+            'city' => 'Kasarani',
+        ])
+        ->assertRedirect(simpleUrl($organization, '/properties'));
+
+    expect($organization->properties()->where('name', 'Mwiki Court')->exists())->toBeTrue();
+});
+
+test('a simple tenant move-in does not fake the first rent payment', function () {
+    $owner = User::factory()->create(['onboarded_at' => now(), 'password' => 'password']);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+
+    $unit = $property->units()->create([
+        'name' => 'D-1',
+        'status' => 'vacant',
+        'rent_amount' => 15000,
+        'rent_frequency' => 'monthly',
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/'.$property->slug.'/occupants'), [
+            'first_name' => 'Mwikali',
+            'phone' => '0712000009',
+            'status' => 'active',
+            'move_in_now' => 1,
+            'record_move_in_payments' => 0,
+            'unit_ids' => [$unit->id],
+            'lease' => [
+                'rent_amount' => '15000.00',
+                'rent_frequency' => 'monthly',
+                'currency' => 'KES',
+                'rent_due_day' => 1,
+            ],
+        ])
+        ->assertRedirect(simpleUrl($organization, '/tenants'));
+
+    $lease = Lease::where('unit_id', $unit->id)->where('status', 'active')->firstOrFail();
+
+    expect(Payment::where('lease_id', $lease->id)->count())->toBe(0)
+        ->and($unit->fresh()->status)->toBe('occupied');
+});
+
+test('a simple owner can move a tenant out from the tenant book', function () {
+    $owner = User::factory()->create(['onboarded_at' => now(), 'password' => 'password']);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [$unit, $lease] = simpleTenancy($organization, $property, 'E-1', 19000);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/'.$property->slug.'/occupants/'.$lease->occupant_id.'/move-out'), [
+            'password' => 'password',
+        ])
+        ->assertRedirect(simpleUrl($organization, '/tenants'));
+
+    expect($lease->fresh()->status)->toBe('ended')
+        ->and($unit->fresh()->status)->toBe('vacant')
+        ->and($lease->occupant->fresh()->status)->toBe('moved_out');
 });
 
 test('disabling simple_v2 returns the organization to the existing dashboard', function () {

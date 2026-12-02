@@ -30,6 +30,7 @@ class SimpleTenantController extends Controller
             $user,
             $organization,
             $request->string('search')->trim()->toString(),
+            $request->integer('move') ?: null,
         ));
     }
 }

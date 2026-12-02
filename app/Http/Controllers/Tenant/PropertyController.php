@@ -132,6 +132,12 @@ class PropertyController extends Controller
             $request->validated(),
         );
 
+        if ($organization->usesSimpleV2() && ! $request->boolean('setup')) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'House added.']);
+
+            return redirect()->route('tenant.properties.index');
+        }
+
         return redirect()->to(AuthLanding::property(
             $organization,
             $property->slug,

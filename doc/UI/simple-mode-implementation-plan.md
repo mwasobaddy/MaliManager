@@ -44,6 +44,20 @@ cross-property tenant add, move-out, charges.
 - Still no new money logic: the existing PaymentService and requests do the
   write, and the receipt payload is scoped to accessible properties.
 
+## 0c. Phase 1c — house, tenant, move-out (landed)
+
+- **Add house sheet** on `/properties`: name + area, posting to the existing
+  property store action. Branch filters and the branch form are hidden in
+  Simple; Pro keeps the page and its branch tools.
+- **Add tenant sheet** on `/tenants`: choose a vacant unit, name, phone and
+  rent; posts to the existing property-scoped occupant store with
+  `record_move_in_payments = false`, so adding a tenant no longer invents a
+  first-rent cash payment.
+- **Move out sheet** on `/tenants`: shows house/unit, deposit held and
+  outstanding, then posts the existing password-confirmed move-out action.
+  Both add and move-out return to the tenant book in Simple.
+- The tenant book now exposes record-payment and move-out actions per row.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

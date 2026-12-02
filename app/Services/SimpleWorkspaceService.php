@@ -6,8 +6,10 @@ namespace App\Services;
 
 use App\Enums\SubPermissionKey;
 use App\Models\Lease;
+use App\Models\Occupant;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\Unit;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -259,8 +261,12 @@ class SimpleWorkspaceService extends Service
      *
      * @return array<string, mixed>
      */
-    public function tenants(User $user, Organization $organization, string $search = ''): array
-    {
+    public function tenants(
+        User $user,
+        Organization $organization,
+        string $search = '',
+        ?int $moveOccupantId = null,
+    ): array {
         $propertyIds = $this->propertyIds($user, $organization);
         $leases = $this->activeLeases($propertyIds);
         $balances = $this->arrears->balancesFor($leases);
@@ -303,12 +309,106 @@ class SimpleWorkspaceService extends Service
             ->take(200)
             ->all();
 
+        $properties = Property::query()
+            ->whereIn('id', $propertyIds)
+            ->with([
+                'units' => fn ($query) => $query
+                    ->where('status', 'vacant')
+                    ->orderBy('name')
+                    ->select('id', 'property_id', 'name', 'type', 'rent_amount', 'rent_frequency'),
+            ])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Property $property): array => [
+                'id' => $property->id,
+                'name' => $property->name,
+                'slug' => $property->slug,
+                'units' => $property->units->map(fn ($unit): array => [
+                    'id' => $unit->id,
+                    'name' => $unit->name,
+                    'type' => $unit->type,
+                    'rent_amount' => $unit->rent_amount,
+                    'rent_frequency' => $unit->rent_frequency,
+                ])->all(),
+            ])
+            ->all();
+
         return [
             'organization' => $organization->only('id', 'name', 'slug'),
             'currency' => $currency,
             'search' => $search,
             'tenants' => $rows,
             'count' => count($rows),
+            'properties' => $properties,
+            'can_create_tenant' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::OccupantCreate),
+            'can_move_out' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::OccupantEdit),
+            'move_context' => $moveOccupantId !== null
+                ? $this->moveOutContext($moveOccupantId, $propertyIds, $currency, (int) $organization->id)
+                : null,
+        ];
+    }
+
+    /**
+     * The move-out sheet's subject: who is leaving, from which house, and
+     * what is held or owed. The destructive action itself stays in the
+     * existing MoveOutOccupant action; this is only the confirmation view.
+     *
+     * @param  list<int>  $propertyIds
+     * @return array<string, mixed>|null
+     */
+    private function moveOutContext(int $occupantId, array $propertyIds, string $currency, int $organizationId): ?array
+    {
+        if ($propertyIds === []) {
+            return null;
+        }
+
+        $occupant = Occupant::query()
+            ->where('organization_id', $organizationId)
+            ->whereKey($occupantId)
+            ->whereHas('units', fn ($query) => $query->whereIn('property_id', $propertyIds))
+            ->with([
+                'person:id,first_name,last_name,phone',
+                'units' => fn ($query) => $query
+                    ->whereIn('property_id', $propertyIds)
+                    ->select('units.id', 'units.name', 'units.property_id'),
+            ])
+            ->first();
+
+        if ($occupant === null) {
+            return null;
+        }
+
+        $leases = Lease::query()
+            ->where('occupant_id', $occupant->id)
+            ->whereIn('property_id', $propertyIds)
+            ->where('status', 'active')
+            ->get();
+
+        $balance = $this->arrears->balancesFor($leases);
+        $outstanding = '0.00';
+        $deposit = '0.00';
+
+        foreach ($leases as $lease) {
+            $outstanding = bcadd($outstanding, $balance[$lease->id]['outstanding'] ?? '0.00', 2);
+            $deposit = bcadd($deposit, number_format((float) ($lease->deposit ?? 0), 2, '.', ''), 2);
+        }
+
+        $propertyId = $occupant->units->first()?->property_id ?? $leases->first()?->property_id;
+        $propertyModel = $propertyId !== null
+            ? Property::query()->whereIn('id', $propertyIds)->find($propertyId)
+            : null;
+
+        return [
+            'occupant_id' => $occupant->id,
+            'name' => $occupant->person?->full_name ?: 'Tenant #'.$occupant->id,
+            'property_name' => $propertyModel?->name,
+            'property_slug' => $propertyModel?->slug,
+            'unit_names' => $occupant->units->pluck('name')->all(),
+            'deposit' => $deposit,
+            'outstanding' => $outstanding,
+            'currency' => $leases->first()?->currency ?? $currency,
         ];
     }
 
