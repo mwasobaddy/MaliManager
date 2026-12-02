@@ -406,7 +406,7 @@ class SimpleWorkspaceService extends Service
             ],
             'payments' => $payments,
             'payment_details' => $organization->paymentDetails(),
-            'stk_available' => (string) config('services.mpesa.shortcode') !== '',
+            'stk_available' => $organization->mpesaSetting?->isConfigured() ?? false,
             'can_setup' => $user->isOwnerOf($organization),
         ];
     }

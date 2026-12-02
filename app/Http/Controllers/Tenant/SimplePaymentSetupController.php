@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Tenant;
 
 use App\Actions\Billing\UpdatePaymentDetails;
+use App\Actions\Organizations\UpdateMpesaCredentials;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\UpdateMpesaCredentialsRequest;
 use App\Http\Requests\Tenant\UpdatePaymentDetailsRequest;
 use App\Models\Organization;
 use App\Support\TenancyContext;
@@ -27,7 +29,13 @@ class SimplePaymentSetupController extends Controller
         return Inertia::render('simple/payment-setup', [
             'organization' => $organization->only('id', 'name', 'slug'),
             'payment_details' => $organization->paymentDetails(),
-            'stk_available' => (string) config('services.mpesa.shortcode') !== '',
+            'stk_available' => $organization->mpesaSetting?->isConfigured() ?? false,
+            'mpesa' => [
+                'environment' => $organization->mpesaSetting?->environment ?? 'sandbox',
+                'shortcode' => $organization->mpesaSetting?->shortcode,
+                'shortcode_type' => $organization->mpesaSetting?->shortcode_type ?? 'paybill',
+                'configured' => $organization->mpesaSetting?->isConfigured() ?? false,
+            ],
         ]);
     }
 
@@ -38,6 +46,17 @@ class SimplePaymentSetupController extends Controller
         $update->handle($organization, $request->user(), $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment details saved.']);
+
+        return back();
+    }
+
+    public function updateMpesa(UpdateMpesaCredentialsRequest $request, UpdateMpesaCredentials $update): RedirectResponse
+    {
+        $organization = $this->ownedOrganization();
+
+        $update->handle($organization, $request->user(), $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'M-Pesa credentials saved.']);
 
         return back();
     }

@@ -12,7 +12,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as paymentsIndex } from '@/routes/tenant/payments';
-import { update as updatePaymentDetails } from '@/routes/tenant/payments/setup';
+import {
+    mpesa as updateMpesa,
+    update as updatePaymentDetails,
+} from '@/routes/tenant/payments/setup';
 
 type Props = {
     organization: { id: number; name: string; slug: string };
@@ -23,11 +26,18 @@ type Props = {
         notes: string | null;
     };
     stk_available: boolean;
+    mpesa: {
+        environment: string;
+        shortcode: string | null;
+        shortcode_type: string;
+        configured: boolean;
+    };
 };
 
 export default function SimplePaymentSetup({
     payment_details,
     stk_available,
+    mpesa,
 }: Props) {
     return (
         <>
@@ -160,7 +170,7 @@ export default function SimplePaymentSetup({
                                         <p>
                                             {stk_available
                                                 ? 'Tenants can tap Pay now and receive an M-Pesa prompt on their phone.'
-                                                : 'Pay now is off until the platform M-Pesa shortcode is configured. Tenants can still pay using the details above.'}
+                                                : 'Pay now is off until your Daraja credentials below are saved. Tenants can still pay using the details above.'}
                                         </p>
                                     </div>
 
@@ -172,6 +182,171 @@ export default function SimplePaymentSetup({
                                             {processing
                                                 ? 'Saving…'
                                                 : 'Save payment details'}
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>M-Pesa API (Daraja)</CardTitle>
+                        <CardDescription>
+                            Your own shortcode credentials. Secrets are
+                            encrypted and never shown again.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form
+                            {...updateMpesa.form()}
+                            options={{ preserveScroll: true }}
+                            className="grid gap-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="environment">
+                                                Environment
+                                            </Label>
+                                            <select
+                                                id="environment"
+                                                name="environment"
+                                                defaultValue={mpesa.environment}
+                                                className="h-10 rounded-md border border-input bg-transparent px-3 text-sm"
+                                            >
+                                                <option value="sandbox">
+                                                    Sandbox
+                                                </option>
+                                                <option value="live">
+                                                    Live
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={errors.environment}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="shortcode_type">
+                                                Collection type
+                                            </Label>
+                                            <select
+                                                id="shortcode_type"
+                                                name="shortcode_type"
+                                                defaultValue={
+                                                    mpesa.shortcode_type
+                                                }
+                                                className="h-10 rounded-md border border-input bg-transparent px-3 text-sm"
+                                            >
+                                                <option value="paybill">
+                                                    Paybill
+                                                </option>
+                                                <option value="till">
+                                                    Buy Goods till
+                                                </option>
+                                            </select>
+                                            <InputError
+                                                message={errors.shortcode_type}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2 sm:col-span-2">
+                                            <Label htmlFor="mpesa-shortcode">
+                                                Shortcode
+                                            </Label>
+                                            <Input
+                                                id="mpesa-shortcode"
+                                                name="shortcode"
+                                                inputMode="numeric"
+                                                defaultValue={
+                                                    mpesa.shortcode ?? ''
+                                                }
+                                                placeholder="174379"
+                                            />
+                                            <InputError
+                                                message={errors.shortcode}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="consumer_key">
+                                                Consumer key
+                                            </Label>
+                                            <Input
+                                                id="consumer_key"
+                                                name="consumer_key"
+                                                type="password"
+                                                autoComplete="off"
+                                                placeholder={
+                                                    mpesa.configured
+                                                        ? 'Leave blank to keep'
+                                                        : 'Daraja consumer key'
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.consumer_key}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="consumer_secret">
+                                                Consumer secret
+                                            </Label>
+                                            <Input
+                                                id="consumer_secret"
+                                                name="consumer_secret"
+                                                type="password"
+                                                autoComplete="off"
+                                                placeholder={
+                                                    mpesa.configured
+                                                        ? 'Leave blank to keep'
+                                                        : 'Daraja consumer secret'
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.consumer_secret}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2 sm:col-span-2">
+                                            <Label htmlFor="passkey">
+                                                Lipa na M-Pesa passkey
+                                            </Label>
+                                            <Input
+                                                id="passkey"
+                                                name="passkey"
+                                                type="password"
+                                                autoComplete="off"
+                                                placeholder={
+                                                    mpesa.configured
+                                                        ? 'Leave blank to keep'
+                                                        : 'The passkey shown in Daraja'
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.passkey}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        className={
+                                            mpesa.configured
+                                                ? 'flex items-center gap-2 rounded-lg bg-status-success-bg p-3 text-sm text-status-success-fg'
+                                                : 'rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground'
+                                        }
+                                    >
+                                        {mpesa.configured
+                                            ? 'M-Pesa is connected for rent STK.'
+                                            : 'Add all three credentials once; later saves can leave them blank.'}
+                                    </div>
+
+                                    <div>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            {processing
+                                                ? 'Saving…'
+                                                : 'Save M-Pesa credentials'}
                                         </Button>
                                     </div>
                                 </>

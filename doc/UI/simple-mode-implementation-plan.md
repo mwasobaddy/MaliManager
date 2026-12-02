@@ -78,6 +78,11 @@ cross-property tenant add, move-out, charges.
 - C2B confirmations now persist the paybill account reference and
   `AutoMatchPayment` matches it to an active unit before falling back to
   phone + exact rent.
+- **Per-organization Daraja credentials**: the owner enters environment,
+  shortcode, collection type, consumer key/secret and passkey on Payment setup.
+  Secrets are encrypted in `organization_mpesa_settings`; rent STK builds the
+  password from that organization's shortcode and passkey instead of a global
+  platform shortcode.
 - Tenant **Pay now**: a rent STK intent is persisted before the Daraja call;
   the callback correlates by CheckoutRequestID, is idempotent, and creates one
   Payment on success. Failures are recorded on the intent.

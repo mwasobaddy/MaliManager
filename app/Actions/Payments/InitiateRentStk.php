@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Services\BillingService;
 use App\Services\RentArrearsService;
 use App\Services\Service;
-use Botnetdobbs\Mpesa\Contracts\Client;
+use App\Services\TenantMpesaClientFactory;
 use Illuminate\Support\Str;
 
 /**
@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 class InitiateRentStk extends Service
 {
     public function __construct(
-        private Client $mpesa,
+        private TenantMpesaClientFactory $clients,
         private BillingService $billing,
         private RentArrearsService $arrears,
     ) {}
@@ -36,11 +36,13 @@ class InitiateRentStk extends Service
 
         abort_unless(bccomp($outstanding, '0', 2) === 1, 422, 'There is nothing outstanding on this tenancy.');
 
-        $shortcode = (string) config('services.mpesa.shortcode');
+        $setting = $lease->organization->mpesaSetting;
 
-        if ($shortcode === '') {
+        if ($setting === null || ! $setting->isConfigured()) {
             throw new \DomainException('Mobile payments are not configured yet. Pay using the details shown.');
         }
+
+        $shortcode = (string) $setting->shortcode;
 
         $normalized = InitiateMpesaPayment::normalizePhone($phone);
 
@@ -64,7 +66,7 @@ class InitiateRentStk extends Service
             'status' => RentPaymentIntent::STATUS_PENDING,
         ]));
 
-        $response = $this->mpesa->stkPush([
+        $response = $this->clients->for($lease->organization)->stkPush([
             'BusinessShortCode' => $shortcode,
             'Amount' => $amount,
             'PhoneNumber' => $normalized,

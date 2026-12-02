@@ -64,7 +64,6 @@ type Lease = {
 
 type Props = {
     leases: Lease[];
-    stk_available: boolean;
 };
 
 const frequencyLabel: Record<string, string> = {
@@ -74,7 +73,7 @@ const frequencyLabel: Record<string, string> = {
     yearly: 'per year',
 };
 
-export default function SearcherRentals({ leases, stk_available }: Props) {
+export default function SearcherRentals({ leases }: Props) {
     const [tab, setTab] = useState<'current' | 'history'>('current');
 
     const current = leases.filter((lease) => lease.is_active);
@@ -240,46 +239,42 @@ export default function SearcherRentals({ leases, stk_available }: Props) {
                                         )}
                                     </div>
 
-                                    {lease.is_active &&
-                                        stk_available &&
-                                        lease.can_stk && (
-                                            <div className="rounded-lg border border-border bg-muted/40 p-3">
-                                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <div>
-                                                        <p className="text-sm font-medium">
-                                                            Pay with M-Pesa
-                                                        </p>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            A prompt goes to
-                                                            your phone; enter
-                                                            your PIN.
-                                                        </p>
-                                                    </div>
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            router.post(
-                                                                payRent(
-                                                                    lease.id,
-                                                                ).url,
-                                                                {},
-                                                                {
-                                                                    preserveScroll: true,
-                                                                },
-                                                            )
-                                                        }
-                                                    >
-                                                        <Smartphone className="size-4" />
-                                                        Pay{' '}
-                                                        {formatMoney(
-                                                            lease.outstanding,
-                                                            lease.currency,
-                                                        )}
-                                                    </Button>
+                                    {lease.is_active && lease.can_stk && (
+                                        <div className="rounded-lg border border-border bg-muted/40 p-3">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div>
+                                                    <p className="text-sm font-medium">
+                                                        Pay with M-Pesa
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        A prompt goes to your
+                                                        phone; enter your PIN.
+                                                    </p>
                                                 </div>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            payRent(lease.id)
+                                                                .url,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    <Smartphone className="size-4" />
+                                                    Pay{' '}
+                                                    {formatMoney(
+                                                        lease.outstanding,
+                                                        lease.currency,
+                                                    )}
+                                                </Button>
                                             </div>
-                                        )}
+                                        </div>
+                                    )}
 
                                     {lease.is_active && (
                                         <MoveOutSection lease={lease} />

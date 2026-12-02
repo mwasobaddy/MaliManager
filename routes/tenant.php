@@ -96,6 +96,8 @@ Route::middleware([
             ->name('tenant.payments.setup');
         Route::put('/payments/setup', [SimplePaymentSetupController::class, 'update'])
             ->name('tenant.payments.setup.update');
+        Route::put('/payments/setup/mpesa', [SimplePaymentSetupController::class, 'updateMpesa'])
+            ->name('tenant.payments.setup.mpesa');
 
         // Self-serve billing for the organization's plan. Owner-only;
         // BillingController redirects staff. Kept outside has-property so

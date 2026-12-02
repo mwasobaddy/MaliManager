@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format-money';
-import { setup as paymentSetup } from '@/routes/tenant/payments';
 
 type PaymentRow = {
     id: number;
@@ -81,7 +80,7 @@ export default function SimpleMoney({
                     </div>
                     {can_setup && (
                         <Button asChild variant="outline">
-                            <Link href={paymentSetup()}>
+                            <Link href="/payments/setup">
                                 <Settings2 className="size-4" />
                                 Payment setup
                             </Link>
@@ -136,15 +135,15 @@ export default function SimpleMoney({
                             </p>
                         </div>
                         <Button asChild size="sm">
-                            <Link href={paymentSetup()}>Set up payments</Link>
+                            <Link href="/payments/setup">Set up payments</Link>
                         </Button>
                     </div>
                 )}
 
                 {!stk_available && (
                     <p className="text-xs text-muted-foreground">
-                        Tenant Pay now is off until the platform M-Pesa
-                        shortcode is configured. Manual details still work.
+                        Tenant Pay now is off until your M-Pesa API is
+                        connected. Manual details still work.
                     </p>
                 )}
 

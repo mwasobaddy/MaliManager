@@ -3,6 +3,7 @@
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
+use App\Models\OrganizationMpesaSetting;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
@@ -11,11 +12,10 @@ use App\Models\RentPaymentIntent;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\TenantService;
-use Botnetdobbs\Mpesa\Contracts\Client;
-use Botnetdobbs\Mpesa\Contracts\Response;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -45,6 +45,36 @@ function simplePayOrg(User $owner): Organization
 function simplePayUrl(Organization $organization, string $path): string
 {
     return 'http://'.$organization->tenant->domains()->value('domain').$path;
+}
+
+function configureSimpleMpesa(Organization $organization): void
+{
+    OrganizationMpesaSetting::create([
+        'organization_id' => $organization->id,
+        'environment' => 'sandbox',
+        'shortcode' => '174379',
+        'shortcode_type' => 'paybill',
+        'consumer_key' => 'test-key',
+        'consumer_secret' => 'test-secret',
+        'passkey' => 'test-passkey',
+        'status' => 'active',
+    ]);
+}
+
+function fakeSimpleMpesaHttp(): void
+{
+    Http::fake([
+        '*/oauth/v1/generate*' => Http::response([
+            'access_token' => 'rent-token',
+            'expires_in' => 3600,
+        ]),
+        '*stkpush*' => Http::response([
+            'ResponseCode' => '0',
+            'ResponseDescription' => 'Success. Request accepted for processing',
+            'CheckoutRequestID' => 'ws_CO_RENT_1',
+            'MerchantRequestID' => 'm-rent-1',
+        ]),
+    ]);
 }
 
 /**
@@ -104,96 +134,6 @@ function simplePayTenancy(Organization $organization, User $owner): array
     return ['property' => $property, 'unit' => $unit, 'lease' => $lease, 'tenant' => $tenant];
 }
 
-class SimplePayFakeResponse implements Response
-{
-    public function __construct(private object $data, private bool $ok = true, private string $description = '') {}
-
-    public function getData(): object
-    {
-        return $this->data;
-    }
-
-    public function isSuccessful(): bool
-    {
-        return $this->ok;
-    }
-
-    public function getResponseCode(): int
-    {
-        return $this->ok ? 0 : 1;
-    }
-
-    public function getResponseDescription(): string
-    {
-        return $this->description;
-    }
-
-    public function getResultCode(): int
-    {
-        return $this->ok ? 0 : 1;
-    }
-
-    public function getResultDescription(): string
-    {
-        return $this->description;
-    }
-}
-
-class SimplePayFakeClient implements Client
-{
-    public ?array $lastPush = null;
-
-    public function stkPush(array $data): Response
-    {
-        $this->lastPush = $data;
-
-        return new SimplePayFakeResponse((object) [
-            'CheckoutRequestID' => 'ws_CO_RENT_1',
-            'MerchantRequestID' => 'm-rent-1',
-        ]);
-    }
-
-    public function stkQuery(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function b2c(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function b2b(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function c2bRegister(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function c2bSimulate(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function accountBalance(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function reversal(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-
-    public function transactionStatus(array $data): Response
-    {
-        throw new RuntimeException('unused');
-    }
-}
-
 function rentCallbackPayload(string $checkoutId, int $resultCode = 0): array
 {
     $payload = [
@@ -221,10 +161,9 @@ function rentCallbackPayload(string $checkoutId, int $resultCode = 0): array
 }
 
 test('the tenant portal exposes pay now for an outstanding lease', function () {
-    config()->set('services.mpesa.shortcode', '174379');
-
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simplePayOrg($owner);
+    configureSimpleMpesa($organization);
     $data = simplePayTenancy($organization, $owner);
 
     $this->actingAs($data['tenant'])
@@ -232,26 +171,26 @@ test('the tenant portal exposes pay now for an outstanding lease', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('searcher/rentals')
-            ->where('stk_available', true)
             ->where('leases.0.can_stk', true));
 });
 
 test('a tenant can start a rent STK push for their own lease', function () {
-    config()->set('services.mpesa.shortcode', '174379');
-    $fake = new SimplePayFakeClient;
-    app()->bind(Client::class, fn () => $fake);
+    fakeSimpleMpesaHttp();
 
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simplePayOrg($owner);
+    configureSimpleMpesa($organization);
     $data = simplePayTenancy($organization, $owner);
 
     $this->actingAs($data['tenant'])
         ->post(route('searcher.rent-stk.store', $data['lease']))
         ->assertRedirect();
 
-    expect($fake->lastPush['Amount'])->toBe(20000)
-        ->and($fake->lastPush['PhoneNumber'])->toBe('254712345678')
-        ->and($fake->lastPush['CallBackURL'])->toContain('/payments/stk/callback');
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), 'stkpush')
+        && $request['Amount'] === 20000
+        && $request['PhoneNumber'] === '254712345678'
+        && str_contains((string) $request['CallBackURL'], '/payments/stk/callback')
+        && $request['BusinessShortCode'] === '174379');
 
     $this->assertDatabaseHas('rent_payment_intents', [
         'lease_id' => $data['lease']->id,
@@ -356,4 +295,17 @@ test('the simple money page branches and the owner can save payment details', fu
         ->assertRedirect();
 
     expect($organization->fresh()->paymentDetails()['paybill_number'])->toBe('522522');
+
+    $this->actingAs($owner)
+        ->put(simplePayUrl($organization, '/payments/setup/mpesa'), [
+            'environment' => 'sandbox',
+            'shortcode' => '174379',
+            'shortcode_type' => 'paybill',
+            'consumer_key' => 'key-1',
+            'consumer_secret' => 'secret-1',
+            'passkey' => 'pass-1',
+        ])
+        ->assertRedirect();
+
+    expect($organization->fresh()->mpesaSetting?->isConfigured())->toBeTrue();
 });
