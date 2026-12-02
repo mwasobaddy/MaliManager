@@ -20,21 +20,21 @@ Before planning or editing, find the row whose globs match the file's path and r
 | ** | .ai/rules/general.md |
 | app/Http/** | .ai/rules/http.md |
 | resources/js/** | .ai/rules/js.md |
+| resources/js/**, resources/css/** | .ai/rules/marketing.md |
 | app/Http/Middleware/** | .ai/rules/middleware.md |
 | database/migrations/**, database/migrations/0001_01_01_000000_create_users_table.php | .ai/rules/migrations.md |
 | app/Models/** | .ai/rules/models.md |
 | database/migrations/**, app/Models/**, app/Data/** | .ai/rules/money.md |
 | resources/js/pages/platform/organizations/index.tsx | .ai/rules/organizations.md |
-| resources/js/pages/welcome.tsx, resources/js/pages/**/*.tsx | .ai/rules/pages.md |
+| resources/js/pages/welcome.tsx, resources/js/pages/**/*.tsx, resources/js/pages/** | .ai/rules/pages.md |
 | app/Policies/**, app/Http/Requests/**/Destroy*.php | .ai/rules/policies.md |
 | app/Support/**, app/Http/Requests/** | .ai/rules/requests.md |
 | resources/css/editor.css, resources/css/app.css | .ai/rules/resources-css.md |
 | routes/web.php, routes/tenant.php | .ai/rules/routes.md |
+| app/**, resources/js/**, database/**, routes/** | .ai/rules/scalability.md |
 | app/Services/**, app/Services/TenantService.php, app/Services/OrganizationDashboardService.php | .ai/rules/services.md |
+| resources/js/** | .ai/rules/skeletons.md |
 | app/Support/DefaultSubRoles.php | .ai/rules/support.md |
 | app/Http/Controllers/Tenant/**, app/Models/** | .ai/rules/tenant-models.md |
 | app/Http/Controllers/Tenant/** | .ai/rules/tenant.md |
 | tests/** | .ai/rules/testing.md |
-| app/**, resources/js/**, database/**, routes/** | .ai/rules/scalability.md |
-| resources/js/**, resources/css/** | .ai/rules/marketing.md |
-| resources/js/** | .ai/rules/skeletons.md |
