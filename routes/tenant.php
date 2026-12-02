@@ -31,6 +31,7 @@ use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PropertyController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\SetupController;
+use App\Http\Controllers\Tenant\SimpleChargeController;
 use App\Http\Controllers\Tenant\SimpleTenantController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SubRoleController;
@@ -119,6 +120,10 @@ Route::middleware([
         Route::get('/tenants', [SimpleTenantController::class, 'index'])
             ->name('tenant.tenants.index');
 
+        Route::post('/charges', [SimpleChargeController::class, 'store'])
+            ->middleware('sub-permission:lease.manage')
+            ->name('tenant.charges.store');
+
         // Notification centre: every user reads their own deliveries.
         // No module key — the rows are already scoped to the recipient.
         Route::get('/notifications', [NotificationController::class, 'index'])
@@ -187,6 +192,9 @@ Route::middleware([
             ->name('tenant.properties.dashboard');
         Route::post('/{property:slug}/units', [UnitController::class, 'store'])
             ->name('tenant.properties.units.store');
+        Route::post('/{property:slug}/units/bulk', [UnitController::class, 'bulkStore'])
+            ->middleware('sub-permission:unit.create')
+            ->name('tenant.units.bulk-store');
 
         // Units are browsable across the whole organization, not only from
         // inside a property — photos are stored per unit and until now there

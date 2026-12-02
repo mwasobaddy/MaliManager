@@ -75,7 +75,7 @@ class SimpleWorkspaceService extends Service
 
             $futureStart = $lease?->starts_at?->gt($period['end']) ?? false;
             $monthly = $lease !== null && ! $futureStart
-                ? $this->monthlyRent($lease)
+                ? bcadd($this->monthlyRent($lease), $this->monthlyFixedCharges($lease), 2)
                 : '0.00';
             $paid = $lease !== null
                 ? (string) ($paidThisMonth->get($lease->id) ?? '0.00')
@@ -163,6 +163,79 @@ class SimpleWorkspaceService extends Service
             'properties_count' => count($propertyIds),
             'payment_context' => $paymentContext,
             'receipt' => $receipt,
+            'charge_units' => $leases->map(fn (Lease $lease): array => [
+                'unit_id' => $lease->unit_id,
+                'lease_id' => $lease->id,
+                'unit_name' => $lease->unit?->name,
+                'property_name' => $lease->property?->name,
+                'tenant_name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+                'rent' => $this->monthlyRent($lease),
+                'currency' => (string) ($lease->currency ?? $currency),
+            ])->values()->all(),
+            'can_manage_charges' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::LeaseManage),
+            'can_manage_units' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::UnitCreate),
+        ];
+    }
+
+    /**
+     * The Simple units page: every unit the actor can see, with the tenant
+     * and rent that matter on the phone. Property options feed the add-units
+     * sheet; no photos, types or plan furniture ride along.
+     *
+     * @return array<string, mixed>
+     */
+    public function units(User $user, Organization $organization): array
+    {
+        $propertyIds = $this->propertyIds($user, $organization);
+        $leases = $this->activeLeases($propertyIds)->keyBy('unit_id');
+        $currency = (string) ($organization->settings['currency'] ?? 'KES');
+
+        $units = Unit::query()
+            ->whereIn('property_id', $propertyIds)
+            ->with('property:id,name,slug')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Unit $unit) use ($leases, $currency): array {
+                /** @var Lease|null $lease */
+                $lease = $leases->get($unit->id);
+
+                return [
+                    'id' => $unit->id,
+                    'name' => $unit->name,
+                    'property_name' => $unit->property?->name,
+                    'property_slug' => $unit->property?->slug,
+                    'status' => $unit->status,
+                    'rent' => $this->monthlyRentFromUnit($unit),
+                    'tenant_name' => $lease?->person?->full_name,
+                    'lease_id' => $lease?->id,
+                    'currency' => (string) ($lease?->currency ?? $currency),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $properties = Property::query()
+            ->whereIn('id', $propertyIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Property $property): array => [
+                'id' => $property->id,
+                'name' => $property->name,
+                'slug' => $property->slug,
+            ])
+            ->all();
+
+        return [
+            'organization' => $organization->only('id', 'name', 'slug'),
+            'currency' => $currency,
+            'units' => $units,
+            'properties' => $properties,
+            'can_manage_units' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::UnitCreate),
+            'can_manage_charges' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::LeaseManage),
         ];
     }
 
@@ -201,7 +274,7 @@ class SimpleWorkspaceService extends Service
             'tenant_name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
             'unit_name' => $lease->unit?->name,
             'property_name' => $lease->property?->name,
-            'amount' => $this->monthlyRent($lease),
+            'amount' => bcadd($this->monthlyRent($lease), $this->monthlyFixedCharges($lease), 2),
             'outstanding' => $balance['outstanding'],
             'currency' => (string) ($lease->currency ?? $currency),
             'period_label' => $period['start']->format('F Y'),
@@ -491,6 +564,38 @@ class SimpleWorkspaceService extends Service
             ->groupBy('lease_id')
             ->selectRaw('lease_id, SUM(amount) as total')
             ->pluck('total', 'lease_id');
+    }
+
+    /**
+     * Fixed monthly extras (water, garbage, security) on a lease. One-time
+     * extras are not monthly, so they stay out of the expected figure.
+     */
+    private function monthlyFixedCharges(Lease $lease): string
+    {
+        $currency = strtoupper((string) ($lease->currency ?? 'KES'));
+        $total = '0.00';
+
+        foreach ($lease->additionalCharges as $extra) {
+            if (! $extra->is_active || $extra->kind !== 'fixed' || strtoupper((string) $extra->currency) !== $currency) {
+                continue;
+            }
+
+            $total = bcadd($total, number_format((float) $extra->amount, 2, '.', ''), 2);
+        }
+
+        return $total;
+    }
+
+    private function monthlyRentFromUnit(Unit $unit): string
+    {
+        $amount = number_format((float) ($unit->rent_amount ?? 0), 2, '.', '');
+
+        return match ($unit->rent_frequency ?? 'monthly') {
+            'daily' => bcmul($amount, '30', 2),
+            'weekly' => bcdiv(bcmul($amount, '52', 2), '12', 2),
+            'yearly' => bcdiv($amount, '12', 2),
+            default => $amount,
+        };
     }
 
     private function monthlyRent(Lease $lease): string

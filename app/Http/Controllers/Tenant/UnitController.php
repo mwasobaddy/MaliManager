@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Properties\BulkAddUnits;
 use App\Actions\Properties\ExportUnits;
 use App\Actions\Properties\ImportUnits;
 use App\Actions\Properties\UpdatePropertyUnit;
 use App\Concerns\FlashesImportResult;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\BulkStoreUnitsRequest;
 use App\Http\Requests\Tenant\DestroyUnitRequest;
 use App\Http\Requests\Tenant\ExportUnitsRequest;
 use App\Http\Requests\Tenant\ImportUnitsRequest;
@@ -22,6 +24,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\UtilityCharge;
 use App\Services\PropertyService;
+use App\Services\SimpleWorkspaceService;
 use App\Services\StaffService;
 use App\Support\AuthLanding;
 use App\Support\DeletionTier;
@@ -47,6 +50,10 @@ class UnitController extends Controller
     {
         $actor = $request->user();
         $organization = TenancyContext::organization();
+
+        if ($organization !== null && $organization->usesSimpleV2() && $actor !== null) {
+            return Inertia::render('simple/units', app(SimpleWorkspaceService::class)->units($actor, $organization));
+        }
 
         $units = Unit::query()
             ->tenantIndex((int) TenancyContext::organization()?->id, [
@@ -120,6 +127,24 @@ class UnitController extends Controller
      * Streams the CSV. `scope=page` honours the pagination the user is looking
      * at; anything else exports the whole filtered set.
      */
+    public function bulkStore(BulkStoreUnitsRequest $request, Property $property, BulkAddUnits $bulk): RedirectResponse
+    {
+        $this->authorizePropertyAccess($request, $property);
+
+        $count = $bulk->handle($property, $request->user(), $request->validated()['units']);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $count === 1 ? 'Unit added.' : "{$count} units added.",
+        ]);
+
+        if ($property->organization->usesSimpleV2()) {
+            return redirect()->route('tenant.units.index');
+        }
+
+        return back();
+    }
+
     public function export(ExportUnitsRequest $request, ExportUnits $export): \Symfony\Component\HttpFoundation\Response
     {
         $csv = $export->handle($request->toData());

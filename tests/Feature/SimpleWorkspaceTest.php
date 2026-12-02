@@ -2,6 +2,7 @@
 
 use App\Models\Delegation;
 use App\Models\Lease;
+use App\Models\LeaseAdditionalCharge;
 use App\Models\Occupant;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -358,6 +359,93 @@ test('a simple owner can move a tenant out from the tenant book', function () {
     expect($lease->fresh()->status)->toBe('ended')
         ->and($unit->fresh()->status)->toBe('vacant')
         ->and($lease->occupant->fresh()->status)->toBe('moved_out');
+});
+
+test('a simple owner can add a batch of units from the units sheet', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/'.$property->slug.'/units/bulk'), [
+            'units' => [
+                ['name' => 'G-1', 'rent_amount' => '12000', 'rent_frequency' => 'monthly'],
+                ['name' => 'G-2', 'rent_amount' => '14000', 'rent_frequency' => 'monthly'],
+            ],
+        ])
+        ->assertRedirect(simpleUrl($organization, '/units'));
+
+    expect($property->units()->whereIn('name', ['G-1', 'G-2'])->count())->toBe(2);
+});
+
+test('a fixed charge joins the home totals and the payment sheet', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease, $occupant] = simpleTenancy($organization, $property, 'H-1', 20000);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/charges'), [
+            'unit_ids' => [$lease->unit_id],
+            'name' => 'Water',
+            'kind' => 'fixed',
+            'amount' => '500.00',
+            'currency' => 'KES',
+        ])
+        ->assertRedirect(simpleUrl($organization, '/overview'));
+
+    expect(LeaseAdditionalCharge::where('lease_id', $lease->id)->where('name', 'Water')->exists())->toBeTrue();
+
+    $this->actingAs($owner)
+        ->get(simpleUrl($organization, '/overview'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/home')
+            ->where('summary.expected', '20500.00')
+            ->where('summary.outstanding', '60500.00')
+            ->has('charge_units', 1));
+
+    $this->actingAs($owner)
+        ->get(simpleUrl($organization, '/overview?pay='.$lease->id))
+        ->assertInertia(fn ($page) => $page
+            ->where('payment_context.amount', '20500.00'));
+});
+
+test('a charge to a vacant unit is skipped', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    $unit = $property->units()->create([
+        'name' => 'H-2',
+        'status' => 'vacant',
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/charges'), [
+            'unit_ids' => [$unit->id],
+            'name' => 'Garbage',
+            'kind' => 'fixed',
+            'amount' => '300.00',
+        ])
+        ->assertRedirect(simpleUrl($organization, '/overview'));
+
+    expect(LeaseAdditionalCharge::count())->toBe(0);
+});
+
+test('the simple units page lists units and their tenants', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    simpleTenancy($organization, $property, 'J-1', 23000);
+
+    $this->actingAs($owner)
+        ->get(simpleUrl($organization, '/units'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/units')
+            ->has('units', 1)
+            ->where('units.0.tenant_name', 'Daniel Otieno'));
 });
 
 test('disabling simple_v2 returns the organization to the existing dashboard', function () {

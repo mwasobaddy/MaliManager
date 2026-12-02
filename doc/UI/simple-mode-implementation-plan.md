@@ -58,6 +58,18 @@ cross-property tenant add, move-out, charges.
   Both add and move-out return to the tenant book in Simple.
 - The tenant book now exposes record-payment and move-out actions per row.
 
+## 0d. Phase 1d — units and monthly charges (landed)
+
+- `/units` renders a Simple units page: house, unit, rent, status and tenant,
+  with an add-units sheet (rows or paste a list) posting to a bulk action.
+- Home exposes **Add charge** for owners/managers: Water, Garbage, Security,
+  Service charge or Other; fixed monthly or one-time; one, many or all
+  occupied units, with a total preview.
+- Charges are stored as lease additional charges, so RentArrearsService
+  includes them immediately. Home expected and the payment-sheet amount add
+  fixed extras; outstanding uses the existing arrears calculation.
+- Vacant units are skipped rather than charged to nobody.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

@@ -9,6 +9,8 @@ import {
     Plus,
 } from 'lucide-react';
 import { useState } from 'react';
+import { SimpleAddChargeSheet } from '@/components/simple-add-charge-sheet';
+import type { SimpleChargeUnit } from '@/components/simple-add-charge-sheet';
 import { SimplePaymentSheet } from '@/components/simple-payment-sheet';
 import type { SimplePaymentContext } from '@/components/simple-payment-sheet';
 import { SimpleReceiptSheet } from '@/components/simple-receipt-sheet';
@@ -61,6 +63,9 @@ type Props = {
     properties_count: number;
     payment_context: SimplePaymentContext | null;
     receipt: SimpleReceipt | null;
+    charge_units: SimpleChargeUnit[];
+    can_manage_charges: boolean;
+    can_manage_units: boolean;
 };
 
 const STATUS = {
@@ -107,9 +112,13 @@ export default function SimpleHome({
     properties_count,
     payment_context,
     receipt,
+    charge_units,
+    can_manage_charges,
+    can_manage_units,
 }: Props) {
     const [filter, setFilter] = useState<Status | 'all'>('all');
-    const { setOverlayParam } = useOverlayParam();
+    const { query, setOverlayParam } = useOverlayParam();
+    const isChargeOpen = query.get('charge') === '1';
     const visible =
         filter === 'all'
             ? units
@@ -166,6 +175,34 @@ export default function SimpleHome({
                         </Button>
                     </div>
                 </header>
+
+                {(can_manage_charges || can_manage_units) && (
+                    <div className="flex flex-wrap gap-2">
+                        {can_manage_charges && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    setOverlayParam('charge', '1', {
+                                        only: ['charge_units'],
+                                    })
+                                }
+                            >
+                                <Plus className="size-4" />
+                                Add charge
+                            </Button>
+                        )}
+                        {can_manage_units && (
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href={unitsIndex()}>
+                                    <DoorOpen className="size-4" />
+                                    Manage units
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                )}
 
                 {show_totals && summary ? (
                     <section className="rounded-2xl bg-brand-primary-600 p-5 text-white shadow-sm">
@@ -292,6 +329,19 @@ export default function SimpleHome({
                         onClose={() =>
                             setOverlayParam('receipt', null, {
                                 only: ['receipt'],
+                            })
+                        }
+                    />
+                )}
+
+                {isChargeOpen && !payment_context && !receipt && (
+                    <SimpleAddChargeSheet
+                        open
+                        units={charge_units}
+                        currency={currency}
+                        onClose={() =>
+                            setOverlayParam('charge', null, {
+                                only: ['charge_units'],
                             })
                         }
                     />
