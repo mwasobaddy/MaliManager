@@ -448,6 +448,66 @@ test('the simple units page lists units and their tenants', function () {
             ->where('units.0.tenant_name', 'Daniel Otieno'));
 });
 
+test('a metered charge is computed from the reading and rate', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease] = simpleTenancy($organization, $property, 'K-1', 18000);
+
+    $this->actingAs($owner)
+        ->post(simpleUrl($organization, '/charges'), [
+            'unit_ids' => [$lease->unit_id],
+            'name' => 'Water',
+            'kind' => 'metered',
+            'previous_reading' => '100',
+            'current_reading' => '130',
+            'rate' => '50',
+        ])
+        ->assertRedirect(simpleUrl($organization, '/overview'));
+
+    $charge = LeaseAdditionalCharge::where('lease_id', $lease->id)->firstOrFail();
+
+    expect($charge->amount)->toBe('1500.00')
+        ->and($charge->kind)->toBe('one_time')
+        ->and($charge->meta['previous_reading'])->toBe('100')
+        ->and($charge->meta['current_reading'])->toBe('130');
+});
+
+test('a charge can be paused, edited and deleted', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease] = simpleTenancy($organization, $property, 'L-1', 18000);
+
+    $this->actingAs($owner)->post(simpleUrl($organization, '/charges'), [
+        'unit_ids' => [$lease->unit_id],
+        'name' => 'Garbage',
+        'kind' => 'fixed',
+        'amount' => '300',
+    ]);
+
+    $charge = LeaseAdditionalCharge::where('lease_id', $lease->id)->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(simpleUrl($organization, '/charges/'.$charge->id), [
+            'name' => 'Garbage collection',
+            'amount' => '350',
+            'kind' => 'fixed',
+            'is_active' => false,
+        ])
+        ->assertRedirect();
+
+    expect($charge->fresh()->is_active)->toBeFalse()
+        ->and($charge->fresh()->name)->toBe('Garbage collection')
+        ->and($charge->fresh()->amount)->toBe('350.00');
+
+    $this->actingAs($owner)
+        ->delete(simpleUrl($organization, '/charges/'.$charge->id))
+        ->assertRedirect();
+
+    expect(LeaseAdditionalCharge::whereKey($charge->id)->exists())->toBeFalse();
+});
+
 test('disabling simple_v2 returns the organization to the existing dashboard', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simpleOrganization($owner);

@@ -129,9 +129,18 @@ Route::middleware([
         Route::get('/tenants', [SimpleTenantController::class, 'index'])
             ->name('tenant.tenants.index');
 
-        Route::post('/charges', [SimpleChargeController::class, 'store'])
-            ->middleware('sub-permission:lease.manage')
-            ->name('tenant.charges.store');
+        Route::middleware('sub-permission:lease.manage')->group(function () {
+            Route::get('/charges', [SimpleChargeController::class, 'index'])
+                ->name('tenant.charges.index');
+            Route::post('/charges', [SimpleChargeController::class, 'store'])
+                ->name('tenant.charges.store');
+            Route::put('/charges/{leaseAdditionalCharge}', [SimpleChargeController::class, 'update'])
+                ->whereNumber('leaseAdditionalCharge')
+                ->name('tenant.charges.update');
+            Route::delete('/charges/{leaseAdditionalCharge}', [SimpleChargeController::class, 'destroy'])
+                ->whereNumber('leaseAdditionalCharge')
+                ->name('tenant.charges.destroy');
+        });
 
         // Notification centre: every user reads their own deliveries.
         // No module key — the rows are already scoped to the recipient.

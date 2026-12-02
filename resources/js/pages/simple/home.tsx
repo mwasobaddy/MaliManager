@@ -7,6 +7,7 @@ import {
     CircleDashed,
     DoorOpen,
     Plus,
+    ReceiptText,
 } from 'lucide-react';
 import { useState } from 'react';
 import { SimpleAddChargeSheet } from '@/components/simple-add-charge-sheet';
@@ -22,6 +23,7 @@ import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
 import { overview as overviewIndex } from '@/routes/tenant';
+import { index as chargesIndex } from '@/routes/tenant/charges';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 import { index as unitsIndex } from '@/routes/tenant/units';
 
@@ -191,6 +193,14 @@ export default function SimpleHome({
                             >
                                 <Plus className="size-4" />
                                 Add charge
+                            </Button>
+                        )}
+                        {can_manage_charges && (
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href={chargesIndex()}>
+                                    <ReceiptText className="size-4" />
+                                    Manage charges
+                                </Link>
                             </Button>
                         )}
                         {can_manage_units && (

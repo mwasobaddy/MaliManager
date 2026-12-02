@@ -30,6 +30,7 @@ class LeaseAdditionalCharge extends Model
         'name',
         'kind',
         'amount',
+        'meta',
         'currency',
         'gl_code',
         'is_active',
@@ -41,6 +42,7 @@ class LeaseAdditionalCharge extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'meta' => 'array',
             'is_active' => 'boolean',
             'consumed_at' => 'datetime',
         ];

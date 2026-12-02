@@ -92,6 +92,16 @@ cross-property tenant add, move-out, charges.
 - `/payments` renders the Simple Money page for Simple organizations, with
   this month's receipts and the unmatched M-Pesa queue.
 
+## 0f. Phase 1f — metered charges and charge management (landed)
+
+- The add-charge sheet now supports **Metered**: one unit, previous/current
+  reading and rate, with the billable amount computed before save. The charge
+  stores reading provenance in `lease_additional_charges.meta`.
+- `/charges` lists every fixed and one-time extra with tenant, unit, amount
+  and source. Owners can edit name/amount/repeat, pause/resume, or delete.
+- Home links to Manage charges; the charge list is phone-friendly and keeps
+  the same lease-extras source as the Home totals.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

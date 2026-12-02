@@ -31,6 +31,7 @@ class CreateLeaseAdditionalCharge extends Service
                 'name' => $data['name'],
                 'kind' => $data['kind'],
                 'amount' => $data['amount'],
+                'meta' => $data['meta'] ?? null,
                 'currency' => $data['currency'] ?? $lease->currency ?? 'KES',
                 'gl_code' => $data['gl_code'] ?? null,
                 'is_active' => true,

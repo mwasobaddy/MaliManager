@@ -23,8 +23,11 @@ class StoreSimpleChargeRequest extends FormRequest
             'unit_ids' => ['required', 'array', 'min:1', 'max:200'],
             'unit_ids.*' => ['integer', 'min:1'],
             'name' => ['required', 'string', 'max:255'],
-            'kind' => ['required', 'string', Rule::in(['fixed', 'one_time'])],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'kind' => ['required', 'string', Rule::in(['fixed', 'one_time', 'metered'])],
+            'amount' => ['required_unless:kind,metered', 'nullable', 'numeric', 'min:0.01'],
+            'previous_reading' => ['required_if:kind,metered', 'nullable', 'numeric', 'min:0'],
+            'current_reading' => ['required_if:kind,metered', 'nullable', 'numeric', 'gte:previous_reading'],
+            'rate' => ['required_if:kind,metered', 'nullable', 'numeric', 'min:0.01'],
             'currency' => ['nullable', 'string', 'size:3'],
         ];
     }
