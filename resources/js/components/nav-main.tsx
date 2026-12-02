@@ -69,11 +69,14 @@ function NavItemLink({ item }: { item: NavItem }) {
  */
 function NavDropdown({ item }: { item: NavItem }) {
     const { isCurrentOrParentUrl, isCurrentUrl } = useCurrentUrl();
-    const [open, setOpen] = useState(() => isCurrentOrParentUrl(item.href));
+    const [open, setOpen] = useState(() =>
+        item.href ? isCurrentOrParentUrl(item.href) : false,
+    );
 
     const childActive =
-        item.children?.some((child) => isCurrentOrParentUrl(child.href)) ??
-        false;
+        item.children?.some((child) =>
+            child.href ? isCurrentOrParentUrl(child.href) : false,
+        ) ?? false;
 
     return (
         // The collapsible lives inside the <li>: SidebarMenu is a <ul> and
@@ -97,7 +100,11 @@ function NavDropdown({ item }: { item: NavItem }) {
                             <SidebarMenuSubItem key={child.title}>
                                 <SidebarMenuSubButton
                                     asChild
-                                    isActive={isCurrentUrl(child.href)}
+                                    isActive={
+                                        child.href
+                                            ? isCurrentUrl(child.href)
+                                            : false
+                                    }
                                 >
                                     <Link href={child.href} prefetch>
                                         <span>{child.title}</span>

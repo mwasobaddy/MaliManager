@@ -8,8 +8,8 @@ import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import { edit as editPersonalAi } from '@/routes/settings/personal-ai';
 import { edit as editNotificationPreferences } from '@/routes/settings/notifications';
+import { edit as editPersonalAi } from '@/routes/settings/personal-ai';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -58,12 +58,14 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     >
                         {sidebarNavItems.map((item, index) => (
                             <Button
-                                key={`${toUrl(item.href)}-${index}`}
+                                key={`${toUrl(item.href ?? '#')}-${index}`}
                                 size="sm"
                                 variant="ghost"
                                 asChild
                                 className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
+                                    'bg-muted': item.href
+                                        ? isCurrentOrParentUrl(item.href)
+                                        : false,
                                 })}
                             >
                                 <Link href={item.href}>
