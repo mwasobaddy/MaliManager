@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MaliManager — shell mock (sidebar + topbar, Simple/Pro)</title>
+<link rel="stylesheet" href="../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  Shell mock — the navigation frame every org page mock inherits.
+
+  Mock controls (bottom-right toolbar):
+  - Mode:  Simple (org lens, default) / Pro (full nav + dense)
+  - Theme: light / dark (espresso sidebar stays espresso in both)
+  - Context: Property (property-slug pages) / Organization (/overview etc.)
+             / Central (no property context — platform + searcher nav)
+  - Notes: implementation notes panel
+
+  Faithful to resources/js/components/app-sidebar.tsx:
+  - Property + Organization contexts are trimmed by SIMPLE_TITLES in simple
+    mode; the Central context is never trimmed.
+  - "Show all features" (View group) is owner-only, simple mode only.
+  - The "Outgrowing the simple view?" card shows when the org has
+    suggest_pro_mode and mode is simple.
+-->
+<body data-mode="simple" data-shell="property" data-pro-suggest="on">
+<div class="mock-body">
+
+  <!-- ======================= SIDEBAR ======================= -->
+  <aside class="mock-sidebar" data-slot="sidebar">
+    <div class="sb-header">
+      <span class="sb-logo-mark"><svg class="ic"><use href="#i-home"></use></svg></span>
+      <span class="sb-wordmark"><span class="mali">Mali</span><span class="manager">Manager</span></span>
+    </div>
+
+    <nav class="sb-scroll">
+
+      <!-- ---------- PROPERTY CONTEXT ---------- -->
+      <div class="ctx-panel" data-ctx="property">
+        <button class="sb-prop-chip" type="button">
+          <svg class="ic ic-sm"><use href="#i-building-2"></use></svg>
+          Sunrise Apartments
+          <svg class="ic ic-sm chev"><use href="#i-chevrons-up-down"></use></svg>
+        </button>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Property</div>
+          <a class="sb-item active" data-simple="1" href="#" aria-current="page">
+            <svg class="ic"><use href="#i-layout-grid"></use></svg>Dashboard
+          </a>
+          <a class="sb-item" data-simple="1" href="#">
+            <svg class="ic"><use href="#i-arrow-left-right"></use></svg>Switch property or land
+          </a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Operations</div>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-gauge"></use></svg>Utilities</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>Units</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-user-round"></use></svg>Occupants</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-scroll-text"></use></svg>Leases</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-undo-2"></use></svg>Deposit refunds</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-clipboard-check"></use></svg>Inspections</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-wrench"></use></svg>Maintenance</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Money</div>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-receipt"></use></svg>Expenses</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-receipt"></use></svg>Record expense</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-banknote"></use></svg>Payments</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-banknote"></use></svg>Record payment</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Manage</div>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-users"></use></svg>Team</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-sparkles"></use></svg>AI settings</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-file-text"></use></svg>Agreement templates</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-history"></use></svg>Audit log</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-trash-2"></use></svg>Trash</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-bar-chart-3"></use></svg>Reports</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-wand-2"></use></svg>AI drafting</a>
+        </div>
+
+        <!-- Owner-only, simple mode only: the lens can be turned off -->
+        <div class="sb-group sb-simple-only sb-show-all">
+          <div class="sb-group-label">View</div>
+          <button class="sb-item" type="button" data-toast="Switched to Pro view (PUT security-policy, mode=pro)">
+            <svg class="ic"><use href="#i-sparkles"></use></svg>Show all features
+          </button>
+        </div>
+
+        <div class="sb-pro-suggest">
+          <strong>Outgrowing the simple view?</strong>
+          Your organization now has the shape for the full view — teams,
+          reports and advanced tools.
+          <div class="flex gap-2 mt-2">
+            <button class="btn btn-sm btn-primary" type="button" data-toast="Switched to Pro view">Switch to Pro</button>
+            <button class="btn btn-sm btn-ghost-inv" type="button" data-toast="Suggestion dismissed">Not now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- ORGANIZATION CONTEXT ---------- -->
+      <div class="ctx-panel" data-ctx="organization">
+        <div class="sb-group">
+          <div class="sb-group-label">Assets</div>
+          <a class="sb-item active" data-simple="1" href="#" aria-current="page">
+            <svg class="ic"><use href="#i-layout-grid"></use></svg>Overview
+          </a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-arrow-left-right"></use></svg>Switch property or land</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>Manage properties</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-gauge"></use></svg>Utilities</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-door-open"></use></svg>Units</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-map"></use></svg>Land parcels</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Money</div>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-receipt"></use></svg>Expenses</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-receipt"></use></svg>Record expense</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-banknote"></use></svg>Payments</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-banknote"></use></svg>Record payment</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-undo-2"></use></svg>Deposit refunds</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Upkeep</div>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-wrench"></use></svg>Maintenance</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Administration</div>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-shield"></use></svg>Roles</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-users"></use></svg>Staff</a>
+          <a class="sb-item" data-simple="1" href="#"><svg class="ic"><use href="#i-credit-card"></use></svg>Billing</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-file-text"></use></svg>Agreement templates</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-bar-chart-3"></use></svg>Reports</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-wand-2"></use></svg>AI drafting</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-history"></use></svg>Audit log</a>
+          <a class="sb-item" data-simple="0" href="#"><svg class="ic"><use href="#i-trash-2"></use></svg>Trash</a>
+        </div>
+
+        <div class="sb-group sb-simple-only sb-show-all">
+          <div class="sb-group-label">View</div>
+          <button class="sb-item" type="button" data-toast="Switched to Pro view">
+            <svg class="ic"><use href="#i-sparkles"></use></svg>Show all features
+          </button>
+        </div>
+
+        <div class="sb-pro-suggest">
+          <strong>Outgrowing the simple view?</strong>
+          Your organization now has the shape for the full view — teams,
+          reports and advanced tools.
+          <div class="flex gap-2 mt-2">
+            <button class="btn btn-sm btn-primary" type="button">Switch to Pro</button>
+            <button class="btn btn-sm btn-ghost-inv" type="button">Not now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- CENTRAL / SEARCHER CONTEXT (never trimmed) ---------- -->
+      <div class="ctx-panel" data-ctx="central">
+        <div class="sb-group">
+          <div class="sb-group-label">My account</div>
+          <a class="sb-item active" href="#" aria-current="page">
+            <svg class="ic"><use href="#i-layout-grid"></use></svg>Dashboard
+          </a>
+          <a class="sb-item" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>My rentals</a>
+          <a class="sb-item" href="#"><svg class="ic"><use href="#i-wrench"></use></svg>Request maintenance</a>
+          <a class="sb-item" href="#"><svg class="ic"><use href="#i-plus"></use></svg>Become a landlord</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Your workspaces</div>
+          <a class="sb-item" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>Sunrise Apartments</a>
+          <a class="sb-item" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>Kiambu Land Holdings</a>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Saved searches</div>
+          <button class="sb-item" type="button"><svg class="ic"><use href="#i-bookmark"></use></svg>2BR under 45k</button>
+          <button class="sb-item" type="button"><svg class="ic"><use href="#i-bookmark"></use></svg>Kilimani studios</button>
+        </div>
+
+        <div class="sb-group">
+          <div class="sb-group-label">Platform</div>
+          <button class="sb-item" type="button" data-collapse="#central-admin" aria-expanded="false">
+            <svg class="ic"><use href="#i-folder-git-2"></use></svg>Administration
+            <svg class="ic ic-sm" style="margin-left:auto"><use href="#i-chevron-down"></use></svg>
+          </button>
+          <div class="sb-sub hidden" id="central-admin">
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-users"></use></svg>Users</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-building-2"></use></svg>Organizations</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-credit-card"></use></svg>Plans</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-receipt"></use></svg>Subscription payments</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-wrench"></use></svg>Platform expenses</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-user-round"></use></svg>Roles</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-tags"></use></svg>Property types</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-history"></use></svg>Platform audit</a>
+            <a class="sb-item" href="#"><svg class="ic"><use href="#i-trash-2"></use></svg>Trash</a>
+          </div>
+        </div>
+      </div>
+
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <span class="avatar">WK</span>
+        <span>Wanjiku Kamau</span>
+        <svg class="ic ic-sm" style="margin-left:auto;color:var(--on-secondary-muted)"><use href="#i-chevrons-up-down"></use></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======================= MAIN ======================= -->
+  <main class="mock-main">
+    <header class="mock-topbar">
+      <button class="icon-btn burger" type="button" data-burger aria-label="Open navigation">
+        <svg class="ic"><use href="#i-menu"></use></svg>
+      </button>
+      <span class="topbar-spacer"></span>
+      <button class="search-trigger" type="button">
+        <svg class="ic ic-sm"><use href="#i-search"></use></svg>
+        Search pages, units, people…
+        <kbd>⌘K</kbd>
+      </button>
+      <button class="icon-btn" type="button" data-tooltip="Notifications" aria-label="Notifications" data-toast="3 unread notifications" data-toast-kind="info">
+        <svg class="ic"><use href="#i-bell"></use></svg><span class="count">3</span>
+      </button>
+      <button class="icon-btn" type="button" data-tooltip="Account — Wanjiku Kamau" aria-label="Account">
+        <span class="avatar">WK</span>
+      </button>
+    </header>
+
+    <div class="mock-content">
+      <nav class="page-crumbs" aria-label="Breadcrumb">
+        <a href="#">Kilimani</a><span class="sep">/</span>
+        <a href="#">Sunrise Apartments</a><span class="sep">/</span>
+        <span class="current">Dashboard</span>
+      </nav>
+      <div class="mock-banner">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span>Shell mock. Everything below the topbar is a <strong>placeholder</strong> — page mocks replace it. Flip <strong>Mode</strong>, <strong>Theme</strong> and <strong>Context</strong> in the toolbar (bottom-right), then resize the window to see the mobile drawer + bottom bar.</span>
+      </div>
+
+      <!-- Page header -->
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="muted text-sm mt-1">Sunrise Apartments · Kilimani — everything, at a glance.</p>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-secondary" type="button" data-col="pro"><svg class="ic ic-sm"><use href="#i-download"></use></svg>Export</button>
+          <button class="btn btn-primary" type="button" data-toast="Rent recording sheet opened">Record rent</button>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid cols-4 gap-4 mt-4">
+        <div class="card kpi">
+          <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-banknote"></use></svg>Collected this month</div>
+          <div class="kpi-value"><span class="kes">KES</span>312,400</div>
+          <div class="kpi-sub"><span class="delta up-good"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+8.2%</span> vs last month</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-alert-triangle"></use></svg>Arrears</div>
+          <div class="kpi-value"><span class="kes">KES</span>48,750</div>
+          <div class="kpi-sub"><span class="delta up-bad"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+12.4%</span> 6 leases</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-door-open"></use></svg>Occupancy</div>
+          <div class="kpi-value">94%</div>
+          <div class="kpi-sub"><span class="delta up-good"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+2 pts</span> 47 / 50 units</div>
+        </div>
+        <div class="card kpi">
+          <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-wrench"></use></svg>Open maintenance</div>
+          <div class="kpi-value">7</div>
+          <div class="kpi-sub"><span class="delta flat">—</span> 2 overdue</div>
+        </div>
+      </div>
+
+      <!-- SIMPLE: big quick actions -->
+      <div class="grid cols-4 gap-4 mt-4" data-col="simple">
+        <button class="card" type="button" data-toast="Rent recording opened" style="text-align:left;font-family:inherit">
+          <div class="kpi-label"><svg class="ic"><use href="#i-banknote"></use></svg></div>
+          <div class="mt-2 font-semibold">Record rent</div>
+          <div class="text-xs muted mt-1">M-Pesa or cash, one tap</div>
+        </button>
+        <button class="card" type="button" data-toast="Issue form opened" style="text-align:left;font-family:inherit">
+          <div class="kpi-label"><svg class="ic"><use href="#i-wrench"></use></svg></div>
+          <div class="mt-2 font-semibold">Log an issue</div>
+          <div class="text-xs muted mt-1">Photo + unit, everything else defaults</div>
+        </button>
+        <button class="card" type="button" data-toast="Occupant form opened" style="text-align:left;font-family:inherit">
+          <div class="kpi-label"><svg class="ic"><use href="#i-user-round"></use></svg></div>
+          <div class="mt-2 font-semibold">Add occupant</div>
+          <div class="text-xs muted mt-1">Quick-add, lease later</div>
+        </button>
+        <button class="card" type="button" data-toast="Expense form opened" style="text-align:left;font-family:inherit">
+          <div class="kpi-label"><svg class="ic"><use href="#i-receipt"></use></svg></div>
+          <div class="mt-2 font-semibold">Record expense</div>
+          <div class="text-xs muted mt-1">Receipt snap, auto-categorised</div>
+        </button>
+      </div>
+
+      <!-- PRO: dense activity table preview -->
+      <div class="table-wrap mt-4" data-col="pro">
+        <div class="table-toolbar">
+          <input class="input" placeholder="Filter activity…" />
+          <select class="select"><option>This month</option><option>Last month</option></select>
+          <select class="select"><option>All types</option><option>Payments</option><option>Maintenance</option></select>
+          <span class="ml-auto"></span>
+          <button class="btn btn-accent-outline btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-download"></use></svg>Export CSV</button>
+        </div>
+        <table class="table">
+          <thead>
+            <tr><th>When</th><th>Type</th><th>Unit</th><th>Who</th><th class="num">Amount</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="muted">Today · 09:12</td>
+              <td>Payment</td>
+              <td><a class="entity" href="#">A-12 · 2BR</a></td>
+              <td>Wanjiku Kamau</td>
+              <td class="num"><span class="kes">KES</span>45,000</td>
+              <td><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Confirmed</span></td>
+            </tr>
+            <tr>
+              <td class="muted">Today · 08:40</td>
+              <td>Maintenance</td>
+              <td><a class="entity" href="#">B-03 · 1BR</a></td>
+              <td>Daniel Otieno</td>
+              <td class="num muted">—</td>
+              <td><span class="badge badge-info"><svg class="ic"><use href="#i-circle-dot"></use></svg>Open</span></td>
+            </tr>
+            <tr>
+              <td class="muted">Yesterday · 17:03</td>
+              <td>M-Pesa (unmatched)</td>
+              <td class="muted">—</td>
+              <td>Unknown payer</td>
+              <td class="num"><span class="kes">KES</span>18,000</td>
+              <td><span class="badge badge-warning"><svg class="ic"><use href="#i-link-2-off"></use></svg>Unmatched</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Mobile sidebar scrim -->
+<div class="backdrop" data-sidebar-scrim></div>
+
+<!-- Mobile bottom bar — simple mode, <1024px (§4.5) -->
+<nav class="bottom-bar" aria-label="Primary">
+  <button class="bb-item active" type="button"><svg class="ic"><use href="#i-home"></use></svg>Home</button>
+  <button class="bb-item" type="button"><svg class="ic"><use href="#i-building-2"></use></svg>Units</button>
+  <button class="bb-item" type="button"><svg class="ic"><use href="#i-banknote"></use></svg>Payments</button>
+  <button class="bb-item" type="button"><svg class="ic"><use href="#i-user-round"></use></svg>Occupants</button>
+  <button class="bb-item" type="button"><svg class="ic"><use href="#i-menu"></use></svg>More</button>
+</nav>
+
+<!-- Mock toolbar -->
+<div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+  <span class="mt-label">mock</span>
+  <div class="seg" role="group" aria-label="Context">
+    <button class="seg-btn" type="button" data-set-shell="property">Property</button>
+    <button class="seg-btn" type="button" data-set-shell="organization">Org</button>
+    <button class="seg-btn" type="button" data-set-shell="central">Central</button>
+  </div>
+  <div class="seg" role="group" aria-label="Mode">
+    <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+    <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+  </div>
+  <div class="seg" role="group" aria-label="Theme">
+    <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+    <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+  </div>
+  <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+</div>
+
+<template id="mock-notes-tpl">
+  <h3>What this mock covers</h3>
+  <p>The navigation frame: espresso sidebar (all three contexts), topbar, and the Simple/Pro mode lens. Content below the topbar is placeholder.</p>
+  <h3>Simple vs Pro — the contract</h3>
+  <ul>
+    <li><code>organization.mode</code> ('simple' | 'pro') is shared app-wide via <code>HandleInertiaRequests</code>; routes are never gated by it.</li>
+    <li>Sidebar trim already exists: <code>app-sidebar.tsx</code> filters <code>SIMPLE_TITLES</code>, appends the owner-only "Show all features" item (PUT <code>tenant.security-policy.update</code> with <code>mode: 'pro'</code>), and renders the Pro suggestion card when <code>organization.suggest_pro_mode</code>.</li>
+    <li>Renovation additions beyond the sidebar: content max-width + relaxed type scale in simple (<code>body[data-mode]</code> CSS), <code>data-col="simple|pro"</code> column discipline in tables/forms, KPI sizing, and a mobile bottom bar (max 5 destinations) in simple mode.</li>
+  </ul>
+  <h3>Files this mock maps to</h3>
+  <ul>
+    <li><code>resources/js/components/app-sidebar.tsx</code> — groups, trim, show-all, suggestion (already faithful).</li>
+    <li><code>resources/js/components/app-header.tsx</code>, <code>topbar-user-menu.tsx</code>, <code>global-search.tsx</code>, <code>notifications.tsx</code>.</li>
+    <li><code>resources/js/layouts/app-layout.tsx</code> / <code>app/</code> — shell assembly, bottom bar (new).</li>
+    <li><code>app/Http/Middleware/HandleInertiaRequests.php</code> — shares <code>organization.mode</code>.</li>
+  </ul>
+  <h3>Review checklist</h3>
+  <ol>
+    <li>Flip Property / Org / Central — trimmed nav in simple, full in pro, central never trims.</li>
+    <li>Dark mode: sidebar stays espresso; focus rings flip to <code>--focus-ring-inverse</code>.</li>
+    <li>Resize below 1024px in simple mode: drawer + bottom bar; Pro keeps the drawer only.</li>
+    <li>Active item = tint + 3px indicator + weight 600 + <code>aria-current="page"</code>.</li>
+  </ol>
+</template>
+
+<script src="../_shared/mock.js?v=34"></script>
+<script>
+// Shell-specific: switch sidebar context panels (property | organization | central)
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-set-shell]');
+    if (!btn) return;
+    document.body.setAttribute('data-shell', btn.getAttribute('data-set-shell'));
+    document.querySelectorAll('[data-set-shell]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+    });
+});
+</script>
+</body>
+</html>

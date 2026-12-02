@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Organizations — platform — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/organizations — platform.organizations.index
+  Create sheet includes the existing-user vs new-person owner picker.
+  Impersonation is a direct POST (no confirmation dialog).
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-organizations"
+      data-crumbs="Dashboard | Organizations" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Organization management</h1>
+      <p class="muted text-sm mt-1">Create and manage organizations, their plans and tenancy.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-create">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New Org</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search name, slug, email…" aria-label="Search organizations" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import from CSV" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 organization moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead>
+        <tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Organization</th><th>Plan</th><th>Domain</th><th class="num">Members</th><th>Status</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--primary-text)"><use href="#i-building-2"></use></svg>
+            <div><div style="font-weight:500">Sunrise Properties</div><div class="row-sub mono">sunrise</div></div></div></td>
+          <td data-label="Plan">Growth</td>
+          <td data-label="Domain" class="mono muted">sunrise.malimanager.test</td>
+          <td data-label="Members" class="num">12</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Impersonate" aria-label="Impersonate Sunrise Properties" data-toast="Signing in as the owner…" style="color:var(--primary-text)"><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Suspend" aria-label="Suspend Sunrise Properties" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Sunrise Properties" aria-label="View Sunrise Properties" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Sunrise Properties" data-sheet-open="#sheet-edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Sunrise Properties" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--primary-text)"><use href="#i-building-2"></use></svg>
+            <div><div style="font-weight:500">Kilimani Heights Ltd</div><div class="row-sub mono">kilimani-heights</div></div></div></td>
+          <td data-label="Plan">Starter</td>
+          <td data-label="Domain" class="mono muted">kilimani-heights.malimanager.test</td>
+          <td data-label="Members" class="num">4</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Impersonate" aria-label="Impersonate Kilimani Heights Ltd"><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Suspend" aria-label="Suspend Kilimani Heights Ltd"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Kilimani Heights Ltd" aria-label="View Kilimani Heights Ltd" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Kilimani Heights Ltd"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Kilimani Heights Ltd" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--primary-text)"><use href="#i-building-2"></use></svg>
+            <div><div style="font-weight:500">Kisumu Homes</div><div class="row-sub mono">kisumu-homes</div></div></div></td>
+          <td data-label="Plan">Free</td>
+          <td data-label="Domain" class="mono muted">kisumu-homes.malimanager.test</td>
+          <td data-label="Members" class="num">2</td>
+          <td data-label="Status"><span class="badge badge-danger"><svg class="ic"><use href="#i-x-circle"></use></svg>Suspended</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Impersonate" aria-label="Impersonate Kisumu Homes" disabled><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Reactivate" aria-label="Reactivate Kisumu Homes" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-refresh"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Kisumu Homes" aria-label="View Kisumu Homes" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Kisumu Homes"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Kisumu Homes" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Page 1 of 9 (162 organizations)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button><button class="pg" type="button">2</button><button class="pg" type="button">3</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Create organization (owner picker) -->
+  <aside class="sheet" id="sheet-create" role="dialog" aria-label="Create organization">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Create organization</div>
+        <div class="sheet-desc">Set up the organization, its subdomain and its owner.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Name <span class="req"></span></label><input class="input" placeholder="Sunset Apartments Ltd" /></div>
+        <div class="field"><label>Email</label><input class="input" type="email" placeholder="hello@example.co.ke" /></div>
+        <div class="field"><label>Phone</label><input class="input" type="tel" placeholder="+254 700 000 000" /></div>
+        <div class="field"><label>Plan</label><select class="select"><option value="" selected>No plan</option><option>Free</option><option>Starter</option><option>Growth</option><option>Enterprise</option></select></div>
+      </div>
+      <div class="section-h"><h3>Owner</h3></div>
+      <div class="seg" data-tabs="owner" role="group" aria-label="Owner mode">
+        <button class="seg-btn active" type="button" data-tab="existing">Existing user</button>
+        <button class="seg-btn" type="button" data-tab="new">Create new person &amp; user</button>
+      </div>
+      <div data-tab-panel="existing" data-tabs-panel="owner" class="mt-3">
+        <div class="field"><label>Owner user</label>
+          <select class="select"><option selected>Wanjiku Kamau (wanjiku@sunrise.co.ke)</option><option>James Kariuki (james@sunrise.co.ke)</option></select></div>
+      </div>
+      <div data-tab-panel="new" data-tabs-panel="owner" class="mt-3 hidden">
+        <div class="form-grid">
+          <div class="field"><label>Owner first name <span class="req"></span></label><input class="input" placeholder="Wanjiku" /></div>
+          <div class="field"><label>Owner last name</label><input class="input" placeholder="Kamau" /></div>
+          <div class="field span-2"><label>Owner email <span class="req"></span></label><input class="input" type="email" placeholder="wanjiku@example.co.ke" /></div>
+        </div>
+      </div>
+      <p class="text-xs muted mt-3">Creating an organization also creates its subdomain and default sub-roles (landlord, caretaker, agent, auditor).</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Organization created">Create</button>
+    </div>
+  </aside>
+
+  <!-- Edit organization -->
+  <!-- View organization -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Organization">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Sunrise Properties</div><div class="sheet-desc">sunrise.malimanager.test · Growth plan</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex gap-2 wrap mb-4">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+        <span class="badge badge-accent">Growth</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Slug</dt><dd class="mono">sunrise</dd>
+        <dt>Domain</dt><dd class="mono">sunrise.malimanager.test</dd>
+        <dt>Owner</dt><dd>Wanjiku Kamau · wanjiku@sunrise.co.ke</dd>
+        <dt>Members</dt><dd>6 (2 owners, 4 staff)</dd>
+        <dt>Properties</dt><dd>2</dd>
+        <dt>Units</dt><dd>80 of 100</dd>
+        <dt>Created</dt><dd>12 Mar 2026</dd>
+      </dl>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-edit">Edit organization</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-edit" role="dialog" aria-label="Edit organization">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Sunrise Properties</div><div class="sheet-desc">Update this organization.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Name <span class="req"></span></label><input class="input" value="Sunrise Properties" /></div>
+        <div class="field"><label>Email</label><input class="input" type="email" value="hello@sunrise.co.ke" /></div>
+        <div class="field"><label>Phone</label><input class="input" type="tel" value="+254 700 000 000" /></div>
+        <div class="field"><label>Plan</label><select class="select"><option>Free</option><option>Starter</option><option selected>Growth</option><option>Enterprise</option></select></div>
+        <div class="field"><label>Status</label><select class="select"><option selected>Active</option><option>Suspended</option></select></div>
+      </div>
+      <dl class="dl mt-4">
+        <dt>Slug</dt><dd class="mono">sunrise</dd>
+        <dt>Domain</dt><dd class="mono">sunrise.malimanager.test</dd>
+        <dt>Members</dt><dd>12</dd>
+        <dt>Created</dt><dd>12 Mar 2026</dd>
+      </dl>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Organization updated">Save changes</button>
+    </div>
+  </aside>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of organizations.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <label class="radio-row"><input class="checkbox" type="radio" name="o-st" checked /> Any status</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="o-st" /> Active</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="o-st" /> Suspended</label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Suspend / reactivate -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-status" role="alertdialog" aria-label="Suspend organization">
+    <h2>Suspend Sunrise Properties?</h2>
+    <p class="desc">Their members will be signed out of every device. The organization and its data are kept; you can reactivate any time.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Organization suspended" data-toast-kind="danger">Suspend</button>
+    </div>
+  </div>
+
+  <!-- Delete -->
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete organization">
+    <h2>Delete Sunrise Properties?</h2>
+    <p class="desc">This soft-deletes Sunrise Properties. Its tenant, members and records are kept. Confirm with your password — this cannot be undone.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Organization moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/organizations/index.tsx</code> — <code>platform.organizations.index</code>, <code>can:manageOrganizations</code>. Create/edit are overlays; impersonation is a direct POST gated by <code>admin</code> + <code>can:impersonateOrganizations</code>.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Four row actions: impersonate, suspend/reactivate, edit, delete. Impersonation disabled with tooltip when no domain.</li>
+      <li>Create sheet: existing user vs create person &amp; user switcher; domain auto-created.</li>
+      <li>Delete copy says password but the modal currently renders no password field — keep the copy contract, fix the field or the copy, don't ship both.</li>
+      <li>Import CSV: Name, Owner Email required; Email, Phone, Plan optional.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>TenantService::createOrganization()</code>, <code>ConfirmDialog</code>, <code>ConfirmDeleteOverlay</code>, <code>DataTable</code>, <code>Csv*Sheet</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Property types — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/property-types — platform.property-types.index (breadcrumb parent Settings).
+  Summary count pills above the table; category badge per row.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-property-types"
+      data-crumbs="Settings | Property types" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Property types</h1>
+      <p class="muted text-sm mt-1">The labels you can apply to a property, grouped as residential or commercial.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-type">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New type</span>
+    </button>
+  </div>
+
+  <div class="flex gap-2 wrap mt-4">
+    <span class="chip" style="background:var(--bg-surface);border:1px solid var(--border)">Residential <b>&nbsp;9</b></span>
+    <span class="chip" style="background:var(--bg-surface);border:1px solid var(--border)">Commercial <b>&nbsp;4</b></span>
+    <span class="chip" style="background:var(--bg-surface);border:1px solid var(--border)">Total <b>&nbsp;13</b></span>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search property types…" aria-label="Search property types" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import" aria-label="Import" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 property type moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Type</th><th>Category</th><th class="num">In use</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Type"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-tags"></use></svg><b>Apartments</b></div></td>
+          <td data-label="Category"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Residential</span></td>
+          <td data-label="In use" class="num">142</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Apartments" data-sheet-open="#sheet-type"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Apartments" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Type"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-tags"></use></svg><b>Bedsitters</b></div></td>
+          <td data-label="Category"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Residential</span></td>
+          <td data-label="In use" class="num">38</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Bedsitters"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Bedsitters" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Type"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-tags"></use></svg><b>Shops</b></div></td>
+          <td data-label="Category"><span class="badge badge-info"><svg class="ic"><use href="#i-info"></use></svg>Commercial</span></td>
+          <td data-label="In use" class="num">17</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Shops"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Shops" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Type"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-tags"></use></svg><b>Offices</b></div></td>
+          <td data-label="Category"><span class="badge badge-info"><svg class="ic"><use href="#i-info"></use></svg>Commercial</span></td>
+          <td data-label="In use" class="num">9</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Offices"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Offices" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (13 types)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <!-- Sheets -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-type" role="dialog" aria-label="Property type">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Apartments</div><div class="sheet-desc">Rename it, recategorise it, or reorder it.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Name <span class="req"></span></label><input class="input" value="Apartments" /></div>
+        <div class="field span-2"><label>Category</label>
+          <select class="select"><option selected>Residential</option><option>Commercial</option></select></div>
+        <div class="field span-2"><label>Description (optional)</label><input class="input" placeholder="Multi-unit residential building" /></div>
+      </div>
+      <dl class="dl mt-4"><dt>Slug</dt><dd class="mono">apartments</dd><dt>In use</dt><dd>142 properties</dd></dl>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Property type updated">Save changes</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of property types.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <label class="radio-row"><input class="checkbox" type="radio" name="pt-cat" checked /> Residential and commercial</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="pt-cat" /> Residential</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="pt-cat" /> Commercial</label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete property type">
+    <h2>Delete Apartments?</h2>
+    <p class="desc">142 properties use it. They are kept and simply lose their type. Confirm with your password — this cannot be undone.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Property type moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/property-types/index.tsx</code> — <code>platform.property-types.index</code>, <code>can:managePropertyTypes</code>. Breadcrumb parent Settings; the only list page with summary count pills and no status column.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Category badge: Residential success, Commercial info. "In use" counts properties.</li>
+      <li>Create/edit: Name, Category (Residential/Commercial), Description.</li>
+      <li>Delete copy includes "{n} properties use it. They are kept and simply lose their type."</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

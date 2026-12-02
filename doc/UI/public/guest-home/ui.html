@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Find a place to rent — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  public/guest-home — guest.home (guest/home.tsx), authenticated app shell.
+  Search + type chips + listings in one card; filters/save are URL-driven sheets.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="" data-user="DO" data-username="Daniel Otieno" data-bell="1">
+
+  <!-- Home / Dashboard tabs -->
+  <div class="tabs" style="margin-bottom:12px">
+    <button class="tab active" type="button">Home</button>
+    <button class="tab" type="button" data-toast="Switching to Dashboard">Dashboard</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="page-hero">
+    <div>
+      <div class="hero-title">Find a place to rent</div>
+      <div class="hero-sub">Browse units listed by landlords on MaliManager.</div>
+    </div>
+    <button class="btn btn-primary" type="button" data-toast="→ /become-landlord">
+      <svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Become a landlord</button>
+  </div>
+
+  <!-- Discovery card -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar" style="padding:14px">
+      <div style="position:relative;flex:1;min-width:220px">
+        <svg class="ic ic-sm" style="position:absolute;left:10px;top:11px;color:var(--text-muted)"><use href="#i-search"></use></svg>
+        <input class="input" style="padding-left:34px;flex:1;min-width:320px;max-width:440px" placeholder="Search area, building or unit type…" aria-label="Search listings" />
+      </div>
+      <button class="icon-btn" type="button" data-tooltip="Filters" aria-label="Filters" data-sheet-open="#sheet-filters" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-filter"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Save this search" aria-label="Save this search" data-sheet-open="#sheet-save" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-bookmark"></use></svg></button>
+    </div>
+
+    <!-- Type chips -->
+    <div class="flex gap-2 wrap" style="padding:10px 14px;border-bottom:1px solid var(--border)" role="group" aria-label="Filter by unit type">
+      <button class="chip chip-toggle" type="button" aria-pressed="true">All types</button>
+      <button class="chip chip-toggle" type="button" aria-pressed="false">Studio</button>
+      <button class="chip chip-toggle" type="button" aria-pressed="false">1 Bedroom</button>
+      <button class="chip chip-toggle" type="button" aria-pressed="false">2 Bedroom</button>
+      <button class="chip chip-toggle" type="button" aria-pressed="false">3 Bedroom</button>
+    </div>
+
+    <div class="text-sm muted" style="padding:10px 14px" role="status">3 units for rent</div>
+
+    <!-- Unit cards -->
+    <div class="grid cols-3 gap-4" style="padding:0 14px 14px">
+      <article class="card card--flat" style="padding:0;overflow:hidden;cursor:pointer">
+        <div class="thumb" style="width:100%;height:120px;border-radius:0"><svg class="ic ic-xl"><use href="#i-image"></use></svg></div>
+        <div style="padding:12px 14px">
+          <div class="font-semibold" style="font-size:14px">A-12</div>
+          <div class="text-xs muted mt-1">Sunrise Apartments · Sunrise Properties</div>
+          <div class="mt-2 tabular" style="font-size:13.5px"><span class="kes">KES</span>45,000 <span class="muted">/ month</span></div>
+          <div class="flex gap-1 wrap mt-2">
+            <span class="badge badge-neutral">2 Bedroom</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-image"></use></svg>Photos included</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-banknote"></use></svg>Deposit stated</span>
+          </div>
+        </div>
+      </article>
+      <article class="card card--flat" style="padding:0;overflow:hidden;cursor:pointer">
+        <div class="thumb" style="width:100%;height:120px;border-radius:0"><svg class="ic ic-xl"><use href="#i-image"></use></svg></div>
+        <div style="padding:12px 14px">
+          <div class="font-semibold" style="font-size:14px">D-14</div>
+          <div class="text-xs muted mt-1">Sunrise Apartments · Sunrise Properties</div>
+          <div class="mt-2 tabular" style="font-size:13.5px"><span class="kes">KES</span>42,000 <span class="muted">/ month</span></div>
+          <div class="flex gap-1 wrap mt-2">
+            <span class="badge badge-neutral">2 Bedroom</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-image"></use></svg>Photos included</span>
+          </div>
+        </div>
+      </article>
+      <article class="card card--flat" style="padding:0;overflow:hidden;cursor:pointer">
+        <div class="thumb" style="width:100%;height:120px;border-radius:0"><svg class="ic ic-xl"><use href="#i-building-2"></use></svg></div>
+        <div style="padding:12px 14px">
+          <div class="font-semibold" style="font-size:14px">H-02</div>
+          <div class="text-xs muted mt-1">Kilimani Heights · Sunrise Properties</div>
+          <div class="mt-2 tabular" style="font-size:13.5px"><span class="kes">KES</span>44,000 <span class="muted">/ month</span></div>
+          <div class="flex gap-1 wrap mt-2">
+            <span class="badge badge-neutral">2 Bedroom</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="table-foot">
+      <span>Page 1 of 4 (3 per page)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button">3</button>
+        <button class="pg" type="button">4</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved searches -->
+  <div class="card mt-4">
+    <div class="card-head"><h2>Saved searches</h2>
+      <span class="hint">Re-run a search in one tap, or remove one you no longer need. Your five most recent are also in the sidebar.</span></div>
+    <div class="list-card-row">
+      <a href="#" data-toast="Re-running saved search">Kilimani 2BR under 40k</a>
+      <div class="row-end"><button class="icon-btn act-delete" type="button" aria-label="Delete Kilimani 2BR under 40k" data-toast="Saved search removed" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button></div>
+    </div>
+    <div class="list-card-row">
+      <a href="#" data-toast="Re-running saved search">Westlands studios</a>
+      <div class="row-end"><button class="icon-btn act-delete" type="button" aria-label="Delete Westlands studios" data-toast="Saved search removed" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button></div>
+    </div>
+  </div>
+
+  <!-- Landlord CTA -->
+  <div class="card mt-4">
+    <div class="flex items-center gap-3 wrap">
+      <span class="empty-icon" style="width:42px;height:42px"><svg class="ic"><use href="#i-building-2"></use></svg></span>
+      <div style="flex:1;min-width:220px"><b>Have a property to let?</b>
+        <p class="text-sm muted mt-1">List it free and collect rent through M-Pesa.</p></div>
+      <button class="btn btn-primary" type="button" data-toast="→ /become-landlord">Become a landlord</button>
+    </div>
+  </div>
+
+  <!-- Empty state note:
+  <div class="card mt-4"><div class="empty">
+    <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-search"></use></svg></span>
+    <h3>No units match that search</h3><p>Try widening the rent range or clearing the search.</p>
+  </div></div>
+  -->
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">min 10000 · max 50000 · 2 Bedroom · cheapest first</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Min rent</label><input class="input tabular" type="number" min="0" placeholder="0" /></div>
+        <div class="field"><label>Max rent</label><input class="input tabular" type="number" min="0" placeholder="100000" /></div>
+        <div class="field span-2"><label>Sort</label>
+          <select class="select"><option selected>Newest first</option><option>Cheapest first</option><option>Priciest first</option></select></div>
+      </div>
+      <div class="flex gap-2 wrap mt-3" style="justify-content:flex-end">
+        <button class="btn btn-ghost" type="button" data-sheet-close>Cancel</button>
+        <button class="btn btn-secondary" type="button" data-sheet-close data-toast="Filters cleared"><svg class="ic ic-sm"><use href="#i-x"></use></svg>Clear all</button>
+        <button class="btn btn-primary" type="button" data-sheet-close data-toast="Showing results">Show results</button>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <span class="text-xs muted">Filters are URL state — shareable and back-button safe.</span>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-save" role="dialog" aria-label="Save this search">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Save this search</div><div class="sheet-desc">We will keep “2 Bedroom · Kilimani · under 50k” ready for you.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field"><label for="ss-name">Name</label>
+        <input class="input" id="ss-name" placeholder="e.g. Kilimani 2BR under 40k" />
+        <span class="error" style="display:none"><svg class="ic ic-sm"><use href="#i-alert-circle"></use></svg>Give this search a name.</span></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Search saved.">Save search</button>
+    </div>
+  </aside>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/guest/home.tsx</code> — <code>guest.home</code> (<code>/home</code>), central domain, auth + verified. App shell (My account sidebar), no breadcrumbs.</p>
+    <h3>Mode</h3>
+    <p>Single mode — discovery surface for renters/landlords; the org lens does not apply.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Home/Dashboard tabs at the top (active from URL); Dashboard is the central metric hub.</li>
+      <li>Search + Filters + Save live in one card header band; type chips are the quick filter; results grid 1/2/3 cols.</li>
+      <li>Filters and save-search are URL-driven sheets (never modals), shareable/back-button safe.</li>
+      <li>Empty states: "No units match that search" or "No public listings yet"; pagination only when &gt;1 page.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>HomeDashboardTabs</code>, <code>PageHero</code>, <code>ListingTrustBadges</code>, <code>ResponsiveOverlay</code> + <code>OverlayFooter</code>, <code>Empty</code>, <code>Pagination</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

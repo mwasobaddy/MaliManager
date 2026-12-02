@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Listing — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  public/guest-listing — guest.listings.show (guest/listing.tsx)
+  Purely informational: no enquiry/apply CTA. App shell, central domain.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="" data-user="DO" data-username="Daniel Otieno" data-bell="1">
+
+  <div style="max-width:900px;margin:0 auto">
+    <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to listings"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Back to listings</button>
+
+    <div class="mt-2">
+      <h1 style="font-size:22px">A-12</h1>
+      <p class="muted text-sm mt-1">Sunrise Apartments · Kilimani</p>
+    </div>
+
+    <!-- Gallery -->
+    <div class="thumb mt-3" style="width:100%;aspect-ratio:16/9;height:auto;border-radius:14px"><svg class="ic ic-xl"><use href="#i-image"></use></svg></div>
+    <div class="grid cols-3 gap-2 mt-2">
+      <div class="thumb" style="width:100%;height:110px"><svg class="ic"><use href="#i-image"></use></svg></div>
+      <div class="thumb" style="width:100%;height:110px"><svg class="ic"><use href="#i-image"></use></svg></div>
+      <div class="thumb" style="width:100%;height:110px"><svg class="ic"><use href="#i-image"></use></svg></div>
+    </div>
+
+    <div class="grid cols-2 gap-4 mt-4" style="align-items:start">
+      <!-- Facts -->
+      <div class="card">
+        <div class="card-head"><h2>Rental facts</h2></div>
+        <dl class="dl dl--bordered">
+          <dt>Rent amount</dt><dd class="tabular"><span class="kes">KES</span>45,000 / month</dd>
+          <dt>Deposit</dt><dd class="tabular"><span class="kes">KES</span>45,000</dd>
+          <dt>Unit type</dt><dd>2 Bedroom</dd>
+          <dt>Property</dt><dd>Sunrise Apartments</dd>
+          <dt>Area</dt><dd>Kilimani</dd>
+        </dl>
+      </div>
+
+      <!-- Right stack -->
+      <div class="flex flex-col gap-4">
+        <div class="card">
+          <div class="card-head"><h2>Listed by</h2></div>
+          <p class="text-sm muted">Sunrise Properties · on MaliManager since 2021</p>
+          <div class="flex gap-1 wrap mt-3">
+            <span class="badge badge-neutral">2 Bedroom</span>
+            <span class="badge badge-success"><svg class="ic"><use href="#i-door-open"></use></svg>Vacant now</span>
+          </div>
+          <div class="flex gap-1 wrap mt-2">
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-image"></use></svg>Photos included</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-banknote"></use></svg>Deposit stated</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>How renting works</h2></div>
+          <p class="text-sm muted">There is no online application: the landlord adds you as an occupant and the lease — and M-Pesa rent collection — are handled in the app.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/guest/listing.tsx</code> — <code>guest.listings.show</code> (<code>/listings/{unit}</code>, <code>whereNumber</code>), auth + verified. App shell; no breadcrumbs.</p>
+    <h3>Mode</h3>
+    <p>Single mode — renter-facing informational page.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>No enquiry/apply CTA by design — onboarding happens through the landlord adding the occupant.</li>
+      <li>Gallery: large hero + 3-col grid; no photos → dashed box with Building2 icon.</li>
+      <li>Missing facts render "—"; trust badges hide entirely when empty.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

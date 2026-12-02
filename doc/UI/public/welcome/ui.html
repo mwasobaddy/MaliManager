@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MaliManager — property management for Kenyan landlords</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  public/welcome — home (welcome.tsx), public marketing page, NO app layout.
+  Bespoke markup (not shadcn buttons), animated dashboard mock, portal toggle.
+-->
+<body class="mkt">
+
+  <!-- Header -->
+  <header class="mkt-header">
+    <span class="sb-logo-mark" style="background:linear-gradient(150deg,var(--brand-primary),var(--brand-primary-700))"><svg class="ic"><use href="#i-home"></use></svg></span>
+    <span class="sb-wordmark" style="color:var(--text);font-size:20px"><span class="mali" style="color:var(--brand-primary-600)">Mali</span><span class="manager" style="color:var(--brand-accent)">Manager</span></span>
+    <nav class="mkt-nav" aria-label="Main">
+      <a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#testimonials">Testimonials</a><a href="#faq">FAQ</a>
+    </nav>
+    <div class="flex gap-2 ml-auto">
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="→ /auth/login">Log In</button>
+      <button class="btn btn-primary btn-sm" type="button" data-toast="→ /auth/login">Get Started</button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="mkt-hero" id="top">
+    <div>
+      <span class="mkt-badge-pill"><span style="width:6px;height:6px;border-radius:50%;background:var(--brand-accent)"></span>Built for landlords and caretakers across Kenya</span>
+      <h1 class="mkt-h1">Every property in Kenya. Every tenant. One dashboard.</h1>
+      <p class="mkt-lead">MaliManager gives landlords and property managers a single, real-time view across every unit — rent collected through M-Pesa, leases, and maintenance, all in one place.</p>
+      <div class="flex gap-2 mt-4 wrap">
+        <button class="btn btn-primary btn-lg" type="button" data-toast="→ /auth/login">Get Started Free</button>
+        <a class="btn btn-secondary btn-lg" href="#features">See how it works</a>
+      </div>
+      <p class="text-xs muted mt-3">No card required · Setup in under a day</p>
+    </div>
+
+    <!-- Dashboard mock -->
+    <div class="mkt-shot">
+      <div class="flex items-center justify-between gap-2">
+        <div><div class="text-xs muted">Portfolio overview</div><div class="font-semibold" style="font-size:15px">Kilimani &amp; Westlands Cluster</div></div>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Live</span>
+      </div>
+      <div class="grid cols-2 gap-3 mt-3">
+        <div class="card card--flat" style="padding:12px;background:var(--bg-base)">
+          <div class="text-xs muted">Occupancy</div><div class="money-big" style="font-size:24px">94%</div>
+        </div>
+        <div class="card card--flat" style="padding:12px;background:var(--bg-base)">
+          <div class="text-xs muted">Active leases</div><div class="money-big" style="font-size:24px">142</div>
+        </div>
+      </div>
+      <div class="card card--flat mt-3" style="padding:12px;background:var(--bg-base)">
+        <div class="flex items-center justify-between"><span class="text-xs muted">Rent collected · this month</span><span class="text-xs" style="color:var(--status-success)">↑ 8.2%</span></div>
+        <div class="money-big mt-1"><span class="kes">KES</span>2,438,000</div>
+        <div class="meter mt-2"><div class="fill" style="width:87%"></div></div>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs muted mb-2">Recent payments</div>
+        <div class="list-card-row" style="padding:8px 0">
+          <span class="avatar" style="width:28px;height:28px;font-size:10px">B4</span>
+          <div class="row-main"><div class="t" style="font-size:12.5px">Unit B4 · Kilimani Heights</div><div class="row-sub">via M-Pesa STK Push</div></div>
+          <div class="row-end" style="font-size:12.5px"><span class="kes">KES</span>28,000</div>
+        </div>
+        <div class="list-card-row" style="padding:8px 0">
+          <span class="avatar" style="width:28px;height:28px;font-size:10px">A2</span>
+          <div class="row-main"><div class="t" style="font-size:12.5px">Unit A2 · Riverpark Court</div><div class="row-sub">via M-Pesa STK Push</div></div>
+          <div class="row-end" style="font-size:12.5px"><span class="kes">KES</span>32,500</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="mkt-section" id="features">
+    <h2>Built around how Kenyan landlords actually work</h2>
+    <p class="sub">Three tools that replace the spreadsheet, the WhatsApp group, and the notebook of receipts.</p>
+    <div class="mkt-grid mkt-grid--3 mt-4">
+      <div class="mkt-feature">
+        <span class="empty-icon" style="width:38px;height:38px;margin-bottom:10px"><svg class="ic"><use href="#i-banknote"></use></svg></span>
+        <h3 style="font-size:16px">Automated rent collection</h3>
+        <p class="text-sm muted mt-1">M-Pesa STK pushes, automatic matching to the right unit, and receipts the moment money lands.</p>
+      </div>
+      <div class="mkt-feature">
+        <span class="empty-icon" style="width:38px;height:38px;margin-bottom:10px"><svg class="ic"><use href="#i-scroll-text"></use></svg></span>
+        <h3 style="font-size:16px">Tenant &amp; lease tracking</h3>
+        <p class="text-sm muted mt-1">Occupants, units, agreements and renewals in one place — with a printable paper trail.</p>
+      </div>
+      <div class="mkt-feature">
+        <span class="empty-icon" style="width:38px;height:38px;margin-bottom:10px"><svg class="ic"><use href="#i-wrench"></use></svg></span>
+        <h3 style="font-size:16px">Expense &amp; maintenance analytics</h3>
+        <p class="text-sm muted mt-1">See what each property earns and costs, and fix issues before they become vacancies.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Portal toggle -->
+  <section class="mkt-section" style="background:var(--bg-surface);border-block:1px solid var(--border)">
+    <h2>One app, two experiences</h2>
+    <p class="sub">Landlords see the whole portfolio. Tenants see exactly what matters to them. Nobody has to dig for information.</p>
+    <div class="mkt-pill-tabs mt-4" data-tabs="portal" role="tablist">
+      <button class="pt-btn active" type="button" data-tab="landlord" role="tab">Landlord view</button>
+      <button class="pt-btn" type="button" data-tab="tenant" role="tab">Tenant view</button>
+    </div>
+
+    <div class="grid cols-2 gap-6 mt-4" style="align-items:center">
+      <div>
+        <div data-tab-panel="landlord" data-tabs-panel="portal">
+          <ul class="text-sm" style="padding-left:20px;line-height:2;margin:0">
+            <li>Portfolio overview</li><li>Rent collection status</li><li>Maintenance queue</li><li>Financial reports</li>
+          </ul>
+        </div>
+        <div data-tab-panel="tenant" data-tabs-panel="portal" class="hidden">
+          <ul class="text-sm" style="padding-left:20px;line-height:2;margin:0">
+            <li>Pay rent in one tap</li><li>Submit a maintenance request</li><li>View lease &amp; payment history</li><li>Message the caretaker</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mkt-shot" style="padding:16px">
+        <div data-tab-panel="landlord" data-tabs-panel="portal">
+          <div class="text-xs muted mb-2">Landlord · Portfolio</div>
+          <div class="list-card-row"><div class="row-main"><div class="t">Riverpark Court</div></div><span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-check-circle"></use></svg>96% occupied</span></div>
+          <div class="list-card-row"><div class="row-main"><div class="t">Kilimani Heights</div></div><span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-check-circle"></use></svg>100% occupied</span></div>
+          <div class="list-card-row"><div class="row-main"><div class="t">Nyali Breeze Apartments</div></div><span class="badge badge-warning"><svg class="ic"><use href="#i-door-open"></use></svg>3 units vacant</span></div>
+        </div>
+        <div data-tab-panel="tenant" data-tabs-panel="portal" class="hidden">
+          <div class="text-xs muted mb-2">Tenant · Unit B4</div>
+          <div class="money-big" style="font-size:24px">KES 28,000</div>
+          <p class="text-xs muted">Rent due 5 Dec 2026</p>
+          <button class="btn btn-primary w-full mt-3" type="button" data-toast="M-Pesa STK push sent">Pay with M-Pesa</button>
+          <div class="list-card-row mt-2"><div class="row-main"><div class="t">Leaking tap — kitchen</div></div><span class="pill pill-info">In progress</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="mkt-section" id="testimonials">
+    <h2>What managers are saying</h2>
+    <div class="mkt-grid mkt-grid--3 mt-4">
+      <div class="card"><p class="text-sm">“I stopped chasing receipts. Rent lands, gets matched, and the tenant gets a receipt before I even open the app.”</p>
+        <div class="text-xs muted mt-3">Wanjiru K. · Property Manager, Nairobi</div></div>
+      <div class="card"><p class="text-sm">“The unit map shows exactly who is behind and who is about to leave. That used to take a Sunday with a spreadsheet.”</p>
+        <div class="text-xs muted mt-3">Otieno M. · Landlord, Kisumu</div></div>
+      <div class="card"><p class="text-sm">“Our caretakers log issues with a photo in seconds. We see the queue and the SLA before an occupant calls.”</p>
+        <div class="text-xs muted mt-3">Fatuma A. · Estate Manager, Mombasa</div></div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="mkt-section" id="pricing" style="background:var(--bg-surface);border-block:1px solid var(--border)">
+    <h2>Priced by portfolio, not by promise</h2>
+    <p class="sub">Start free. Upgrade when you add units, not on a timer.</p>
+    <div class="mkt-grid mkt-grid--4 mt-4">
+      <div class="card mkt-price"><b>Free</b><span class="text-xs muted">10 properties · up to 100 units</span><div class="money-big" style="font-size:26px">Free</div><button class="btn btn-secondary btn-sm mt-auto" type="button" data-toast="→ /auth/login">Get Started</button></div>
+      <div class="card mkt-price"><b>Starter</b><span class="text-xs muted">1 property · up to 20 units</span><div class="money-big" style="font-size:26px">KES 2,500<span class="muted" style="font-size:12px">/mo</span></div><button class="btn btn-secondary btn-sm mt-auto" type="button" data-toast="→ /auth/login">Get Started</button></div>
+      <div class="card mkt-price" style="border-color:var(--brand-primary-600);border-width:2px;position:relative">
+        <span class="badge badge-primary" style="position:absolute;top:-11px;left:16px">Most popular</span>
+        <b>Growth</b><span class="text-xs muted">5 properties · up to 150 units</span><div class="money-big" style="font-size:26px">KES 7,500<span class="muted" style="font-size:12px">/mo</span></div><button class="btn btn-primary btn-sm mt-auto" type="button" data-toast="→ /auth/login">Get Started</button></div>
+      <div class="card mkt-price"><b>Enterprise</b><span class="text-xs muted">Unlimited properties · unlimited units</span><div class="money-big" style="font-size:26px">KES 25,000<span class="muted" style="font-size:12px">/mo</span></div><button class="btn btn-secondary btn-sm mt-auto" type="button" data-toast="Callback requested">Talk to us</button></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="mkt-section" id="faq" style="max-width:760px">
+    <h2>Questions, answered</h2>
+    <div class="mt-4 flex flex-col gap-2">
+      <details class="card card--flat" open style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">Does MaliManager work with M-Pesa?</summary><p class="text-sm muted mt-2">Yes — tenants pay by STK push or paybill, payments are matched to the right unit, and receipts go out automatically.</p></details>
+      <details class="card card--flat" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">Can I manage properties in different towns?</summary><p class="text-sm muted mt-2">Yes. Group properties into branches, switch between them from the sidebar, and keep reports scoped per branch.</p></details>
+      <details class="card card--flat" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">Is my portfolio's data kept separate from other landlords'?</summary><p class="text-sm muted mt-2">Yes. Each organization is fully isolated — its own domain, data and branding.</p></details>
+      <details class="card card--flat" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">Can my caretaker or accountant have their own login?</summary><p class="text-sm muted mt-2">Yes. Invite staff, give them a role (caretaker, agent, auditor or a custom one), and scope what they can see.</p></details>
+      <details class="card card--flat" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600">What happens if I outgrow the Free plan?</summary><p class="text-sm muted mt-2">Upgrade in Billing — nothing is deleted, and the first paid month is free.</p></details>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="mkt-section" style="text-align:center">
+    <h2 style="font-size:30px">Run your portfolio from your phone, starting today</h2>
+    <p class="sub" style="margin-inline:auto">No card required to start. Set up your first property in under a day.</p>
+    <button class="btn btn-primary btn-lg mt-4" type="button" data-toast="→ /auth/login">Get Started Free</button>
+  </section>
+
+  <!-- Footer -->
+  <footer style="border-top:1px solid var(--border);padding:32px 24px">
+    <div class="mkt-footer">
+      <div>
+        <span class="sb-wordmark" style="color:var(--text);font-size:17px"><span class="mali" style="color:var(--brand-primary-600)">Mali</span><span class="manager" style="color:var(--brand-accent)">Manager</span></span>
+        <p class="text-xs muted mt-2">Property management built for Kenyan landlords, caretakers, and estate managers.</p>
+      </div>
+      <div><div class="text-xs font-semibold" style="text-transform:uppercase;letter-spacing:.06em">Product</div>
+        <p class="text-sm mt-2"><a href="#features">Features</a></p><p class="text-sm"><a href="#pricing">Pricing</a></p><p class="text-sm"><a href="#faq">FAQ</a></p></div>
+      <div><div class="text-xs font-semibold" style="text-transform:uppercase;letter-spacing:.06em">Company</div>
+        <p class="text-sm muted mt-2">About</p><p class="text-sm muted">Careers</p><p class="text-sm muted">Contact</p></div>
+      <div><div class="text-xs font-semibold" style="text-transform:uppercase;letter-spacing:.06em">Legal</div>
+        <p class="text-sm muted mt-2">Privacy</p><p class="text-sm muted">Terms</p></div>
+    </div>
+    <p class="text-xs muted mt-6" style="text-align:center">© 2026 MaliManager. All rights reserved.</p>
+  </footer>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/welcome.tsx</code> — <code>home</code> (<code>/</code>), public, no app layout. Bespoke marketing markup with an animated dashboard mock, portal toggle, DB-driven pricing and FAQ accordion.</p>
+    <h3>Mode</h3>
+    <p>Single mode — public marketing. The Simple/Pro toolbar only changes density of the mock chrome, not the page.</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>Header: Features · Pricing · Testimonials · FAQ; logged-out CTAs Log In / Get Started, logged-in shows Dashboard.</li>
+      <li>Hero H1: "Every property in Kenya. Every tenant. One dashboard." with "No card required · Setup in under a day".</li>
+      <li>Portal toggle swaps Landlord/Tenant bullets and the mock card. Pricing featured card = primary border + "Most popular" pill.</li>
+      <li>Counters respect reduced motion; reveal-on-load uses staggered <code>animate-fade-in-up</code>.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Users — platform — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/users — platform.users.index (platform/users/index.tsx)
+  Create/edit/filters/import/export are overlays addressed by query params
+  (?create=1, ?mode=edit&user=, ?filters=1, ?import=1, ?export=1).
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-users"
+      data-crumbs="Dashboard | Users" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>User management</h1>
+      <p class="muted text-sm mt-1">Create and manage people and their user accounts.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-user">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New user</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search name, email, phone…" aria-label="Search users" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import from CSV" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+
+    <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all users" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions"><button class="btn btn-sm btn-danger" type="button" data-toast="1 user moved to trash" data-toast-kind="danger">Delete 1</button></div>
+    </div>
+
+    <table class="table" data-stack>
+      <thead>
+        <tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows on this page" /></th>
+          <th>User</th><th>Email</th><th>Roles</th><th>Status</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="User"><div style="font-weight:500">Wanjiku Kamau</div><div class="row-sub">Kamau, Wanjiku</div></td>
+          <td data-label="Email" class="muted">wanjiku@sunrise.co.ke</td>
+          <td data-label="Roles"><span class="badge badge-neutral">organization-owner</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Suspend Wanjiku Kamau" aria-label="Suspend Wanjiku Kamau" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Wanjiku Kamau" aria-label="View Wanjiku Kamau" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Wanjiku Kamau" data-sheet-open="#sheet-user"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Wanjiku Kamau" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="User"><div style="font-weight:500">James Kariuki</div><div class="row-sub">Kariuki, James</div></td>
+          <td data-label="Email" class="muted">james@sunrise.co.ke</td>
+          <td data-label="Roles"><span class="badge badge-neutral">searcher</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Suspend James Kariuki" aria-label="Suspend James Kariuki"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View James Kariuki" aria-label="View James Kariuki" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit James Kariuki"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete James Kariuki" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="User"><div style="font-weight:500">Fatuma Ali</div><div class="row-sub">Ali, Fatuma</div></td>
+          <td data-label="Email" class="muted">fatuma@example.com</td>
+          <td data-label="Roles"><span class="badge badge-neutral">searcher</span></td>
+          <td data-label="Status"><span class="badge badge-danger"><svg class="ic"><use href="#i-x-circle"></use></svg>Suspended</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Reactivate Fatuma Ali" aria-label="Reactivate Fatuma Ali" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-refresh"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Fatuma Ali" aria-label="View Fatuma Ali" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Fatuma Ali"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Fatuma Ali" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="User"><div style="font-weight:500">Platform Admin</div><div class="row-sub">Admin, Platform</div></td>
+          <td data-label="Email" class="muted">admin@malimanager.test</td>
+          <td data-label="Roles"><span class="badge badge-accent">admin</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Suspend platform admin" aria-label="Suspend platform admin" disabled><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View platform admin" aria-label="View platform admin" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit platform admin"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete platform admin" disabled><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Page 1 of 6 (84 users)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button><button class="pg" type="button">2</button><button class="pg" type="button">3</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- View / edit / create user -->
+  <!-- View user -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="User">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Wanjiku Kamau</div><div class="sheet-desc">wanjiku@sunrise.co.ke · Sunrise Properties</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex gap-2 wrap mb-4">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+        <span class="badge badge-neutral">Owner</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Email</dt><dd>wanjiku@sunrise.co.ke</dd>
+        <dt>Phone</dt><dd>+254 711 222 333</dd>
+        <dt>Organization</dt><dd>Sunrise Properties</dd>
+        <dt>Platform role</dt><dd>Organization owner</dd>
+        <dt>Joined</dt><dd>12 Mar 2026</dd>
+        <dt>Last active</dt><dd>Today · 08:42</dd>
+      </dl>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-user">Edit user</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-user" role="dialog" aria-label="User">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Wanjiku Kamau</div><div class="sheet-desc">Update the person, the account and their roles.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>First name <span class="req"></span></label><input class="input" value="Wanjiku" /></div>
+        <div class="field"><label>Last name</label><input class="input" value="Kamau" /></div>
+        <div class="field"><label>Email <span class="req"></span></label><input class="input" type="email" value="wanjiku@sunrise.co.ke" /></div>
+        <div class="field"><label>Phone</label><input class="input" type="tel" value="+254 712 000 001" /></div>
+        <div class="field"><label>National ID</label><input class="input" value="12345678" /></div>
+        <div class="field"><label>Status</label><select class="select"><option selected>Active</option><option>Inactive</option><option>Suspended</option></select></div>
+        <div class="field span-2"><label>Platform roles</label>
+          <div class="flex gap-4 wrap">
+            <label class="radio-row"><input class="checkbox" type="radio" name="role" /> admin</label>
+            <label class="radio-row"><input class="checkbox" type="radio" name="role" checked /> organization-owner</label>
+            <label class="radio-row"><input class="checkbox" type="radio" name="role" /> searcher</label>
+            <label class="radio-row"><input class="checkbox" type="radio" name="role" /> occupant</label>
+          </div>
+          <span class="hint">One platform role per account. Organization access is separate (sub-roles).</span></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="User updated">Save changes</button>
+    </div>
+  </aside>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of users.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-st" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-st" /> Active</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-st" /> Inactive</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-st" /> Suspended</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Platform roles</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-role" checked /> Any role</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-role" /> admin</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-role" /> organization-owner</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-role" /> searcher</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-role" /> occupant</label>
+      </fieldset>
+      <div class="field mt-4"><label>Search</label><input class="input" placeholder="Name, email, phone…" /></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Suspend / activate -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-status" role="alertdialog" aria-label="Suspend user">
+    <h2>Suspend user?</h2>
+    <p class="desc">Suspend wanjiku@sunrise.co.ke? They will be signed out of every device and cannot sign in until reactivated.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="User suspended" data-toast-kind="danger">Suspend</button>
+    </div>
+  </div>
+
+  <!-- Delete (password) -->
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete user">
+    <h2>Delete wanjiku@sunrise.co.ke?</h2>
+    <p class="desc">This soft-deletes the user account. Please enter your password to confirm.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="User moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/users/index.tsx</code> — <code>platform.users.index</code> (<code>/platform/users</code>), <code>can:manageUsers</code>; create/edit are overlays (<code>?create=1</code>, <code>?mode=edit&amp;user=</code>) with legacy redirects.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin. All CRUD surfaces are identical in Simple/Pro.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Row click opens the view sheet; edit/create share the sheet fields (no password field).</li>
+      <li>Suspend/activate is a state sheet; delete requires the password dialog; bulk delete → trash, no password.</li>
+      <li>Import CSV required: First Name, Email; optional Last Name, Phone, National ID, Gender, Status, Roles (pipe-separated).</li>
+      <li>Export sheet: ID, First name, Last name, Email, Phone, Status, Roles, Created at.</li>
+      <li>Status icon tooltips carry the status word; role badges use platform roles.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>PasswordConfirmDialog</code>, <code>ConfirmDeleteOverlay</code>, <code>CsvImportSheet</code>, <code>CsvExportSheet</code>, <code>StatusPowerToggle</code>, <code>TableOverflowMenu</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

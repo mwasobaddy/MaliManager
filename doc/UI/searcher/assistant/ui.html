@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My assistant — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  searcher/assistant — index + history + conversation (own-data scoped).
+  Central sidebar, no breadcrumbs, renter voice.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="" data-user="DO" data-username="Daniel Otieno" data-bell="1">
+
+  <!-- ============ SCREEN 1 — chat ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1 style="font-size:17px">My assistant</h1>
+      <p class="muted text-sm mt-1">Ask about your own leases and maintenance requests. The assistant retrieves your data for you.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening assistant history"><svg class="ic ic-sm"><use href="#i-history"></use></svg>History</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="New chat started"><svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+    </div>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">What is my current rent and when is it due?</div>
+      <div class="bubble bubble-ai">
+        <p>Your rent is <b>KES 28,000 per month</b> for B-03 at Sunrise Apartments, due on the 5th of each month.</p>
+        <p>This month's payment is still outstanding (KES 28,000), 45 days late. You can pay via M-Pesa paybill 522522, account UNIT-B03.</p>
+      </div>
+      <div class="bubble bubble-user">What maintenance requests have I raised, and their status?</div>
+      <div class="bubble bubble-ai">
+        <p>You've raised three requests:</p>
+        <p>• <b>Kitchen tap leaking</b> — in progress (urgent, raised 28 Nov).<br>
+           • <b>Corridor light flickering</b> — open (medium, raised 20 Nov).<br>
+           • <b>Window pane cracked</b> — resolved (high, raised 10 Nov).</p>
+      </div>
+    </div>
+    <div class="composer">
+      <input class="input" placeholder="Ask about your tenancy…" aria-label="Ask your assistant" />
+      <button class="btn btn-primary" type="button" aria-label="Send message" data-toast="Assistant is thinking…"><svg class="ic"><use href="#i-send"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Empty state (new chat):</b> prompts scoped to the renter's own data. Disabled copy differs: "AI is not configured for your account yet. Add a personal API key in Settings → AI to enable your assistant."</span>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-log">
+      <div class="muted text-sm">Try asking:</div>
+      <button class="prompt-chip" type="button" data-toast="Question sent">What is my current rent and when is it due?</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">Show my active lease details.</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">What maintenance requests have I raised, and their status?</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">Do I have any unresolved maintenance issues?</button>
+    </div>
+    <div class="composer">
+      <input class="input" placeholder="Ask about your tenancy…" aria-label="Ask your assistant" />
+      <button class="btn btn-primary" type="button" aria-label="Send message"><svg class="ic"><use href="#i-send"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 2 — history ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Second screen:</b> <code>searcher/assistant/history.tsx</code> — shared conversation-history, scoped to your own data.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to /searcher/assistant"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Assistant</button>
+      <div>
+        <h1 style="font-size:17px">Conversation history</h1>
+        <p class="muted text-sm mt-1">2 conversations</p>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" data-toast="New chat started"><svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+  </div>
+
+  <div class="flex flex-col gap-2 mt-4">
+    <div class="card" style="padding:14px 16px">
+      <div class="flex items-center gap-3">
+        <div class="row-main">
+          <div class="t">Rent, due date and payment options</div>
+          <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Today · 4 messages</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:14px 16px">
+      <div class="flex items-center gap-3">
+        <div class="row-main">
+          <div class="t">Maintenance request statuses</div>
+          <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Yesterday · 2 messages</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 3 — conversation ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Third screen:</b> <code>searcher/assistant/conversation.tsx</code> — read-only transcript, same shared component as the staff side.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to history"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>History</button>
+      <div>
+        <h1 style="font-size:17px">Rent, due date and payment options</h1>
+        <p class="muted text-sm mt-1">December 1, 2026</p>
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" data-toast="Floating assistant opened">Continue chatting</button>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">What is my current rent and when is it due?</div>
+      <div class="bubble bubble-ai">KES 28,000 per month, due on the 5th. This month's payment is outstanding.</div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <p><code>searcher/assistant/index.tsx</code> — <code>searcher.assistant.page</code>; history and conversation mirror the staff pages but scoped to the renter's own data (own-data assistant, guarded by <code>aiUse</code>). No breadcrumbs.</p>
+    <h3>Mode</h3>
+    <p>Single mode — renter portal.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Disabled copy: "AI is not configured for your account yet. Add a personal API key in Settings → AI to enable your assistant."</li>
+      <li>Prompts are tenancy-scoped (rent/due date, active lease, my maintenance requests).</li>
+      <li>Shared components: <code>shared/assistant-page</code>, <code>assistant-chat</code>, <code>shared/conversation-history</code>, <code>shared/conversation-detail</code>.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>SearcherAssistantController</code>; personal AI key at <code>settings/personal-ai</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

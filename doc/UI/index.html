@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MaliManager UI renovation — mock gallery</title>
+<link rel="stylesheet" href="_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+<style>
+    .gal { min-height: 100vh; background: var(--bg-base); }
+    .gal-top {
+        background:
+            radial-gradient(120% 140% at 100% 0%, var(--sidebar-active-bg), transparent 55%),
+            linear-gradient(155deg, var(--brand-secondary), var(--brand-secondary-700));
+        color: var(--on-secondary);
+        padding: 40px 28px 44px;
+    }
+    .gal-top-inner { max-width: 1080px; margin: 0 auto; }
+    .gal-brand { display: flex; align-items: center; gap: 12px; }
+    .gal-mark {
+        width: 40px; height: 40px; border-radius: 11px;
+        background: linear-gradient(150deg, var(--brand-primary), var(--brand-primary-700));
+        display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .gal-word { font-family: var(--font-display); font-size: 21px; font-weight: 500; color: #fff; }
+    .gal-word .a { color: var(--brand-primary); }
+    .gal-word .b { color: var(--accent-on-inverse); }
+    .gal-top h1 { color: #fff; font-size: 30px; margin: 22px 0 6px; }
+    .gal-top p { color: var(--on-secondary-muted); font-size: 14px; max-width: 720px; }
+    .gal-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .gal-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        height: 28px; padding: 0 12px; border-radius: 14px;
+        border: 1px solid var(--sidebar-border); color: var(--on-secondary); font-size: 12.5px;
+    }
+    .gal-chip b { color: #fff; }
+    .gal-wrap { max-width: 1080px; margin: 0 auto; padding: 28px 24px 64px; }
+    .gal-phase { margin-top: 30px; }
+    .gal-phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .gal-phase-head h2 { font-size: 18px; }
+    .gal-phase-head .sub { color: var(--text-muted); font-size: 13px; }
+    .gal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 900px) { .gal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .gal-grid { grid-template-columns: 1fr; } }
+    .gal-card {
+        display: flex; flex-direction: column; gap: 8px;
+        padding: 16px 18px; text-decoration: none; color: var(--text);
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--bg-surface);
+        transition: border-color 150ms ease-out, box-shadow 150ms ease-out, translate 150ms ease-out;
+    }
+    a.gal-card:hover {
+        border-color: var(--border-strong);
+        box-shadow: 0 6px 20px rgb(42 38 33 / 0.08);
+        translate: 0 -1px;
+    }
+    .dark a.gal-card:hover { box-shadow: 0 6px 20px rgb(0 0 0 / 0.35); }
+    .gal-card .t { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .gal-card .p { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--text-muted); }
+    .gal-card .d { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .gal-card .open { margin-top: auto; font-size: 12.5px; font-weight: 600; color: var(--accent-text); }
+    .gal-card.off { opacity: .55; background: var(--bg-base); }
+    .gal-card.off .open { color: var(--text-muted); font-weight: 500; }
+    .gal-note {
+        margin-top: 34px; padding: 14px 18px;
+        border: 1.5px dashed var(--border-strong); border-radius: var(--radius);
+        font-size: 13px; color: var(--text-muted);
+    }
+    .gal-note code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
+</style>
+</head>
+<body class="gal">
+
+<header class="gal-top">
+    <div class="gal-top-inner">
+        <div class="gal-brand">
+            <span class="gal-mark"><svg class="ic" style="width:22px;height:22px"><use href="#i-home"></use></svg></span>
+            <span class="gal-word"><span class="a">Mali</span><span class="b">Manager</span></span>
+        </div>
+        <h1>UI renovation — mock gallery</h1>
+        <p>Every page mock in one place. Open a card, then use the dashed <b>MOCK</b> toolbar (bottom-right) to flip <b>Simple / Pro</b> and <b>light / dark</b>. Page-specific implementation notes live behind the toolbar's <b>Notes</b> button.</p>
+        <div class="gal-chips">
+            <span class="gal-chip"><b>51</b> mocks ready</span>
+            <span class="gal-chip">Mode lens: <b>org-level</b> · routes never gated</span>
+            <span class="gal-chip">Tokens: <b>Warm Earth v2</b></span>
+        </div>
+    </div>
+</header>
+
+<div class="gal-wrap">
+
+    <section class="gal-phase">
+        <div class="gal-phase-head">
+            <h2>Start here</h2>
+            <span class="sub">The kit every page inherits</span>
+        </div>
+        <div class="gal-grid">
+            <a class="gal-card" href="shell/ui.html">
+                <div class="t">Nav shell <span class="badge badge-accent">3 contexts</span></div>
+                <div class="p">shell/ui.html</div>
+                <div class="d">Sidebar (property / organization / central), topbar, Simple↔Pro lens, Pro-suggestion card, mobile bottom bar.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="_shared/components.html">
+                <div class="t">Component anatomy</div>
+                <div class="p">_shared/components.html</div>
+                <div class="d">Living style guide: tokens, buttons, badges, forms, tables, overlays, alerts — with the token rules annotated.</div>
+                <div class="open">Open reference →</div>
+            </a>
+            <a class="gal-card" href="README.md">
+                <div class="t">Implementer's guide</div>
+                <div class="p">README.md</div>
+                <div class="d">Porting workflow, mode contract, component mapping, definition of done. (Raw Markdown.)</div>
+                <div class="open">Open guide →</div>
+            </a>
+        </div>
+    </section>
+
+    <section class="gal-phase">
+        <div class="gal-phase-head">
+            <h2>Phase 1 — Org daily drivers</h2>
+            <span class="sub">Ready · 11 mocks</span>
+        </div>
+        <div class="gal-grid">
+            <a class="gal-card" href="org/overview/ui.html">
+                <div class="t">Overview <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/overview</div>
+                <div class="d">Hero, stat pills, the three "answer" cards, portfolio table, Operations chart.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/properties-index/ui.html">
+                <div class="t">Properties <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/properties-index</div>
+                <div class="d">Portfolio card grid + branch filter; inline New-branch form (Pro).</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/properties-index/ui.html?sheet=sheet-create">
+                <div class="t">Add property (sheet) <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/properties-index · sheet-create</div>
+                <div class="d">Property + units in a sheet; paste-a-list fast path. No separate create page.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/property-dashboard/ui.html">
+                <div class="t">Property dashboard <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/property-dashboard</div>
+                <div class="d">Rent-collection hero, unit map tiles, arrears aging, top defaulters.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/units/ui.html">
+                <div class="t">Units <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/units</div>
+                <div class="d">Photo thumbnails, filters/add/view/CSV sheets, bulk bar.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/occupants/ui.html">
+                <div class="t">Occupants <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/occupants</div>
+                <div class="d">Quick-vs-full add, view sheet with leases/history, password dialogs, agreement paper.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/leases/ui.html">
+                <div class="t">Leases <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/leases</div>
+                <div class="d">Badge-stack statuses, selection bar, money-breakdown view sheet, renewals.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/payments/ui.html">
+                <div class="t">Payments <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/payments</div>
+                <div class="d">Index + resolver form + printable receipt, suspense queue.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/expenses/ui.html">
+                <div class="t">Expenses <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/expenses</div>
+                <div class="d">Maker-checker table; Pro threshold, recurring, budgets.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/maintenance/ui.html">
+                <div class="t">Maintenance <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/maintenance</div>
+                <div class="d">Card feed with priority pills, inline transitions, notes thread.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/utilities/ui.html">
+                <div class="t">Utilities <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/utilities</div>
+                <div class="d">Bill-with-rent vs metered engine, setup checklist, bulk route.</div>
+                <div class="open">Open mock →</div>
+            </a>
+        </div>
+    </section>
+
+    <section class="gal-phase">
+        <div class="gal-phase-head">
+            <h2>Phase 2 — Money &amp; governance</h2>
+            <span class="sub">Ready · 8 mocks</span>
+        </div>
+        <div class="gal-grid">
+            <a class="gal-card" href="org/deposit-refunds/ui.html">
+                <div class="t">Deposit refunds <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/deposit-refunds</div>
+                <div class="d">Request → inspect → review → approve & pay, with deduction line items.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/inspections/ui.html">
+                <div class="t">Inspections <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/inspections</div>
+                <div class="d">Index, room-by-room capture, report.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/reports/ui.html">
+                <div class="t">Reports <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/reports</div>
+                <div class="d">Dataset tabs, CSV export, printable board pack.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/audit/ui.html">
+                <div class="t">Audit log <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/audit</div>
+                <div class="d">Filterable trail + change detail.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/trash/ui.html">
+                <div class="t">Trash <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/trash</div>
+                <div class="d">Module-grouped restore / force delete, permission-scoped.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/roles/ui.html">
+                <div class="t">Roles <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/roles</div>
+                <div class="d">Sub-role cards + grouped permission matrix.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/staff/ui.html">
+                <div class="t">Staff <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/staff</div>
+                <div class="d">Team table, invite, sub-role assignment, security policy.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/billing/ui.html">
+                <div class="t">Billing <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/billing</div>
+                <div class="d">Plan, payment details, M-Pesa / card, invoices.</div>
+                <div class="open">Open mock →</div>
+            </a>
+        </div>
+    </section>
+
+    <section class="gal-phase">
+        <div class="gal-phase-head">
+            <h2>Phase 3 — AI &amp; self-service</h2>
+            <span class="sub">Ready · 9 mocks</span>
+        </div>
+        <div class="gal-grid">
+            <a class="gal-card" href="org/assistant/ui.html">
+                <div class="t">AI assistant <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/assistant</div>
+                <div class="d">Chat + prompts, history, read-only transcript; chart artifacts in Pro.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/drafting/ui.html">
+                <div class="t">AI drafting <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/drafting</div>
+                <div class="d">Letter/listing generator with copy; deep-link prefill.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/ai-settings/ui.html">
+                <div class="t">AI settings <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/ai-settings</div>
+                <div class="d">Bring-your-own key; Pro adds caps, roles, allow-list, usage.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="org/notifications/ui.html">
+                <div class="t">Notifications <span class="badge badge-primary">S/P</span></div>
+                <div class="p">org/notifications</div>
+                <div class="d">Unread/read list, failed sends, channel preferences link.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="settings/profile/ui.html">
+                <div class="t">Profile &amp; security</div>
+                <div class="p">settings/profile</div>
+                <div class="d">Profile, verification, delete account, password + 2FA dialog.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="settings/preferences/ui.html">
+                <div class="t">Preferences</div>
+                <div class="p">settings/preferences</div>
+                <div class="d">Appearance, per-event channels, personal AI key.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="searcher/rentals/ui.html">
+                <div class="t">My rentals</div>
+                <div class="p">searcher/rentals</div>
+                <div class="d">Renter lease cards, move-out notice, how-to-pay.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="searcher/maintenance/ui.html">
+                <div class="t">My maintenance</div>
+                <div class="p">searcher/maintenance</div>
+                <div class="d">Report an issue + request statuses.</div>
+                <div class="open">Open mock →</div>
+            </a>
+            <a class="gal-card" href="searcher/assistant/ui.html">
+                <div class="t">My assistant</div>
+                <div class="p">searcher/assistant</div>
+                <div class="d">Own-data chat, history, transcript.</div>
+                <div class="open">Open mock →</div>
+            </a>
+        </div>
+    </section>
+
+    <section class="gal-phase">
+        <div class="gal-phase-head">
+            <h2>Phase 4 — Platform &amp; front doors</h2>
+            <span class="sub">Ready · 21 mocks</span>
+        </div>
+        <div class="gal-grid">
+            <a class="gal-card" href="central/dashboard/ui.html"><div class="t">Central dashboard</div><div class="p">central/dashboard</div><div class="d">Platform tabs, KPI wall, tenants-to-watch, org cards + impersonate.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/users/ui.html"><div class="t">Users</div><div class="p">central/users</div><div class="d">User CRUD, roles, suspend/activate, import/export.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/organizations/ui.html"><div class="t">Organizations</div><div class="p">central/organizations</div><div class="d">Org CRUD, owner picker, impersonate, domain/status.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/plans/ui.html"><div class="t">Plans</div><div class="p">central/plans</div><div class="d">Tiers, limits, features, activate/deactivate.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/subscription-payments/ui.html"><div class="t">Subscription payments</div><div class="p">central/subscription-payments</div><div class="d">Income records, money-first detail sheet.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/expenses/ui.html"><div class="t">Platform expenses</div><div class="p">central/expenses</div><div class="d">Operating costs, category + date filters.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/roles/ui.html"><div class="t">Platform roles</div><div class="p">central/roles</div><div class="d">Central permission matrix, protected built-ins.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/property-types/ui.html"><div class="t">Property types</div><div class="p">central/property-types</div><div class="d">Catalog + count pills, residential/commercial.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/audit/ui.html"><div class="t">Platform audit</div><div class="p">central/audit</div><div class="d">Cross-org trail, event chips, export.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/trash/ui.html"><div class="t">Platform trash</div><div class="p">central/trash</div><div class="d">Module pills, restore / force / empty with password.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="central/assistant/ui.html"><div class="t">Platform assistant</div><div class="p">central/assistant</div><div class="d">Cross-organization chat + history.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="auth/login/ui.html"><div class="t">Login / OTP / 2FA</div><div class="p">auth/login</div><div class="d">Passwordless identifier, six-box OTP, authenticator challenge.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="auth/password/ui.html"><div class="t">Password flows</div><div class="p">auth/password</div><div class="d">Forgot, reset, confirm password.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="auth/onboarding/ui.html"><div class="t">Onboarding / verify / suspended</div><div class="p">auth/onboarding</div><div class="d">Finish account, verify email, reactivation.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="setup/become-landlord/ui.html"><div class="t">Become a landlord</div><div class="p">setup/become-landlord</div><div class="d">Org creation + <b>Simple/Pro choice</b>.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="setup/wizard/ui.html"><div class="t">Setup wizard</div><div class="p">setup/wizard</div><div class="d">First asset → property/parcel → team → review.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="setup/plan/ui.html"><div class="t">Pick a plan</div><div class="p">setup/plan</div><div class="d">Free month framing, reminders, enterprise callback.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="public/welcome/ui.html"><div class="t">Marketing home</div><div class="p">public/welcome</div><div class="d">Hero, features, portal toggle, pricing, FAQ.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="public/guest-home/ui.html"><div class="t">Find a place to rent</div><div class="p">public/guest-home</div><div class="d">Listings, type chips, filters/save sheets.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="public/guest-listing/ui.html"><div class="t">Listing detail</div><div class="p">public/guest-listing</div><div class="d">Gallery, rental facts, listed-by, how renting works.</div><div class="open">Open mock →</div></a>
+            <a class="gal-card" href="public/errors/ui.html"><div class="t">Error pages</div><div class="p">public/errors</div><div class="d">403 / 404 / 429 / 500 branded sheet.</div><div class="open">Open mock →</div></a>
+        </div>
+    </section>
+
+    <div class="gal-note">
+        <b>How to serve this gallery.</b> The mocks are plain static files — from the repo root:
+        <code>python3 -m http.server 8123 --directory doc/UI</code> then open
+        <code>http://localhost:8123/index.html</code>. Every mock also opens directly from disk
+        (<code>file://</code>); the server just gives you shareable URLs.
+        Progress and the page×role matrix live in <a href="catalog.md">catalog.md</a>; the porting
+        contract is <a href="README.md">README.md</a>.
+    </div>
+
+</div>
+
+<script src="_shared/mock.js?v=34"></script>
+</body>
+</html>

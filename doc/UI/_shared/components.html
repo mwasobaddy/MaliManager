@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MaliManager UI mock kit — component anatomy</title>
+<link rel="stylesheet" href="../_shared/mock.css?v=34" />
+</head>
+<body data-mode="pro" data-shell="components">
+<div class="mock-body">
+
+  <aside class="mock-sidebar" data-slot="sidebar">
+    <div class="sb-header">
+      <span class="sb-logo-mark"><svg class="ic"><use href="#i-home"></use></svg></span>
+      <span class="sb-wordmark"><span class="mali">Mali</span><span class="manager">Manager</span></span>
+    </div>
+    <nav class="sb-scroll">
+      <div class="sb-group">
+        <div class="sb-group-label">Mock kit</div>
+        <a class="sb-item active" href="#tokens"><svg class="ic"><use href="#i-sliders-horizontal"></use></svg>Tokens</a>
+        <a class="sb-item" href="#buttons"><svg class="ic"><use href="#i-check"></use></svg>Buttons &amp; actions</a>
+        <a class="sb-item" href="#badges"><svg class="ic"><use href="#i-tags"></use></svg>Badges &amp; status</a>
+        <a class="sb-item" href="#forms"><svg class="ic"><use href="#i-pencil"></use></svg>Forms</a>
+        <a class="sb-item" href="#cards"><svg class="ic"><use href="#i-layout-dashboard"></use></svg>Cards &amp; KPI</a>
+        <a class="sb-item" href="#tables"><svg class="ic"><use href="#i-list"></use></svg>Tables</a>
+        <a class="sb-item" href="#tabs"><svg class="ic"><use href="#i-layout-grid"></use></svg>Tabs &amp; chips</a>
+        <a class="sb-item" href="#alerts"><svg class="ic"><use href="#i-alert-circle"></use></svg>Alerts &amp; states</a>
+        <a class="sb-item" href="#overlays"><svg class="ic"><use href="#i-external-link"></use></svg>Overlays</a>
+        <a class="sb-item" href="#shell"><svg class="ic"><use href="#i-layout-dashboard"></use></svg>Shell &amp; modes</a>
+      </div>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user"><span class="avatar">AG</span><span>Implementing agent</span></div>
+    </div>
+  </aside>
+
+  <main class="mock-main">
+    <header class="mock-topbar">
+      <button class="icon-btn burger" type="button" data-burger aria-label="Open navigation"><svg class="ic"><use href="#i-menu"></use></svg></button>
+      <span class="topbar-spacer"></span>
+      <button class="search-trigger" type="button">
+        <svg class="ic ic-sm"><use href="#i-search"></use></svg>
+        Search pages, units, people…
+        <kbd>⌘K</kbd>
+      </button>
+      <button class="icon-btn" type="button" data-toast="3 unread notifications" data-toast-kind="info" aria-label="Notifications">
+        <svg class="ic"><use href="#i-bell"></use></svg><span class="count">3</span>
+      </button>
+      <button class="icon-btn" type="button" data-tooltip="Account" aria-label="Account">
+        <span class="avatar">AG</span>
+      </button>
+    </header>
+
+    <div class="mock-content">
+
+      <nav class="page-crumbs" aria-label="Breadcrumb">
+        <a href="../README.md">doc/UI</a><span class="sep">/</span>
+        <a href="components.html">_shared</a><span class="sep">/</span>
+        <span class="current">components.html</span>
+      </nav>
+
+      <div class="mock-banner">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span>Reference only — this page is the component anatomy for the mock kit. Source of truth for every token: <code>ui-design-system2.md</code>. Never invent hexes; reference tokens.</span>
+      </div>
+
+      <!-- ============ TOKENS ============ -->
+      <section id="tokens">
+        <h1 class="mb-2">Tokens</h1>
+        <p class="muted text-sm mb-4">Warm Earth v2. Each colour has one job — terracotta = do/selected, espresso = structure, teal = wayfinding, semantic = status only. 60-30-10.</p>
+        <div class="grid cols-3 gap-4">
+          <div class="card">
+            <div class="card-head"><h2>Brand — terracotta</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--brand-primary)"></span>
+              <span class="swatch" style="background:var(--brand-primary-600)"></span>
+              <span class="swatch" style="background:var(--brand-primary-700)"></span>
+              <span class="swatch" style="background:var(--brand-primary-100)"></span>
+              <span class="swatch" style="background:var(--primary-text)"></span>
+            </div>
+            <p class="text-xs muted mt-2">primary · primary-600 (fills) · primary-700 (hover) · tint · primary-text. Non-text brand mark + active indicators use raw <code>--brand-primary</code>.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Accent — teal</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--brand-accent)"></span>
+              <span class="swatch" style="background:var(--accent-text)"></span>
+              <span class="swatch" style="background:var(--accent-text-hover)"></span>
+              <span class="swatch" style="background:var(--brand-accent-100)"></span>
+              <span class="swatch" style="background:var(--accent-on-tint)"></span>
+            </div>
+            <p class="text-xs muted mt-2">Links, entity names, applied filters, tips, sparklines, unread counts. Never for destructive/success.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Structure — espresso</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--brand-secondary)"></span>
+              <span class="swatch" style="background:var(--brand-secondary-700)"></span>
+              <span class="swatch" style="background:var(--on-secondary)"></span>
+              <span class="swatch" style="background:var(--on-secondary-muted)"></span>
+              <span class="swatch" style="background:var(--accent-on-inverse)"></span>
+            </div>
+            <p class="text-xs muted mt-2">Sidebar + tooltips + bulk bar. Dark in both themes; inverse focus ring <code>--focus-ring-inverse</code>.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Neutrals</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--bg-base)"></span>
+              <span class="swatch" style="background:var(--bg-surface)"></span>
+              <span class="swatch" style="background:var(--bg-surface-hi)"></span>
+              <span class="swatch" style="background:var(--border)"></span>
+              <span class="swatch" style="background:var(--border-strong)"></span>
+              <span class="swatch" style="background:var(--border-input)"></span>
+              <span class="swatch" style="background:var(--text)"></span>
+              <span class="swatch" style="background:var(--text-muted)"></span>
+            </div>
+            <p class="text-xs muted mt-2">Inputs always use <code>--border-input</code> (≥3:1). Text pairs ≥4.5:1 in both themes.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Semantic</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--status-success)"></span>
+              <span class="swatch" style="background:var(--status-warning)"></span>
+              <span class="swatch" style="background:var(--status-danger)"></span>
+              <span class="swatch" style="background:var(--status-info)"></span>
+              <span class="swatch" style="background:var(--status-neutral)"></span>
+            </div>
+            <p class="text-xs muted mt-2">Status and feedback only; always icon + text, never colour alone. Soft pairs: <code>-bg</code> / <code>-fg</code>. Warning = icon/border only, never text.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Charts</h2></div>
+            <div class="flex gap-2 wrap">
+              <span class="swatch" style="background:var(--chart-1)"></span>
+              <span class="swatch" style="background:var(--chart-2)"></span>
+              <span class="swatch" style="background:var(--chart-3)"></span>
+              <span class="swatch" style="background:var(--chart-4)"></span>
+              <span class="swatch" style="background:var(--chart-5)"></span>
+              <span class="swatch" style="background:var(--chart-other)"></span>
+            </div>
+            <p class="text-xs muted mt-2">Max 5 series + "other". Never red/green as categorical series. Status charts use <code>--status-*</code> + labels.</p>
+          </div>
+        </div>
+        <style>
+          .swatch { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border-strong); flex: none; }
+        </style>
+      </section>
+
+      <!-- ============ BUTTONS ============ -->
+      <section id="buttons" class="mt-6">
+        <h1 class="mb-2">Buttons &amp; row actions</h1>
+        <p class="muted text-sm mb-4">§6.1 — one Primary per view region. Cancel is always Secondary (neutral fill), never ghost. Colour by meaning, not position.</p>
+        <div class="card mb-4">
+          <div class="flex gap-2 wrap items-center">
+            <button class="btn btn-primary" type="button">Record rent</button>
+            <button class="btn btn-secondary" type="button">Cancel</button>
+            <button class="btn btn-accent-outline" type="button"><svg class="ic ic-sm"><use href="#i-download"></use></svg>Export</button>
+            <button class="btn btn-accent" type="button">Upgrade to Pro</button>
+            <button class="btn btn-ghost" type="button">Ghost</button>
+            <button class="btn btn-danger" type="button">End lease</button>
+            <button class="btn btn-danger-ghost" type="button">Delete</button>
+            <button class="btn btn-link" type="button">Inline link action</button>
+            <button class="btn btn-primary" type="button" disabled>Disabled</button>
+          </div>
+          <div class="flex gap-2 wrap items-center mt-3">
+            <button class="btn btn-lg btn-primary" type="button">Large (44px)</button>
+            <button class="btn btn-sm btn-primary" type="button">Small</button>
+            <button class="btn btn-primary" type="button" data-toast="Rent payment recorded for A-12">Click → toast</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Row actions — neutral at rest, colour on hover (§5, §7.3)</h2></div>
+          <div class="row-actions">
+            <button class="icon-btn act-view" type="button" data-tooltip="View"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-tooltip="Edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="Delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="More"><svg class="ic"><use href="#i-more-horizontal"></use></svg></button>
+          </div>
+          <p class="text-xs muted mt-2">Hover: view → teal, edit → terracotta text, delete → danger. Beyond three actions → overflow menu. Each carries tooltip + aria-label.</p>
+        </div>
+      </section>
+
+      <!-- ============ BADGES ============ -->
+      <section id="badges" class="mt-6">
+        <h1 class="mb-2">Badges &amp; status taxonomy</h1>
+        <p class="muted text-sm mb-4">§6.8 + §7.2 — colour is for exceptions; normal states are <em>quiet</em>. Always icon + text.</p>
+        <div class="card">
+          <div class="flex gap-2 wrap items-center">
+            <span class="badge badge-neutral"><svg class="ic"><use href="#i-circle"></use></svg>Not yet due</span>
+            <span class="badge badge-primary"><svg class="ic"><use href="#i-bookmark"></use></svg>Selected</span>
+            <span class="badge badge-accent"><svg class="ic"><use href="#i-info"></use></svg>New</span>
+            <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Paid</span>
+            <span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Partial</span>
+            <span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Overdue · 12 days</span>
+            <span class="badge badge-info"><svg class="ic"><use href="#i-clock"></use></svg>Due soon</span>
+          </div>
+          <div class="flex gap-2 wrap items-center mt-3">
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-check-circle"></use></svg>Paid</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span>
+            <span class="badge badge-neutral badge--quiet"><svg class="ic"><use href="#i-file-pen"></use></svg>Draft</span>
+          </div>
+          <p class="text-xs muted mt-2">Quiet variant (no fill): normal states in dense tables. Rent: paid/partial/overdue/due-soon/not-yet-due · Unit: occupied/vacant/notice/under-maintenance/reserved · Lease: active/expiring/expired/draft · Maintenance: open/in-progress/resolved/overdue · M-Pesa: pending/confirmed/failed/reversed/unmatched.</p>
+        </div>
+      </section>
+
+      <!-- ============ FORMS ============ -->
+      <section id="forms" class="mt-6">
+        <h1 class="mb-2">Forms</h1>
+        <p class="muted text-sm mb-4">§6.2 — 38px fields (44 touch), 16px font on touch, labels 600, errors icon + message, footer = Action Row.</p>
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-name">Full name <span class="req"></span></label>
+              <input class="input" id="f-name" placeholder="Wanjiku Kamau" />
+            </div>
+            <div class="field">
+              <label for="f-unit">Unit</label>
+              <select class="select" id="f-unit">
+                <option>Sunrise A-12 · 2BR</option>
+                <option>Sunrise B-03 · 1BR</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-rent">Monthly rent</label>
+              <div class="input-group">
+                <span class="addon">KES</span>
+                <input class="input tabular" id="f-rent" value="45,000" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-phone">Phone</label>
+              <input class="input" id="f-phone" placeholder="+254 7XX XXX XXX" />
+            </div>
+            <div class="field span-2">
+              <label for="f-notes">Notes</label>
+              <textarea class="textarea" id="f-notes" placeholder="Anything the next person should know…"></textarea>
+            </div>
+            <div class="field span-2 error">
+              <label for="f-bad">ID number</label>
+              <input class="input" id="f-bad" value="123" />
+              <span class="error"><svg class="ic ic-sm"><use href="#i-alert-circle"></use></svg>ID number must be at least 6 digits.</span>
+            </div>
+          </div>
+          <div class="flex gap-4 wrap items-center mt-4">
+            <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Charge service fee</label>
+            <label class="switch-row"><input class="switch" type="checkbox" checked /> Metered utilities</label>
+            <div class="toggle-group" role="group" aria-label="Billing period">
+              <button class="tg-btn active" type="button">Monthly</button>
+              <button class="tg-btn" type="button">Quarterly</button>
+              <button class="tg-btn" type="button">Custom</button>
+            </div>
+          </div>
+          <div class="card-foot action-row">
+            <button class="btn btn-secondary" type="button">Cancel</button>
+            <button class="btn btn-primary" type="button" data-toast="Occupant saved">Save occupant</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CARDS & KPI ============ -->
+      <section id="cards" class="mt-6">
+        <h1 class="mb-2">Cards &amp; KPI</h1>
+        <p class="muted text-sm mb-4">§4.4, §7.1 — light-from-the-top gradient; deltas follow polarity, not direction; sparkline = chart-1 stroke on accent tint.</p>
+        <div class="grid cols-4 gap-4">
+          <div class="card kpi">
+            <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-banknote"></use></svg>Collected this month</div>
+            <div class="kpi-value"><span class="kes">KES</span>312,400</div>
+            <div class="kpi-sub"><span class="delta up-good"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+8.2%</span> vs last month</div>
+            <div class="spark">
+              <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
+                <path class="area" d="M0 34 L15 30 L30 32 L45 24 L60 26 L75 18 L90 20 L105 12 L120 14 L120 40 L0 40 Z"></path>
+                <path class="line" d="M0 34 L15 30 L30 32 L45 24 L60 26 L75 18 L90 20 L105 12 L120 14"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-alert-triangle"></use></svg>Arrears</div>
+            <div class="kpi-value"><span class="kes">KES</span>48,750</div>
+            <div class="kpi-sub"><span class="delta up-bad"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+12.4%</span> 6 leases</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-door-open"></use></svg>Occupancy</div>
+            <div class="kpi-value">94%</div>
+            <div class="kpi-sub"><span class="delta up-good"><svg class="ic ic-sm"><use href="#i-arrow-up"></use></svg>+2 pts</span> 47 / 50 units</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label"><svg class="ic ic-sm"><use href="#i-wrench"></use></svg>Open maintenance</div>
+            <div class="kpi-value">7</div>
+            <div class="kpi-sub"><span class="delta flat">—</span> 2 overdue</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TABLES ============ -->
+      <section id="tables" class="mt-6">
+        <h1 class="mb-2">Tables</h1>
+        <p class="muted text-sm mb-4">§7.3 — header bg-base uppercase; entity links teal; numbers right-aligned tabular; hover bg-base; selected tint + 3px bar; bulk bar espresso. Pro mode = 36px rows; simple = 46px.</p>
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <input class="input" placeholder="Search units…" />
+            <select class="select"><option>All statuses</option><option>Occupied</option><option>Vacant</option></select>
+            <select class="select"><option>All properties</option><option>Sunrise Apartments</option></select>
+            <span class="ml-auto"></span>
+            <button class="btn btn-accent-outline btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-download"></use></svg>Export</button>
+          </div>
+          <table class="table" data-stack>
+            <thead>
+              <tr>
+                <th><input class="checkbox" type="checkbox" aria-label="Select all" /></th>
+                <th>Unit</th>
+                <th>Occupant</th>
+                <th>Status</th>
+                <th class="num">Rent</th>
+                <th class="num">Balance</th>
+                <th data-col="pro">Lease ends</th>
+                <th aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+                <td data-label="Unit"><a class="entity" href="#">A-12 · 2BR</a></td>
+                <td data-label="Occupant">Wanjiku Kamau</td>
+                <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Paid</span></td>
+                <td data-label="Rent" class="num"><span class="kes">KES</span>45,000</td>
+                <td data-label="Balance" class="num"><span class="kes">KES</span>0</td>
+                <td data-label="Lease ends" data-col="pro" class="muted">12 Feb 2027</td>
+                <td data-label="Actions" class="row-actions-cell"><div class="row-actions">
+                  <button class="icon-btn act-view" type="button" aria-label="View"><svg class="ic"><use href="#i-eye"></use></svg></button>
+                  <button class="icon-btn act-edit" type="button" aria-label="Edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+                  <button class="icon-btn act-delete" type="button" aria-label="Delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+                </div></td>
+              </tr>
+              <tr>
+                <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+                <td data-label="Unit"><a class="entity" href="#">B-03 · 1BR</a></td>
+                <td data-label="Occupant">Daniel Otieno</td>
+                <td data-label="Status"><span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Overdue · 12 days</span></td>
+                <td data-label="Rent" class="num"><span class="kes">KES</span>28,000</td>
+                <td data-label="Balance" class="num"><span class="kes">KES</span>28,000</td>
+                <td data-label="Lease ends" data-col="pro" class="muted">01 Mar 2027</td>
+                <td data-label="Actions" class="row-actions-cell"><div class="row-actions">
+                  <button class="icon-btn act-view" type="button" aria-label="View"><svg class="ic"><use href="#i-eye"></use></svg></button>
+                  <button class="icon-btn act-edit" type="button" aria-label="Edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+                  <button class="icon-btn act-delete" type="button" aria-label="Delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+                </div></td>
+              </tr>
+              <tr class="selected">
+                <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+                <td data-label="Unit"><a class="entity" href="#">C-07 · Studio</a></td>
+                <td data-label="Occupant">Amina Hassan</td>
+                <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Partial</span></td>
+                <td data-label="Rent" class="num"><span class="kes">KES</span>18,000</td>
+                <td data-label="Balance" class="num"><span class="kes">KES</span>9,000</td>
+                <td data-label="Lease ends" data-col="pro" class="muted">30 Jun 2027</td>
+                <td data-label="Actions" class="row-actions-cell"><div class="row-actions">
+                  <button class="icon-btn act-view" type="button" aria-label="View"><svg class="ic"><use href="#i-eye"></use></svg></button>
+                  <button class="icon-btn act-edit" type="button" aria-label="Edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+                  <button class="icon-btn act-delete" type="button" aria-label="Delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="bulk-bar">
+            <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+            <a class="clear" href="#">Clear</a>
+            <div class="actions">
+              <button class="btn btn-sm btn-ghost-inv" type="button">Send reminder</button>
+              <button class="btn btn-sm btn-ghost-inv" type="button">Export</button>
+              <button class="btn btn-sm btn-danger" type="button" data-toast="Deleted 1 unit" data-toast-kind="danger">Delete</button>
+            </div>
+          </div>
+          <div class="table-foot">
+            <span>47 results</span>
+            <div class="pager">
+              <button class="pg" type="button" aria-label="Previous">‹</button>
+              <button class="pg current" type="button">1</button>
+              <button class="pg" type="button">2</button>
+              <button class="pg" type="button">3</button>
+              <button class="pg" type="button" aria-label="Next">›</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TABS & CHIPS ============ -->
+      <section id="tabs" class="mt-6">
+        <h1 class="mb-2">Tabs, chips, filters</h1>
+        <div class="card">
+          <div class="tabs" data-tabs="demo">
+            <button class="tab active" type="button" data-tab="all">All payments</button>
+            <button class="tab" type="button" data-tab="unmatched">Unmatched <span class="badge badge-warning">2</span></button>
+            <button class="tab" type="button" data-tab="reversed">Reversed</button>
+          </div>
+          <div data-tab-panel="all" data-tabs-panel="demo">
+            <p class="text-sm">All payments panel. The chip row below shows an active filter set — accent tint + "Clear all" accent link.</p>
+          </div>
+          <div data-tab-panel="unmatched" data-tabs-panel="demo" class="hidden">
+            <p class="text-sm">Unmatched payments panel — M-Pesa rows waiting for allocation.</p>
+          </div>
+          <div data-tab-panel="reversed" data-tabs-panel="demo" class="hidden">
+            <p class="text-sm">Reversed payments panel.</p>
+          </div>
+          <div class="flex gap-2 wrap items-center mt-4">
+            <span class="chip">Property: Sunrise <button class="x" type="button" aria-label="Remove filter"><svg class="ic ic-sm"><use href="#i-x"></use></svg></button></span>
+            <span class="chip">Status: Overdue <button class="x" type="button" aria-label="Remove filter"><svg class="ic ic-sm"><use href="#i-x"></use></svg></button></span>
+            <a href="#">Clear all</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ALERTS & STATES ============ -->
+      <section id="alerts" class="mt-6">
+        <h1 class="mb-2">Alerts &amp; states</h1>
+        <div class="flex gap-2 flex-wrap mb-4" style="flex-direction:column">
+          <div class="alert alert-success"><svg class="ic"><use href="#i-check-circle"></use></svg><div><strong>Payment confirmed</strong><div class="desc">M-Pesa receipt <span class="mono">QFJ8X2K9</span> allocated to A-12 · Feb 2027.</div></div></div>
+          <div class="alert alert-warning"><svg class="ic"><use href="#i-alert-triangle"></use></svg><div><strong>3 M-Pesa payments unmatched</strong><div class="desc">They arrived without a reference. Allocate them in Payments.</div></div></div>
+          <div class="alert alert-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg><div><strong>2 leases are overdue</strong><div class="desc">Reminders went out today. View arrears for details.</div></div></div>
+          <div class="alert alert-info"><svg class="ic"><use href="#i-info"></use></svg><div><strong>Lease expiring soon</strong><div class="desc">B-03 ends in 45 days. A renewal suggestion is ready.</div></div></div>
+          <div class="alert alert-tip"><svg class="ic"><use href="#i-sparkles"></use></svg><div><strong>Tip</strong><div class="desc">Tips use the teal accent treatment — guidance, not system status.</div></div></div>
+        </div>
+        <div class="grid cols-2 gap-4">
+          <div class="card">
+            <div class="empty">
+              <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-building-2"></use></svg></span>
+              <h3>No units yet</h3>
+              <p>Add your first unit to start leasing and collecting rent.</p>
+              <button class="btn btn-primary" type="button">Add unit</button>
+              <a href="#">Import from CSV</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Loading state</h2></div>
+            <div class="flex gap-2 wrap">
+              <div class="skeleton" style="width:120px;height:20px"></div>
+              <div class="skeleton" style="width:80px;height:20px"></div>
+              <div class="skeleton" style="width:200px;height:20px"></div>
+              <div class="skeleton" style="width:150px;height:20px"></div>
+              <div class="skeleton" style="width:90px;height:20px"></div>
+            </div>
+            <div class="flex items-center gap-2 mt-4 text-sm muted"><span class="spinner" role="status" aria-label="Loading"></span> Syncing M-Pesa callbacks…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ OVERLAYS ============ -->
+      <section id="overlays" class="mt-6">
+        <h1 class="mb-2">Overlays — sheets (ResponsiveOverlay) &amp; dialogs</h1>
+        <p class="muted text-sm mb-4">§6.5 — create/edit/view are right-side sheets driven by the URL (<code>useOverlayParam</code>); delete is the only centered dialog. Never stack two overlays.</p>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" type="button" data-sheet-open="#demo-sheet">Open sheet</button>
+          <button class="btn btn-secondary" type="button" data-dialog-open="#demo-dialog">Open confirm dialog</button>
+        </div>
+      </section>
+
+      <!-- ============ SHELL ============ -->
+      <section id="shell" class="mt-6">
+        <h1 class="mb-2">Shell &amp; modes</h1>
+        <p class="muted text-sm mb-4">Espresso sidebar in both themes (§6.7). Mode is an org-level lens: simple trims the sidebar to daily jobs + money + team and relaxes density; pro shows everything with dense tables. Use the mock toolbar (bottom-right) to flip modes and theme. The full shell lives in <a href="../shell/ui.html">shell/ui.html</a>.</p>
+        <div class="card">
+          <div class="grid cols-2 gap-4">
+            <div>
+              <h3 class="mb-2">Simple mode</h3>
+              <ul class="text-sm muted" style="list-style:disc;padding-left:20px">
+                <li>Sidebar trimmed (SIMPLE_TITLES) + "Show all features" (owner)</li>
+                <li>Content ≤1160px, base 15px, KPI values 30px</li>
+                <li>Pro-only columns hidden via <code>data-col="pro"</code></li>
+                <li>Mobile bottom bar (&lt;1024px, max 5 destinations)</li>
+                <li>Pro suggestion card when org outgrows simple</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="mb-2">Pro mode</h3>
+              <ul class="text-sm muted" style="list-style:disc;padding-left:20px">
+                <li>Full sidebar, all modules</li>
+                <li>Dense tables (36px rows), batch ops, exports</li>
+                <li>Multi-column forms, filter rows always visible</li>
+                <li>Simple-only columns hidden via <code>data-col="simple"</code></li>
+                <li>Routes are never gated by mode — lens only</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Sheet demo -->
+<div class="backdrop" data-sheet-scrim></div>
+<aside class="sheet" id="demo-sheet" role="dialog" aria-label="Edit unit">
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">Edit unit</div>
+      <div class="sheet-desc">A-12 · Sunrise Apartments — changes are audited.</div>
+    </div>
+    <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="sheet-body">
+    <div class="form-grid">
+      <div class="field span-2"><label>Unit name</label><input class="input" value="A-12" /></div>
+      <div class="field"><label>Bedrooms</label><select class="select"><option>2</option><option>1</option></select></div>
+      <div class="field"><label>Rent (KES)</label><input class="input tabular" value="45,000" /></div>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+    <button class="btn btn-primary" type="button" data-sheet-close data-toast="Unit updated">Save changes</button>
+  </div>
+</aside>
+
+<!-- Dialog demo -->
+<div class="backdrop" data-dialog-scrim></div>
+<div class="dialog" id="demo-dialog" role="alertdialog" aria-label="Delete unit">
+  <h2>Delete unit A-12?</h2>
+  <p class="desc">This moves the unit to trash. Occupants and leases keep their history. Type your password to confirm — this is the real gate, not this dialog.</p>
+  <div class="field mt-4"><label>Current password</label><input class="input" type="password" placeholder="••••••••" /></div>
+  <div class="action-row mt-4">
+    <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+    <button class="btn btn-danger" type="button" data-dialog-close data-toast="Unit moved to trash" data-toast-kind="danger">Delete unit</button>
+  </div>
+</div>
+
+<!-- Mock toolbar -->
+<div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+  <span class="mt-label">mock</span>
+  <div class="seg" role="group" aria-label="Mode">
+    <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+    <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+  </div>
+  <div class="seg" role="group" aria-label="Theme">
+    <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+    <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+  </div>
+  <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+</div>
+
+<template id="mock-notes-tpl">
+  <h3>Purpose</h3>
+  <p>Anatomy reference for every mock in <code>doc/UI/</code>. All page mocks reuse these class names; the implementing agent maps them to the real shadcn/ui + app components.</p>
+  <h3>Token discipline</h3>
+  <ul>
+    <li>Only hexes from <code>ui-design-system2.md</code> — they are baked into <code>_shared/mock.css</code>.</li>
+    <li>Terracotta = primary actions + selection. Teal = links + wayfinding + tips. Never swap.</li>
+    <li>Every text/bg pair must pass AA in light <em>and</em> dark (toggle top-right of the toolbar).</li>
+  </ul>
+  <h3>States to check before a page mock is "done"</h3>
+  <ol>
+    <li>Both modes via the toolbar (simple + pro) — and dark in each.</li>
+    <li>Loading (skeleton), empty, error, filtered-empty states present.</li>
+    <li>Tables carry <code>data-stack</code> + <code>data-label</code> cells for the mobile card view.</li>
+    <li>Pro-only / simple-only columns tagged <code>data-col</code>.</li>
+    <li>Touch targets ≥44px on coarse pointers (resize emulation).</li>
+  </ol>
+</template>
+
+<script src="../_shared/mock.js?v=34"></script>
+</body>
+</html>

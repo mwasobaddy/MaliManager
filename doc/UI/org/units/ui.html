@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Units — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/units — tenant.units.index (organisation/unit/index.tsx)
+  Org-wide units table with photo thumbnails. Sheets are URL-driven
+  (?create=1 / ?mode=view&unit=N / ?mode=edit&unit=N / ?filters=1).
+  Simple: search + filters only; Pro adds Import/Export + Photos column.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="units"
+      data-crumbs="Units" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Units</h1>
+      <p class="muted text-sm mt-1">Every rentable unit across your properties, with the photos attached to each.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-add">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Add unit</span>
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search unit, type or property…" aria-label="Search units" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import from CSV" data-sheet-open="#sheet-import" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-sheet-open="#sheet-export" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+
+    <div class="bulk-bar">
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 unit moved to trash" data-toast-kind="danger">Delete unit</button>
+      </div>
+    </div>
+
+    <table class="table" data-stack>
+      <thead>
+        <tr>
+          <th><input class="checkbox" type="checkbox" aria-label="Select all units" /></th>
+          <th>Unit</th><th>Property</th><th class="num">Rent</th><th>Status</th>
+          <th class="num" data-col="pro">Photos</th><th aria-label="Actions" style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Unit"><div class="flex items-center gap-3"><span class="thumb"><svg class="ic"><use href="#i-image"></use></svg></span>
+            <div><div style="font-weight:500">A-12</div><div class="row-sub">2 Bedroom</div></div></div></td>
+          <td data-label="Property"><div class="flex items-center gap-2 text-xs"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Sunrise Apartments</div></td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>45,000<span class="muted"> /mo</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-home"></use></svg>Occupied</span></td>
+          <td data-label="Photos" class="num" data-col="pro">4</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View unit A-12" aria-label="View unit A-12" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" data-tooltip="Edit" aria-label="Edit unit A-12"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="Occupied units cannot be deleted. End the lease first." aria-label="Delete unit A-12" disabled><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Unit"><div class="flex items-center gap-3"><span class="thumb"><svg class="ic"><use href="#i-image"></use></svg></span>
+            <div><div style="font-weight:500">B-03</div><div class="row-sub">1 Bedroom</div></div></div></td>
+          <td data-label="Property"><div class="flex items-center gap-2 text-xs"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Sunrise Apartments</div></td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>28,000<span class="muted"> /mo</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-home"></use></svg>Occupied</span></td>
+          <td data-label="Photos" class="num" data-col="pro">2</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View unit B-03" aria-label="View unit B-03" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" data-tooltip="Edit" aria-label="Edit unit B-03"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="Occupied units cannot be deleted. End the lease first." aria-label="Delete unit B-03" disabled><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Unit"><div class="flex items-center gap-3"><span class="thumb"><svg class="ic"><use href="#i-image"></use></svg></span>
+            <div><div style="font-weight:500">D-14</div><div class="row-sub">2 Bedroom</div></div></div></td>
+          <td data-label="Property"><div class="flex items-center gap-2 text-xs"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Sunrise Apartments</div></td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>42,000<span class="muted"> /mo</span></td>
+          <td data-label="Status"><span class="badge badge-neutral"><svg class="ic"><use href="#i-door-open"></use></svg>Vacant</span></td>
+          <td data-label="Photos" class="num" data-col="pro">5</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View unit D-14" aria-label="View unit D-14" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" data-tooltip="Edit" aria-label="Edit unit D-14"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete unit D-14"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Unit"><div class="flex items-center gap-3"><span class="thumb"><svg class="ic"><use href="#i-image"></use></svg></span>
+            <div><div style="font-weight:500">E-05</div><div class="row-sub">Studio</div></div></div></td>
+          <td data-label="Property"><div class="flex items-center gap-2 text-xs"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Kilimani Heights</div></td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>17,000<span class="muted"> /mo</span></td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-wrench"></use></svg>Maintenance</span></td>
+          <td data-label="Photos" class="num" data-col="pro">0</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View unit E-05" aria-label="View unit E-05" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" data-tooltip="Edit" aria-label="Edit unit E-05"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete unit E-05"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Unit"><div class="flex items-center gap-3"><span class="thumb"><svg class="ic"><use href="#i-image-off"></use></svg></span>
+            <div><div style="font-weight:500">A-02</div><div class="row-sub">—</div></div></div></td>
+          <td data-label="Property"><div class="flex items-center gap-2 text-xs"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Sunrise Apartments</div></td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>26,000<span class="muted"> /mo</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-home"></use></svg>Occupied</span></td>
+          <td data-label="Photos" class="num" data-col="pro">0</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View unit A-02" aria-label="View unit A-02" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" data-tooltip="Edit" aria-label="Edit unit A-02"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="Occupied units cannot be deleted. End the lease first." aria-label="Delete unit A-02" disabled><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Page 1 of 2 (87 units)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of units.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-status" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-status" /> Vacant</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-status" /> Occupied</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-status" /> Maintenance</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Property</legend>
+        <button class="btn btn-secondary btn-sm" type="button">Any property</button>
+        <span class="hint block text-xs muted mt-1">Pick a property from the filter list below.</span>
+        <div class="flex gap-2 wrap mt-3">
+          <button class="chip chip-toggle" type="button" aria-pressed="false">Sunrise Apartments</button>
+          <button class="chip chip-toggle" type="button" aria-pressed="false">Kilimani Heights</button>
+          <button class="chip chip-toggle" type="button" aria-pressed="false">Kiambu Land Holdings</button>
+        </div>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Add unit -->
+  <aside class="sheet" id="sheet-add" role="dialog" aria-label="Add unit">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add unit</div><div class="sheet-desc">Rental units live under a property — pick the building first.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="au-prop">Property <span class="req"></span></label>
+          <select class="select" id="au-prop"><option value="" selected>Choose a property…</option><option>Sunrise Apartments</option><option>Kilimani Heights</option></select></div>
+        <div class="field"><label for="au-name">Unit name <span class="req"></span></label>
+          <input class="input" id="au-name" placeholder="A1" />
+          <span class="error"><svg class="ic ic-sm"><use href="#i-alert-circle"></use></svg>A unit called “A1” already exists in Sunrise Apartments.</span></div>
+        <div class="field" data-col="pro"><label for="au-type">Type</label>
+          <select class="select" id="au-type"><option value="" selected>Select a type…</option><option>Studio</option><option>1 Bedroom</option><option>2 Bedroom</option></select></div>
+        <div class="field"><label for="au-freq">Billing frequency</label>
+          <select class="select" id="au-freq"><option selected>Monthly</option><option>Weekly</option><option>Daily</option><option>Yearly</option></select></div>
+        <div class="field"><label for="au-rent">Rent amount</label>
+          <input class="input tabular" id="au-rent" placeholder="25000" />
+          <span class="hint">Amount the tenant pays each month.</span></div>
+      </div>
+      <div class="section-h" data-col="pro"><h3>Utility charges (optional)</h3></div>
+      <p class="text-sm muted" data-col="pro">Tick what this unit pays for — water, garbage and the rest start billing it without another trip to each charge sheet. Amounts are per unit, every period.</p>
+      <label class="radio-row" data-col="pro" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" checked /> Water
+        <span class="muted text-xs" style="margin-left:auto">Metered</span></label>
+      <label class="radio-row" data-col="pro" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" checked /> Garbage
+        <span class="muted text-xs" style="margin-left:auto">Every period</span>
+        <input class="input tabular" style="width:110px;height:30px" value="500" /></label>
+      <div class="field mt-4" data-col="pro"><label class="text-xs">Photos (optional)</label>
+        <label class="file-input">+ Add photos <span class="hint" style="display:block">Up to 12 · JPG, PNG, WebP, 8 MB each</span></label></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Unit added">Add unit</button>
+    </div>
+  </aside>
+
+  <!-- Edit unit -->
+  <aside class="sheet" id="sheet-edit" role="dialog" aria-label="Edit unit">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Edit unit A-12</div><div class="sheet-desc">Change the letting details. Occupancy follows the lease, not this form.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="eu-prop">Property</label>
+          <select class="select" id="eu-prop"><option selected>Sunrise Apartments</option><option>Kilimani Heights</option></select></div>
+        <div class="field"><label for="eu-name">Unit name <span class="req"></span></label>
+          <input class="input" id="eu-name" value="A-12" /></div>
+        <div class="field" data-col="pro"><label for="eu-type">Type</label>
+          <select class="select" id="eu-type"><option>Studio</option><option selected>2 Bedroom</option></select></div>
+        <div class="field"><label for="eu-freq">Billing frequency</label>
+          <select class="select" id="eu-freq"><option selected>Monthly</option><option>Weekly</option><option>Yearly</option></select></div>
+        <div class="field"><label for="eu-rent">Rent amount</label>
+          <input class="input tabular" id="eu-rent" value="45000" /></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Unit updated">Save changes</button>
+    </div>
+  </aside>
+
+  <!-- View unit -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="View unit">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Unit A-12</div><div class="sheet-desc">Photos and letting details for this unit.</div></div>
+      <div class="flex gap-2">
+        <button class="btn btn-sm btn-secondary" type="button" data-sheet-open="#sheet-edit"><svg class="ic ic-sm"><use href="#i-pencil"></use></svg>Edit</button>
+        <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--bordered">
+        <dt>Name</dt><dd>A-12</dd>
+        <dt data-col="pro">Reference</dt><dd class="mono" data-col="pro">a-12</dd>
+        <dt>Property</dt><dd>Sunrise Apartments</dd>
+        <dt>Type</dt><dd>2 Bedroom</dd>
+        <dt>Status</dt><dd><span class="badge badge-success"><svg class="ic"><use href="#i-home"></use></svg>Occupied</span></dd>
+        <dt>Rent amount</dt><dd class="tabular">KES 45,000 / month</dd>
+        <dt>Deposit</dt><dd class="tabular">KES 45,000</dd>
+      </dl>
+      <div class="section-h"><h3>Photos (4)</h3></div>
+      <div class="grid cols-3 gap-2">
+        <div class="thumb" style="width:100%;height:90px;border-radius:8px"><svg class="ic"><use href="#i-image"></use></svg></div>
+        <div class="thumb" style="width:100%;height:90px;border-radius:8px"><svg class="ic"><use href="#i-image"></use></svg></div>
+        <div class="thumb" style="width:100%;height:90px;border-radius:8px"><svg class="ic"><use href="#i-image"></use></svg></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+    </div>
+  </aside>
+
+  <!-- CSV export -->
+  <aside class="sheet" id="sheet-export" role="dialog" aria-label="Export CSV">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Export CSV</div><div class="sheet-desc">Choose the rows and columns to include.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Rows</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="x-rows" checked /> All matching
+          <span class="hint">Every row matching everything — no filters are active. Ignores pagination — 87 rows in total.</span></label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="x-rows" /> Current page
+          <span class="hint">Only the 20 rows visible on page 1.</span></label>
+      </fieldset>
+      <div class="section-h"><h3>Columns (9 of 9)</h3>
+        <button class="btn-link text-xs" type="button">Deselect all</button></div>
+      <div class="grid cols-3 gap-2">
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> ID</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Name</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Type</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Billing frequency</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Rent amount</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Status</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Property</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Photos</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Created at</label>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Export started">Export</button>
+    </div>
+  </aside>
+
+  <!-- CSV import -->
+  <aside class="sheet" id="sheet-import" role="dialog" aria-label="Import units">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Import units</div>
+        <div class="sheet-desc">Upload a CSV shaped like the export to create units, or update them by ID. The Photos column is read-only metadata — images cannot travel in a CSV.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <p class="text-sm"><b>Required:</b> Name, Property</p>
+      <p class="text-sm muted mt-1">Optional: ID (match to update), Type, Billing frequency (daily, weekly, monthly, yearly), Rent amount, Status (vacant or maintenance), Photos (ignored), Created at (ignored).</p>
+      <label class="file-input mt-4">Choose a CSV file…</label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Import complete">Import</button>
+    </div>
+  </aside>
+
+  <!-- Delete dialog -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete unit">
+    <h2>Delete D-14?</h2>
+    <p class="desc">This removes the unit and its photos. Occupied units cannot be deleted — end the lease first.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Unit moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/unit/index.tsx</code> — <code>tenant.units.index</code> (<code>/units</code>), <code>sub-permission:unit.manage</code>. Also hosts deep-links <code>/units/{id}</code> (redirect → <code>?mode=view&amp;unit={id}</code>), <code>/units/export</code>, <code>/units/import</code>.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> search + Filters only; Photos column hidden; rows stay 46px; bulk bar unchanged.</li>
+      <li><b>Pro:</b> Import/Export (teal toolbar icons) + Photos count column; 36px dense rows.</li>
+    </ul>
+    <h3>Sheets & gates</h3>
+    <ul>
+      <li>Add unit: property picker first; plan-cap warning; utility-charges checkbox section only when the property has charges; PhotoPicker.</li>
+      <li>Edit sheet mirrors add, plus existing-photo tiles with cover ring + "Set as cover", and Property disabled when occupied.</li>
+      <li>Delete: single = no password, occupied disabled with tooltip; bulk → <code>tenant.trash.bulk</code>, "Occupied units are skipped."</li>
+      <li>Row click opens the view sheet; whole-row keyboard Enter/Space.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>BulkDeleteBar</code>, <code>ResponsiveOverlay</code> + <code>OverlayFooter</code>, <code>CsvExportSheet</code>, <code>CsvImportSheet</code>, <code>PhotoPicker</code>, <code>SearchableSelect</code>, <code>FrequencySelect</code>, <code>TableOverflowMenu</code> (mobile).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

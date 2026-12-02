@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI assistant — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/assistant — tenant.assistant.page + history + conversation
+  Three screens: chat, conversation history, read-only transcript.
+  The floating FAB + widget (AppLayout) is noted in Notes.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav=""
+      data-crumbs="Assistant" data-user="WK" data-username="Wanjiku Kamau" data-bell="3">
+
+  <!-- ============ SCREEN 1 — chat ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1 style="font-size:17px">AI assistant</h1>
+      <p class="muted text-sm mt-1">Ask about your portfolio — vacancy, expenses, leases, maintenance. The assistant retrieves live data for you.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening /assistant/history">
+        <svg class="ic ic-sm"><use href="#i-history"></use></svg>History</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="New chat started">
+        <svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+    </div>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">Which leases expire in the next 60 days?</div>
+      <div class="bubble bubble-ai">
+        <p>Two active leases end in the next 60 days:</p>
+        <p>• <b>Daniel Otieno</b> — B-03, Sunrise Apartments. Ends 12 Feb 2027 (14 days) · KES 28,000/mo.<br>
+           • <b>Fatuma Ali</b> — D-08, Sunrise Apartments. Ends 11 Mar 2027 (41 days) · KES 22,000/mo.</p>
+        <p>Want me to draft a renewal letter with the suggested rent for either one?</p>
+      </div>
+      <div class="chart-artifact" data-col="pro">
+        <div class="ca-title">Lease endings · next 60 days</div>
+        <svg viewBox="0 0 220 60" role="img" aria-label="Two leases ending within 60 days" style="width:100%;height:auto">
+          <g fill="var(--chart-1)">
+            <rect x="10" y="34" width="70" height="22" rx="2"/>
+            <rect x="100" y="18" width="70" height="38" rx="2"/>
+          </g>
+          <g fill="var(--text-muted)" font-size="9" font-family="inherit">
+            <text x="10" y="12">14 days</text><text x="100" y="12">41 days</text>
+          </g>
+        </svg>
+      </div>
+      <div class="bubble bubble-user">What rent is outstanding this month?</div>
+      <div class="bubble bubble-ai">KES 48,750 is outstanding across 6 leases — 3 are in Sunrise Apartments (KES 37,000) and 3 in Kilimani Heights (KES 11,750). Daniel Otieno is the largest at KES 28,000, 45 days late.</div>
+      <div class="muted text-xs">Thinking…</div>
+    </div>
+    <div class="composer">
+      <input class="input" placeholder="Ask a question…" aria-label="Ask the assistant" />
+      <button class="btn btn-primary" type="button" aria-label="Send message" data-toast="Assistant is thinking…">
+        <svg class="ic"><use href="#i-send"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 2 — empty/new chat ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Empty state (new chat):</b> "Try asking:" plus bordered prompt chips. This is the first thing a user sees.</span>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-log">
+      <div class="muted text-sm">Try asking:</div>
+      <button class="prompt-chip" type="button" data-toast="Question sent">How many units are vacant right now, by property?</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">What rent is outstanding this month?</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">Which leases expire in the next 60 days?</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">Show my open maintenance backlog by priority.</button>
+      <button class="prompt-chip" type="button" data-toast="Question sent">Summarise expenses by category this year.</button>
+    </div>
+    <div class="composer">
+      <input class="input" placeholder="Ask a question…" aria-label="Ask the assistant" />
+      <button class="btn btn-primary" type="button" aria-label="Send message"><svg class="ic"><use href="#i-send"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 3 — history ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Second screen:</b> <code>organisation/assistant/history.tsx</code> — <code>tenant.assistant.history</code>. "Resume" opens the floating widget with that conversation; trash uses a native confirm.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to /assistant"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Assistant</button>
+      <div>
+        <h1 style="font-size:17px">Conversation history</h1>
+        <p class="muted text-sm mt-1">3 conversations</p>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" data-toast="New chat started"><svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+  </div>
+
+  <div class="flex flex-col gap-2 mt-4">
+    <div class="card" style="padding:14px 16px;cursor:pointer">
+      <div class="flex items-center gap-3">
+        <div class="row-main">
+          <div class="t">Lease expiries and outstanding rent</div>
+          <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Today · 4 messages</div>
+          <div class="text-xs muted mt-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Two active leases end in the next 60 days… KES 48,750 is outstanding across 6 leases.</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted (confirm shown in real app)" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:14px 16px;cursor:pointer">
+      <div class="flex items-center gap-3">
+        <div class="row-main">
+          <div class="t">Vacancy by property</div>
+          <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Yesterday · 2 messages</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:14px 16px;cursor:pointer">
+      <div class="flex items-center gap-3">
+        <div class="row-main">
+          <div class="t">Maintenance backlog by priority</div>
+          <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>3 days ago · 6 messages</div>
+        </div>
+        <div class="flex gap-1">
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 4 — conversation detail ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Third screen:</b> <code>organisation/assistant/conversation.tsx</code> — <code>tenant.assistant.conversation</code>. Read-only transcript; no composer.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to history"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>History</button>
+      <div>
+        <h1 style="font-size:17px">Lease expiries and outstanding rent</h1>
+        <p class="muted text-sm mt-1">December 1, 2026</p>
+      </div>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" data-toast="Floating assistant opened">Continue chatting</button>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">Which leases expire in the next 60 days?</div>
+      <div class="bubble bubble-ai">Two active leases end in the next 60 days: Daniel Otieno — B-03 (14 days) and Fatuma Ali — D-08 (41 days).</div>
+      <div class="bubble bubble-user">What rent is outstanding this month?</div>
+      <div class="bubble bubble-ai">KES 48,750 across 6 leases.</div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>organisation/assistant/index.tsx</code> — <code>tenant.assistant.page</code> (<code>/assistant</code>), <code>ai.use</code> + <code>lease.manage_templates</code>. Config wrapper over <code>shared/assistant-page</code>.</li>
+      <li><code>history.tsx</code> — <code>tenant.assistant.history</code>; <code>conversation.tsx</code> — <code>tenant.assistant.conversation</code>.</li>
+    </ul>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> chat + quick prompts. No chart artifacts.</li>
+      <li><b>Pro:</b> chart artifacts inside replies (the <code>AssistantChart</code> block, tagged <code>data-col="pro"</code> in the mock); full transcript features.</li>
+    </ul>
+    <h3>States & layout</h3>
+    <ul>
+      <li>Disabled: "AI is not configured yet. An owner can add an API key under Organization → AI settings, or you can add a personal key in Settings → AI." — replaces the chat box.</li>
+      <li>Busy: "Thinking…" + disabled input. Error: red bubble "Something went wrong." (+ detail).</li>
+      <li>Every page also has the floating assistant FAB (Sparkles, 56px) with the same chat engine — the page is the expanded version.</li>
+      <li>"Resume" opens the floating widget (does not navigate); the transcript has no composer.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>shared/assistant-page.tsx</code>, <code>assistant-chat.tsx</code>, <code>shared/conversation-history.tsx</code>, <code>shared/conversation-detail.tsx</code>, <code>AssistantChart</code>, <code>requestAssistantResume</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

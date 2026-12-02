@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Audit log — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/audit — tenant.audit.{index,show}
+  P-lean: modes render identically except the Pro-only IP column. Audit is
+  governance; density should not hide evidence.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="audit"
+      data-crumbs="Audit log" data-user="WK" data-username="Wanjiku Kamau" data-bell="3">
+
+  <!-- ============ SCREEN 1 — index ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1 style="font-size:17px">Audit log</h1>
+      <p class="muted text-sm mt-1">A record of actions taken across your organization.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" data-toast="Audit CSV export started">
+      <svg class="ic ic-sm"><use href="#i-download"></use></svg>Export CSV</button>
+  </div>
+
+  <!-- Results -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search description, actor or resource…" aria-label="Search audit log" />
+      <button class="filter-btn" type="button" aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg></button>
+    </div>
+    <table class="table" data-stack>
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th><th>Description</th><th data-col="pro">IP</th><th style="text-align:right">View</th></tr></thead>
+      <tbody>
+        <tr>
+          <td data-label="Time" class="muted">01 Dec 2026 09:14</td>
+          <td data-label="Actor"><a class="entity" href="#">Wanjiku Kamau</a></td>
+          <td data-label="Action"><span class="badge badge-neutral mono" style="font-weight:500">updated</span></td>
+          <td data-label="Resource">Lease #104</td>
+          <td data-label="Description">Amended rent from KES 26,000 to KES 28,000 effective 01 Aug 2026.</td>
+          <td data-label="IP" class="muted" data-col="pro">197.232.10.4</td>
+        <td data-label="View" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View audit entry" aria-label="View audit entry" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button></td></tr>
+        <tr>
+          <td data-label="Time" class="muted">30 Nov 2026 16:02</td>
+          <td data-label="Actor"><a class="entity" href="#">James Kariuki</a></td>
+          <td data-label="Action"><span class="badge badge-neutral mono" style="font-weight:500">created</span></td>
+          <td data-label="Resource">Maintenance request #88</td>
+          <td data-label="Description">Logged "Kitchen tap leaking" for B-03.</td>
+          <td data-label="IP" class="muted" data-col="pro">41.90.64.12</td>
+        <td data-label="View" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View audit entry" aria-label="View audit entry" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button></td></tr>
+        <tr>
+          <td data-label="Time" class="muted">29 Nov 2026 11:47</td>
+          <td data-label="Actor">System</td>
+          <td data-label="Action"><span class="badge badge-neutral mono" style="font-weight:500">deleted</span></td>
+          <td data-label="Resource">Payment #512</td>
+          <td data-label="Description">Soft-deleted duplicate M-Pesa receipt QFJ8X2K9.</td>
+          <td data-label="IP" class="muted" data-col="pro">—</td>
+        <td data-label="View" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View audit entry" aria-label="View audit entry" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button></td></tr>
+        <tr>
+          <td data-label="Time" class="muted">28 Nov 2026 08:40</td>
+          <td data-label="Actor"><a class="entity" href="#">Grace Muthoni</a></td>
+          <td data-label="Action"><span class="badge badge-neutral mono" style="font-weight:500">updated</span></td>
+          <td data-label="Resource">Occupant #63</td>
+          <td data-label="Description">Moved occupant out of C-07; deposit refund auto-filed.</td>
+          <td data-label="IP" class="muted" data-col="pro">197.232.10.9</td>
+        <td data-label="View" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View audit entry" aria-label="View audit entry" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button></td></tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 12 (178 entries)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button">3</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <!-- View entry — sheet, not a page -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Audit entry">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Audit entry</div>
+        <div class="sheet-desc">01 Dec 2026 09:14 · updated · Lease #104</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--bordered">
+        <dt>When</dt><dd>01 Dec 2026 09:14</dd>
+        <dt>Action</dt><dd>updated</dd>
+        <dt>Category</dt><dd>lease</dd>
+        <dt>Description</dt><dd>Amended rent from KES 26,000 to KES 28,000 effective 01 Aug 2026.</dd>
+        <dt>Actor</dt><dd>Wanjiku Kamau (wanjiku@sunrise.co.ke)</dd>
+        <dt>Resource</dt><dd>Lease #104</dd>
+        <dt data-col="pro">IP address</dt><dd class="mono" data-col="pro">197.232.10.4</dd>
+        <dt>User agent</dt><dd class="text-xs muted">Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/537.36</dd>
+      </dl>
+      <div class="section-h"><h3>Context</h3></div>
+      <dl class="dl dl--bordered">
+        <dt>Subject type</dt><dd>App\Models\Lease</dd>
+        <dt>Subject id</dt><dd class="mono">104</dd>
+      </dl>
+      <pre class="mono" style="background:var(--bg-base);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:11.5px;overflow:auto;margin:12px 0 0">{
+  "old": { "rent_amount": "26000.00" },
+  "new": { "rent_amount": "28000.00" },
+  "effective_from": "2026-08-01"
+}</pre>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-secondary" type="button" data-toast="Opening lease 104">Open lease</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the audit log. Filters apply explicitly, never as you type.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="af-actor">Actor</label>
+          <input class="input" id="af-actor" placeholder="Name or email" /></div>
+        <div class="field"><label for="af-action">Action</label>
+          <select class="select" id="af-action"><option value="" selected>Any action</option><option>created</option><option>updated</option><option>deleted</option></select></div>
+        <div class="field"><label for="af-resource">Resource</label>
+          <select class="select" id="af-resource"><option value="" selected>Any resource</option><option>Lease</option><option>Occupant</option><option>Payment</option><option>Expense</option><option>Maintenance request</option></select></div>
+        <div class="field"><label for="af-from">From</label><input class="input" id="af-from" type="date" /></div>
+        <div class="field"><label for="af-to">To</label><input class="input" id="af-to" type="date" /></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>organisation/audit/index.tsx</code> — <code>tenant.audit.index</code> (<code>/audit</code>), <code>audit.view</code>. Filters are explicitly applied (no debounce); 15/page.</li>
+      <li><code>organisation/audit/show.tsx</code> — <code>tenant.audit.show</code>: overview + context JSON.</li>
+    </ul>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>P-lean:</b> audit is governance — the Simple and Pro renders are identical except the Pro-only IP column and CSV export. Never hide evidence in Simple.</li>
+    </ul>
+    <h3>Rules</h3>
+    <ul>
+      <li>Export follows viewing on tenant today (<code>audit.view</code> authorises both). If we split it, add <code>audit.export</code> and hide the button without it — platform already splits (<code>exportAudit</code>).</li>
+      <li>Actor links to the entry; "System" when null. Resource is "{Type} #{id}" or —.</li>
+      <li>Empty: "No audit entries yet — actions across your organization will appear here."</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>AuditController</code> + spatie activitylog; <code>DataTable</code>; <code>Pagination</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

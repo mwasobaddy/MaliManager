@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deposit refunds — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/deposit-refunds — tenant.deposit-refunds.index (organisation/deposit-refunds/index.tsx)
+  One sheet carries a state-driven stack of workflow boxes. Simple leads with
+  one-click settle; Pro surfaces the formal two-person flow (review +
+  decision) and the settings strip.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="deposit-refunds"
+      data-crumbs="Deposit refunds" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Deposit refunds</h1>
+      <p class="muted text-sm mt-1">Return a deposit to an occupant. Money leaving the organization needs an approval before it is paid.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-request">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Request refund</span>
+    </button>
+  </div>
+
+  <!-- Settings strip (Pro) -->
+  <div class="card mt-4" data-col="pro">
+    <div class="flex items-center gap-4 wrap">
+      <div style="flex:1;min-width:260px">
+        <div class="text-sm"><b>Formal flow</b> <span class="muted">— Inspection, review, then two-person sign-off. Payouts over the threshold need a second approver.</span></div>
+      </div>
+      <div class="flex items-center gap-3 wrap">
+        <label class="text-sm muted">Second approval over (KES)</label>
+        <input class="input tabular" style="width:120px" placeholder="No limit" value="20,000" aria-label="Second approval threshold" />
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Formal flow</label>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Refund settings saved">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search occupant…" aria-label="Search refunds" />
+      <span class="ml-auto"></span>
+      <select class="select" style="width:190px" aria-label="Filter by status">
+        <option selected>All statuses</option><option>Awaiting inspection</option><option>In review</option>
+        <option>Pending</option><option>Approved</option><option>Rejected</option><option>Paid</option>
+      </select>
+    </div>
+    <table class="table" data-stack>
+      <thead>
+        <tr><th>Occupant</th><th class="num">Amount</th><th>Status</th><th>Requested</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Occupant"><div style="font-weight:500">Daniel Otieno</div><div class="row-sub">B-03 · Sunrise Apartments</div></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>28,000</td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-clipboard-check"></use></svg>Awaiting inspection</span></td>
+          <td data-label="Requested"><div class="text-xs">Wanjiku Kamau</div><div class="row-sub">28 Nov 2026</div></td>
+          <td data-label="Actions" style="text-align:right"><button class="icon-btn" type="button" data-tooltip="View refund for Daniel Otieno" aria-label="View refund for Daniel Otieno" data-sheet-open="#sheet-view" style="color:var(--primary-text)"><svg class="ic"><use href="#i-banknote"></use></svg></button></td>
+        </tr>
+        <tr>
+          <td data-label="Occupant"><div style="font-weight:500">Amina Hassan</div><div class="row-sub">C-07 · Sunrise Apartments</div></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>18,000</td>
+          <td data-label="Status"><span class="badge badge-neutral"><svg class="ic"><use href="#i-clock"></use></svg>In review</span></td>
+          <td data-label="Requested"><div class="text-xs">James Kariuki</div><div class="row-sub">26 Nov 2026</div></td>
+          <td data-label="Actions" style="text-align:right"><button class="icon-btn" type="button" data-tooltip="View refund for Amina Hassan" aria-label="View refund for Amina Hassan" data-sheet-open="#sheet-view" style="color:var(--primary-text)"><svg class="ic"><use href="#i-banknote"></use></svg></button></td>
+        </tr>
+        <tr>
+          <td data-label="Occupant"><div style="font-weight:500">Fatuma Ali</div><div class="row-sub">D-08 · Sunrise Apartments</div></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>22,000</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Approved</span></td>
+          <td data-label="Requested"><div class="text-xs">Wanjiku Kamau</div><div class="row-sub">20 Nov 2026</div></td>
+          <td data-label="Actions" style="text-align:right"><button class="icon-btn" type="button" data-tooltip="View refund for Fatuma Ali" aria-label="View refund for Fatuma Ali" data-sheet-open="#sheet-view" style="color:var(--primary-text)"><svg class="ic"><use href="#i-banknote"></use></svg></button></td>
+        </tr>
+        <tr>
+          <td data-label="Occupant"><div style="font-weight:500">Grace Wanjiru</div><div class="row-sub">A-03 · Sunrise Apartments</div></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>58,000</td>
+          <td data-label="Status"><span class="badge badge-info"><svg class="ic"><use href="#i-check"></use></svg>Paid</span></td>
+          <td data-label="Requested"><div class="text-xs">Wanjiku Kamau</div><div class="row-sub">02 Nov 2026</div></td>
+          <td data-label="Actions" style="text-align:right"><button class="icon-btn" type="button" data-tooltip="View refund for Grace Wanjiru" aria-label="View refund for Grace Wanjiru" data-sheet-open="#sheet-view" style="color:var(--primary-text)"><svg class="ic"><use href="#i-banknote"></use></svg></button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (4 refunds)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Request -->
+  <aside class="sheet" id="sheet-request" role="dialog" aria-label="Request a refund">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Request a refund</div>
+        <div class="sheet-desc">The amount cannot exceed the deposit held for the lease.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Lease <span class="req"></span></label>
+          <select class="select"><option value="" selected>Choose a lease</option><option>Daniel Otieno — B-03</option><option>Amina Hassan — C-07</option></select>
+          <span class="hint">Deposit held: KES 28,000</span></div>
+        <div class="field"><label>Amount <span class="req"></span></label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" type="number" step="0.01" min="0.01" value="28000" /></div></div>
+        <div class="field"><label>Reason</label>
+          <textarea class="textarea" rows="3" maxlength="2000" placeholder="Lease ended, unit handed back in good condition."></textarea></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Refund requested — awaiting inspection">Request refund</button>
+    </div>
+  </aside>
+
+  <!-- View refund (state-driven stack) -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Refund detail">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Refund for Daniel Otieno</div>
+        <div class="sheet-desc">KES 28,000 · Awaiting inspection</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--bordered">
+        <dt>Unit</dt><dd>B-03 · Sunrise Apartments</dd>
+        <dt>Reason</dt><dd>Lease ended, unit handed back in good condition.</dd>
+        <dt>Requested</dt><dd>Wanjiku Kamau · 28 Nov 2026</dd>
+      </dl>
+
+      <!-- Deductions -->
+      <div class="section-h"><h3>Deductions · KES 3,500</h3>
+        <button class="btn btn-accent-outline btn-sm" type="button" data-collapse="#add-deduction"><svg class="ic ic-sm"><use href="#i-plus"></use></svg>Add deduction</button></div>
+      <div class="list-card-row">
+        <span class="thumb" style="width:64px;height:64px"><svg class="ic"><use href="#i-camera"></use></svg></span>
+        <div class="row-main"><div class="t">Broken window pane</div><div class="row-sub">Photo proof attached</div></div>
+        <div class="row-end"><span class="kes">KES</span>3,500
+          <button class="btn btn-danger-ghost btn-sm" type="button" data-toast="Deduction removed">Remove</button></div>
+      </div>
+      <div class="hidden mt-2" id="add-deduction" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;background:var(--bg-base)">
+        <div class="form-grid">
+          <div class="field span-2"><label class="text-xs">What was damaged <span class="req"></span></label><input class="input" placeholder="Broken window pane" /></div>
+          <div class="field"><label class="text-xs">Amount (KES) <span class="req"></span></label><input class="input tabular" placeholder="3500.00" /></div>
+          <div class="field"><label class="text-xs">Photo proof <span class="req"></span></label><label class="file-input" style="text-align:left;padding:8px">Choose images…</label></div>
+        </div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-secondary btn-sm" type="button" data-collapse="#add-deduction">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Deduction added">Add deduction</button>
+        </div>
+      </div>
+
+      <!-- Inspection summary -->
+      <div class="section-h"><h3>Inspection summary</h3></div>
+      <div class="card card--flat" style="background:var(--bg-base);padding:14px">
+        <p class="text-sm muted">2 photos can become a property inspection, with an AI condition summary.</p>
+        <button class="btn btn-secondary btn-sm mt-2" type="button" data-toast="Inspection generated from 2 photos"><svg class="ic ic-sm"><use href="#i-sparkles"></use></svg>Generate inspection summary</button>
+      </div>
+
+      <!-- One-click settle (simple flow) -->
+      <div class="section-h"><h3>One-click settle</h3></div>
+      <div class="card card--flat" style="background:var(--bg-base);padding:14px">
+        <p class="text-sm tabular">Deposit <span class="kes">KES</span> 28,000 − deductions <span class="kes">KES</span> 3,500 = payout <b>KES 24,500</b></p>
+        <p class="text-xs muted mt-1">First approval recorded by Wanjiku Kamau. A different approver must release payouts over KES 20,000.</p>
+        <div class="field mt-3"><label class="text-xs">Payment reference (optional)</label><input class="input mono" placeholder="M-Pesa CODE123" /></div>
+        <div class="flex gap-2 mt-3">
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Refund approved and paid">Approve &amp; pay</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Refund rejected">Reject instead</button>
+        </div>
+      </div>
+
+      <!-- Review (formal flow, Pro) -->
+      <div class="section-h" data-col="pro"><h3>Review the deductions</h3></div>
+      <div class="card card--flat" style="background:var(--bg-base);padding:14px" data-col="pro">
+        <p class="text-sm muted">Accepting sends the refund on for the final decision; sending back returns it to inspection with a note on what to fix.</p>
+        <div class="field mt-2"><label class="text-xs">Review note (required to send back)</label><textarea class="textarea" rows="2"></textarea></div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Deductions approved — moved to decision">Approve deductions</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Sent back to inspection">Send back</button>
+        </div>
+      </div>
+
+      <!-- Decision (formal, Pro) -->
+      <div class="section-h" data-col="pro"><h3>Decision</h3></div>
+      <div class="card card--flat" style="background:var(--bg-base);padding:14px" data-col="pro">
+        <div class="field"><label class="text-xs">Decision note (optional)</label><textarea class="textarea" rows="2"></textarea></div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Refund approved — awaiting payment">Approve</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Refund rejected">Reject</button>
+        </div>
+      </div>
+
+      <div class="alert alert-info mt-4"><svg class="ic"><use href="#i-info"></use></svg>
+        <div><strong>Status palette</strong> <div class="desc">Pending = neutral · Awaiting inspection = warning · In review = neutral · Approved = success · Rejected = danger · Paid = info.</div></div></div>
+    </div>
+  </aside>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/deposit-refunds/index.tsx</code> — <code>tenant.deposit-refunds.index</code> (<code>/deposit-refunds</code>), <code>sub-permission:lease.manage</code> (request side); decisions sit on <code>deposit.manage</code> / <code>approve</code> / <code>review</code>. Org-wide: a refund is about money held, not one property.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> one-click settle box leads — deposit − deductions = payout, Approve &amp; pay, Reject. Settings strip and the formal review/decision boxes hide.</li>
+      <li><b>Pro:</b> formal flow: settings strip (threshold + formal-flow toggle), review-the-deductions box, decision box. Matches the real <code>formal_refund_flow</code> org setting.</li>
+    </ul>
+    <h3>Rules & states</h3>
+    <ul>
+      <li>Two-person sign-off above the threshold: "First approval recorded by … A different approver must release payouts over KES …".</li>
+      <li>Deductions: add with photo proof; removable while <code>awaiting_inspection</code> (or simple-flow pending); "Submit for review" moves it on.</li>
+      <li>Inspection summary: AI ready / "connect AI" / generate from deduction photos.</li>
+      <li>Empty: "No refunds yet. Request one when an occupant leaves and the deposit has to be returned."</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>ResponsiveOverlay</code>, <code>ActionIconButton</code>, <code>LabelledIconButton</code>, <code>Pagination</code>. Workflow service holds the state machine — the sheet only renders the box for the current status.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

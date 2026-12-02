@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trash — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/trash — tenant.trash.index (organisation/trash/index.tsx)
+  Module-grouped soft deletes. P-lean: destructive governance, so modes are
+  identical apart from density notes; force delete always needs the password.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="trash"
+      data-crumbs="Trash" data-user="WK" data-username="Wanjiku Kamau" data-bell="3">
+
+  <!-- Heading -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Trash</h1>
+      <p class="muted text-sm mt-1">Soft-deleted rows, grouped by module. Restore what was removed by mistake, or delete it forever.</p>
+    </div>
+  </div>
+
+  <!-- Module chips -->
+  <div class="flex gap-2 wrap mt-4">
+    <button class="chip chip-toggle" type="button" aria-pressed="true">Units · 2</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Occupants · 1</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Inspections · 0</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Land parcels · 1</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Payments · 3</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Expenses · 1</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Maintenance · 0</button>
+    <button class="chip chip-toggle" type="button" aria-pressed="false">Staff · 0</button>
+  </div>
+
+  <!-- Module card -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <div style="font-size:13.5px;font-weight:600">2 trashed units</div>
+      <span class="ml-auto"></span>
+      <button class="btn btn-danger-ghost btn-sm" type="button" data-dialog-open="#dialog-empty">
+        <svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Empty trash
+      </button>
+    </div>
+    <table class="table" data-stack>
+      <thead><tr><th>Row</th><th>Deleted</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td data-label="Row"><div style="font-weight:500">D-14 · Sunrise Apartments</div></td>
+          <td data-label="Deleted" class="muted">30 Nov 2026 14:22</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-accent-outline btn-sm" type="button" data-dialog-open="#dialog-restore"><svg class="ic ic-sm"><use href="#i-refresh"></use></svg>Restore D-14</button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete D-14 forever" data-dialog-open="#dialog-force"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Row"><div style="font-weight:500">E-05 · Kilimani Heights</div></td>
+          <td data-label="Deleted" class="muted">28 Nov 2026 09:10</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-accent-outline btn-sm" type="button" data-dialog-open="#dialog-restore"><svg class="ic ic-sm"><use href="#i-refresh"></use></svg>Restore E-05</button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete E-05 forever" data-dialog-open="#dialog-force"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (2 units)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <!-- Empty whole-page state (renders instead when there is nothing):
+  <div class="card"><div class="empty">
+    <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-trash-2"></use></svg></span>
+    <h3>Trash is empty</h3>
+    <p>Deleted rows land here first, so nothing disappears by accident.</p>
+  </div></div>
+  -->
+
+  <!-- ============ DIALOGS ============ -->
+  <div class="backdrop" data-dialog-scrim></div>
+
+  <!-- Restore -->
+  <div class="dialog" id="dialog-restore" role="alertdialog" aria-label="Restore row">
+    <h2>Restore this row?</h2>
+    <p class="desc">The row returns to its list. Team access for staff logins needs a fresh invite.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-dialog-close data-toast="Row restored">Restore</button>
+    </div>
+  </div>
+
+  <!-- Force delete (password) -->
+  <div class="dialog" id="dialog-force" role="alertdialog" aria-label="Delete forever">
+    <h2>Delete this row forever?</h2>
+    <p class="desc">This cannot be undone. The row leaves the trash permanently.</p>
+    <div class="field mt-4"><label>Your password <span class="req"></span></label>
+      <input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Row permanently deleted" data-toast-kind="danger">Delete forever</button>
+    </div>
+  </div>
+
+  <!-- Empty module (password) -->
+  <div class="dialog" id="dialog-empty" role="alertdialog" aria-label="Empty trash">
+    <h2>Empty Units?</h2>
+    <p class="desc">Every trashed unit in your scope is permanently deleted. This cannot be undone.</p>
+    <div class="field mt-4"><label>Your password <span class="req"></span></label>
+      <input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Trash emptied" data-toast-kind="danger">Empty trash</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/trash/index.tsx</code> — <code>tenant.trash.index</code> (<code>/trash</code>). No module gate on the route: <code>TrashService</code> filters modules by each actor's delete gates, so scoped members only ever see their own rows.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>P-lean:</b> governance surface — Simple and Pro are identical. Restoring and force-deleting should not change with density.</li>
+    </ul>
+    <h3>Rules & states</h3>
+    <ul>
+      <li>Modules: Units, Occupants, Inspections, Land parcels, Land parcel sections, Payments, Expenses, Maintenance, Staff — chip per module with counts.</li>
+      <li>Restore: no password ("Team access for staff logins needs a fresh invite.").</li>
+      <li>Force delete + empty module: <b>password required</b>, red submit, "This cannot be undone."</li>
+      <li>Empty whole page: "Trash is empty — Deleted rows land here first, so nothing disappears by accident."</li>
+      <li>No bulk selection on this page — single-row actions only.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>TrashService</code>, <code>ConfirmDeleteOverlay</code> (requirePassword true for force/empty), <code>DataTable</code>, <code>Pagination</code> (only when &gt;1 page).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

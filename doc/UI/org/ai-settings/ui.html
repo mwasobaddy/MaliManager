@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI settings — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/ai-settings — tenant.ai-settings.edit (organisation/ai-settings/index.tsx)
+  Owner-only. Simple = provider + key + features + save; Pro = the governance
+  surface (base URL, extra roles, monthly cap, who-can-use, usage table).
+-->
+<body data-mode="simple" data-shell-context="property" data-active-nav="ai-settings"
+      data-crumbs="AI settings" data-user="WK" data-username="Wanjiku Kamau"
+      data-property="Sunrise Apartments" data-bell="3" data-pro-suggest="on">
+
+  <div>
+    <h1 style="font-size:17px">AI settings</h1>
+    <p class="muted text-sm mt-1">Bring your own LLM API key. Members you allow can use AI features with your key — usage is logged.</p>
+  </div>
+
+  <!-- Platform default notice -->
+  <div class="alert alert-info mt-4" data-col="pro">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <div><strong>Running on the shared platform default</strong> <span class="muted">(capped each month).</span>
+      <div class="desc">Add your own key below for higher limits and full control.</div></div>
+  </div>
+
+  <!-- Credential -->
+  <div class="card mt-4">
+    <div class="card-head"><h2>Credential</h2></div>
+    <div class="form-grid">
+      <div class="field"><label for="as-provider">Provider</label>
+        <select class="select" id="as-provider">
+          <option selected>OpenAI</option><option>Anthropic</option><option>DeepSeek</option><option>OpenRouter</option>
+          <option>NVIDIA (NIM)</option><option>Google Gemini</option><option>Groq</option><option>Mistral</option>
+          <option>Ollama (self-hosted)</option><option>Perplexity</option><option>xAI (Grok)</option><option>Z.ai (GLM)</option>
+          <option>ElevenLabs</option><option>Voyage AI</option><option>OpenCode (Console)</option>
+        </select></div>
+      <div class="field"><label for="as-model">Model</label>
+        <select class="select" id="as-model"><option selected>gpt-4o-mini ✓ tested</option><option>gpt-4.1 — ✓ tested</option><option>o4-mini</option></select>
+        <span class="hint" style="color:var(--status-success)">✓ Tested &amp; working with this assistant: gpt-4o-mini, gpt-4.1</span></div>
+      <div class="field span-2" data-col="pro"><label for="as-base">Base URL (optional — for proxies/self-hosted endpoints)</label>
+        <input class="input" id="as-base" type="url" placeholder="https://integrate.api.nvidia.com/v1" /></div>
+      <div class="field span-2"><label for="as-key">API key (current: ••••abcd)</label>
+        <div class="flex gap-2 items-center">
+          <input class="input" id="as-key" type="password" placeholder="Leave empty to keep current key" />
+          <span class="badge badge-success" style="flex:none"><svg class="ic"><use href="#i-check-circle"></use></svg>Key active</span>
+          <button class="btn btn-danger-ghost btn-sm" type="button" data-toast="Organization API key removed" data-toast-kind="danger">Remove key</button>
+        </div></div>
+      <div class="field" data-col="pro"><label for="as-roles">Extra roles allowed</label>
+        <input class="input" id="as-roles" placeholder="manager, caretaker" />
+        <span class="hint">Comma-separated role names, matched case-insensitively.</span></div>
+      <div class="field" data-col="pro"><label for="as-cap">Monthly token cap</label>
+        <input class="input tabular" id="as-cap" type="number" placeholder="No limit" />
+        <span class="hint">0 or empty means unlimited — dispatches past the cap are refused.</span></div>
+    </div>
+
+    <div class="section-h"><h3>Enabled features</h3></div>
+    <div class="grid cols-2 gap-2">
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Ask-your-data assistant</label>
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Maintenance triage</label>
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Content drafting</label>
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Predictive flags</label>
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Inspection reports</label>
+      <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Rent reminders</label>
+    </div>
+  </div>
+
+  <!-- Who can use it (Pro) -->
+  <div class="card mt-4" data-col="pro">
+    <div class="card-head"><h2>Who can use it</h2></div>
+    <label class="checkbox-row"><input class="checkbox" type="checkbox" /> All organization members</label>
+    <div style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:190px;overflow-y:auto;margin-top:10px">
+      <label class="checkbox-row" style="padding:8px 12px"><input class="checkbox" type="checkbox" checked /> <span>James Kariuki <span class="muted text-xs">james@sunrise.co.ke</span></span></label>
+      <label class="checkbox-row" style="padding:8px 12px"><input class="checkbox" type="checkbox" checked /> <span>Grace Muthoni <span class="muted text-xs">grace@sunrise.co.ke</span></span></label>
+      <label class="checkbox-row" style="padding:8px 12px;border-top:1px solid var(--border)"><input class="checkbox" type="checkbox" /> <span>Peter Njoroge <span class="muted text-xs">peter@sunrise.co.ke</span></span></label>
+    </div>
+    <p class="text-xs muted mt-2">Users can also add a personal API key in Settings → AI — personal keys take precedence.</p>
+  </div>
+
+  <!-- Usage (Pro) -->
+  <div class="card card--table mt-4" data-col="pro">
+    <div class="card-head" style="padding:16px 16px 0"><h2>Usage this month</h2></div>
+    <table class="table" data-stack style="margin-top:10px">
+      <thead><tr><th>User</th><th class="num">Calls</th><th class="num">Tokens</th></tr></thead>
+      <tbody>
+        <tr><td data-label="User">Wanjiku Kamau</td><td data-label="Calls" class="num">42</td><td data-label="Tokens" class="num">118,204</td></tr>
+        <tr><td data-label="User">James Kariuki</td><td data-label="Calls" class="num">11</td><td data-label="Tokens" class="num">24,980</td></tr>
+        <tr><td data-label="User">Grace Muthoni</td><td data-label="Calls" class="num">6</td><td data-label="Tokens" class="num">9,412</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <button class="btn btn-primary mt-4" type="button" data-toast="AI settings saved">Save AI settings</button>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/ai-settings/index.tsx</code> — <code>tenant.ai-settings.edit</code> (<code>/ai-settings</code>). Owner-only (inside the templates group). Bring-your-own-key; usage logged per user.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> provider, model, API key, enabled features, Save. An individual landlord gets AI working in two minutes.</li>
+      <li><b>Pro:</b> adds Base URL, extra allowed roles, monthly token cap, the member allow-list, and the usage table — agency governance.</li>
+    </ul>
+    <h3>Rules & states</h3>
+    <ul>
+      <li>Platform default card shows only when <code>platform_default &amp;&amp; !has_key</code>.</li>
+      <li>Model select lists providers' suggested models with "✓ tested" and a green tested line; falls back to a text input when none.</li>
+      <li>"Key active" badge + Remove key only when a key exists; API key field says "Leave empty to keep current key".</li>
+      <li>Usage empty: compact Empty "No AI usage recorded yet". Remove key → "Organization API key removed." toast.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>AiSettingsController</code>, <code>SubPermissionKey::AiUse</code>, assistant usage log. Personal override lives at <code>settings/personal-ai</code> and takes precedence.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

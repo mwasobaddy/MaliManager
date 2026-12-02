@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My rentals — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  searcher/rentals — searcher.rentals (searcher/rentals.tsx)
+  Renter portal. Central sidebar (My account), no breadcrumbs.
+  Current/History filter; move-out notice is an inline expanding form.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav="my-rentals"
+      data-crumbs="" data-user="DO" data-username="Daniel Otieno" data-bell="1">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1 style="font-size:17px">My rentals</h1>
+      <p class="muted text-sm mt-1">Your rental history across every organization you have rented from.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-primary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-home"></use></svg>Current (2)</button>
+      <button class="btn btn-secondary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-history"></use></svg>History (1)</button>
+    </div>
+  </div>
+
+  <div class="grid cols-2 gap-4 mt-4" style="align-items:start">
+    <!-- Active lease -->
+    <div class="card">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:16px">B-03 <span class="muted" style="font-weight:400">· Sunrise Apartments</span></div>
+          <div class="text-sm muted mt-1">Sunrise Properties</div>
+        </div>
+        <span class="badge badge-primary"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+      <div class="flex items-center justify-between gap-3 mt-3 text-sm">
+        <span class="flex items-center gap-1 muted"><svg class="ic ic-sm"><use href="#i-calendar-clock"></use></svg>12 Mar 2026 → present</span>
+        <span class="font-medium tabular">264 days</span>
+      </div>
+      <div style="border-top:1px solid var(--border);margin:12px 0"></div>
+      <div class="grid cols-2 gap-3 text-sm">
+        <div><div class="text-xs muted">Rent</div><div class="tabular">KES 28,000 <span class="muted">per month</span></div></div>
+        <div><div class="text-xs muted">Deposit</div><div class="tabular">KES 28,000</div></div>
+        <div style="grid-column:span 2"><div class="text-xs muted">Total cost (rent + deposit)</div><div class="tabular">KES 56,000</div></div>
+        <div style="grid-column:span 2"><div class="text-xs muted">Balance due</div><div class="tabular" style="color:var(--status-danger)">KES 28,000</div></div>
+      </div>
+
+      <!-- Move-out -->
+      <div style="border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:12px;margin-top:14px">
+        <div class="text-sm font-semibold mb-2">Give 30-day notice</div>
+        <div class="field"><label class="text-xs">Move-out date</label><input class="input" type="date" value="2027-01-05" /></div>
+        <div class="field mt-2"><label class="text-xs">Note (optional)</label><textarea class="textarea" rows="2" maxlength="1000" placeholder="Forwarding address, handover notes…"></textarea></div>
+        <p class="text-xs muted mt-2">Your landlord is notified and the move-out day must be at least 30 days away.</p>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Notice sent to your landlord">Send notice</button>
+          <button class="btn btn-ghost btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <!-- How to pay -->
+      <div class="mt-4">
+        <div class="text-sm font-semibold">How to pay</div>
+        <p class="text-sm muted mt-1">M-Pesa paybill: 522522 · account UNIT-B03</p>
+        <p class="text-sm muted">M-Pesa till: 555666</p>
+        <p class="text-sm muted">Rent due on the 5th. Send a screenshot if the receipt doesn't arrive.</p>
+      </div>
+
+      <div class="mt-3"><a href="#" data-toast="Opening agreement">Agreement →</a></div>
+    </div>
+
+    <!-- Second active -->
+    <div class="card">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:16px">A-12 <span class="muted" style="font-weight:400">· Sunrise Apartments</span></div>
+          <div class="text-sm muted mt-1">Sunrise Properties</div>
+        </div>
+        <span class="badge badge-primary"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+      <div class="flex items-center justify-between gap-3 mt-3 text-sm">
+        <span class="flex items-center gap-1 muted"><svg class="ic ic-sm"><use href="#i-calendar-clock"></use></svg>01 Nov 2026 → present</span>
+        <span class="font-medium tabular">30 days</span>
+      </div>
+      <div style="border-top:1px solid var(--border);margin:12px 0"></div>
+      <div class="grid cols-2 gap-3 text-sm">
+        <div><div class="text-xs muted">Rent</div><div class="tabular">KES 45,000 <span class="muted">per month</span></div></div>
+        <div><div class="text-xs muted">Deposit</div><div class="tabular">KES 45,000</div></div>
+        <div style="grid-column:span 2"><div class="text-xs muted">Total cost (rent + deposit)</div><div class="tabular">KES 90,000</div></div>
+        <div style="grid-column:span 2"><div class="text-xs muted">Balance due</div><div class="tabular" style="color:var(--status-success)">Paid up</div></div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:14px" class="text-sm">
+        <b>Notice given — moving out 05 Jan 2027</b>
+        <p class="muted mt-1">Handover on the morning of the 5th; keys to the caretaker.</p>
+        <button class="btn btn-secondary btn-sm mt-2" type="button" data-toast="Notice withdrawn">Withdraw notice</button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:16px">C-07 <span class="muted" style="font-weight:400">· Sunrise Apartments</span></div>
+          <div class="text-sm muted mt-1">Sunrise Properties</div>
+        </div>
+        <span class="badge badge-neutral"><svg class="ic"><use href="#i-log-out"></use></svg>Ended</span>
+      </div>
+      <div class="flex items-center justify-between gap-3 mt-3 text-sm">
+        <span class="flex items-center gap-1 muted"><svg class="ic ic-sm"><use href="#i-calendar-clock"></use></svg>01 Feb 2026 → 30 Nov 2026</span>
+        <span class="font-medium tabular">302 days</span>
+      </div>
+      <div style="border-top:1px solid var(--border);margin:12px 0"></div>
+      <div class="grid cols-2 gap-3 text-sm">
+        <div><div class="text-xs muted">Rent</div><div class="tabular">KES 18,000 <span class="muted">per month</span></div></div>
+        <div><div class="text-xs muted">Deposit</div><div class="tabular">KES 18,000</div></div>
+        <div style="grid-column:span 2"><div class="text-xs muted">Total cost (rent + deposit)</div><div class="tabular">KES 36,000</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state note:
+  <div class="card mt-4"><div class="empty">
+    <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-building-2"></use></svg></span>
+    <h3>You have no active rentals</h3>
+    <p>When an organization adds you as a renter, your lease will appear here.</p>
+  </div></div>
+  History empty: "No past rentals yet".
+  -->
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/searcher/rentals.tsx</code> — <code>searcher.rentals</code> (<code>/searcher/rentals</code>), central domain, auth + verified. No breadcrumbs (page exports no layout).</p>
+    <h3>Mode</h3>
+    <p>Single mode — renter portal; the org lens does not apply. The sidebar is the central "My account" nav.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Current / History filter buttons with counts (client-side on <code>is_active</code>).</li>
+      <li>Move-out: inline expanding form (min = today + 30 days); after filing, "Notice given — moving out {date}" + Withdraw. Never a sheet.</li>
+      <li>"How to pay" block only when paybill/till/notes exist. Agreement block renders sanitized rich HTML.</li>
+      <li>Balance due red unless zero, then "Paid up". Dates use "present" for open-ended leases.</li>
+      <li>Empty: "You have no active rentals" / "No past rentals yet" + "When an organization adds you as a renter, your lease will appear here."</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>searcher.move-out-notices.store|destroy</code>, <code>formatMoney</code>. Move-out acknowledgement (landlord side) is <code>tenant.move-out-notices.acknowledge</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

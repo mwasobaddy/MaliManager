@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Password — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  auth/password — forgot-password, reset-password, confirm-password.
+  One auth split-card; screen switcher is mock chrome.
+-->
+<body data-mode="simple">
+
+  <div class="auth-shell">
+    <div class="auth-col">
+      <div class="auth-top">
+        <span class="sb-logo-mark" style="background:linear-gradient(150deg,var(--brand-primary),var(--brand-primary-700))"><svg class="ic"><use href="#i-home"></use></svg></span>
+        <span class="sb-wordmark" style="color:var(--text)"><span class="mali" style="color:var(--brand-primary-600)">Mali</span><span class="manager" style="color:var(--brand-accent)">Manager</span></span>
+      </div>
+
+      <div class="auth-inner">
+        <div class="flex justify-between items-center mb-4">
+          <span class="text-xs muted">Screens:</span>
+          <div class="seg" data-tabs="pw" role="group" aria-label="Password screens">
+            <button class="seg-btn active" type="button" data-tab="forgot">Forgot</button>
+            <button class="seg-btn" type="button" data-tab="reset">Reset</button>
+            <button class="seg-btn" type="button" data-tab="confirm">Confirm</button>
+          </div>
+        </div>
+
+        <!-- FORGOT -->
+        <div data-tab-panel="forgot" data-tabs-panel="pw">
+          <h1 class="auth-title">Forgot password</h1>
+          <p class="auth-desc">Enter your email to receive a password reset link</p>
+
+          <div class="mt-4">
+            <div class="field">
+              <label for="fp-email">Email address</label>
+              <input class="input" id="fp-email" type="email" placeholder="email@example.com" autofocus />
+            </div>
+            <div class="my-6" style="margin:22px 0">
+              <button class="btn btn-primary" type="button" data-toast="Reset link sent">Email password reset link</button>
+            </div>
+            <p class="text-sm muted" style="text-align:center">Or, return to <a href="#">log in</a></p>
+          </div>
+        </div>
+
+        <!-- RESET -->
+        <div data-tab-panel="reset" data-tabs-panel="pw" class="hidden">
+          <h1 class="auth-title">Reset password</h1>
+          <p class="auth-desc">Please enter your new password below</p>
+
+          <div class="mt-4 flex flex-col gap-4">
+            <div class="field">
+              <label for="rp-email">Email</label>
+              <input class="input" id="rp-email" type="email" value="wanjiku@sunrise.co.ke" readonly />
+            </div>
+            <div class="field">
+              <label for="rp-pass">Password</label>
+              <div class="input-wrap">
+                <input class="input" id="rp-pass" type="password" placeholder="Password" autocomplete="new-password" autofocus />
+                <button class="icon-btn" type="button" aria-label="Show password" data-toast="Eye toggle"><svg class="ic"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rp-conf">Confirm password</label>
+              <div class="input-wrap">
+                <input class="input" id="rp-conf" type="password" placeholder="Confirm password" />
+                <button class="icon-btn" type="button" aria-label="Show password"><svg class="ic"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full" type="button" data-toast="Password reset">Reset password</button>
+          </div>
+        </div>
+
+        <!-- CONFIRM -->
+        <div data-tab-panel="confirm" data-tabs-panel="pw" class="hidden">
+          <h1 class="auth-title">Confirm password</h1>
+          <p class="auth-desc">This is a secure area of the application. Please confirm your password before continuing.</p>
+
+          <div class="mt-4">
+            <div class="field">
+              <label for="cp-pass">Password</label>
+              <div class="input-wrap">
+                <input class="input" id="cp-pass" type="password" placeholder="Password" autocomplete="current-password" autofocus />
+                <button class="icon-btn" type="button" aria-label="Show password"><svg class="ic"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full mt-4" type="button" data-toast="Password confirmed">Confirm password</button>
+          </div>
+        </div>
+
+        <p class="auth-foot">© 2026 MaliManager. All rights reserved.</p>
+      </div>
+    </div>
+
+    <!-- Brand column (slide 2 of 3) -->
+    <aside class="auth-brand" aria-hidden="true">
+      <div class="brand-art">
+        <div class="card" style="display:flex;flex-direction:column;gap:6px">
+          <div class="brand-lbl">M-PESA · STK push</div>
+          <div class="brand-kpi">KES 25,000</div>
+          <div class="text-xs" style="color:var(--on-secondary-muted)">Unit A1 · awaiting PIN</div>
+          <div class="badge badge-success mt-2" style="align-self:flex-start"><svg class="ic"><use href="#i-check"></use></svg>Matched &amp; receipted</div>
+        </div>
+        <div class="card">
+          <div class="brand-lbl">Receipt</div>
+          <div class="brand-kpi">RCP-0841</div>
+          <div class="text-xs mt-1" style="color:var(--on-secondary-muted)">Auto-matched to the right unit</div>
+        </div>
+      </div>
+      <div class="brand-slide">
+        <h2>Rent that collects itself.</h2>
+        <p>Tenants pay with an M-Pesa STK push, matched to the right unit and receipted automatically.</p>
+        <div class="brand-dots"><span></span><span class="active"></span><span></span></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>auth/forgot-password.tsx</code> — <code>password.request</code> / <code>password.email</code>. No back arrow; "Or, return to log in" inline link.</li>
+      <li><code>auth/reset-password.tsx</code> — <code>password.reset</code> / <code>password.update</code>; email shown but readonly.</li>
+      <li><code>auth/confirm-password.tsx</code> — <code>password.confirm</code> / <code>password.confirm.store</code>; single field. Passkey confirmation block is commented out in the real page.</li>
+    </ul>
+    <h3>Layout</h3>
+    <p>AuthLayout split-card; brand panel shows carousel slide 2 ("Rent that collects itself") in this mock. Passwords use PasswordInput with the eye toggle.</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>All three are guest pages except confirm-password (auth).</li>
+      <li>Reset posts token + email behind the form; confirm has no cancel/back affordance.</li>
+      <li>Success/status lines render in status-success (e.g. reset link sent).</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

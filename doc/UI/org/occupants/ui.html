@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Occupants — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/occupants — tenant.occupants.index (organisation/occupants/index.tsx) +
+  agreement.tsx print page (last section).
+  The quick-vs-full add split is the mode signature: "+ Add occupant" opens
+  the QUICK form in simple mode and the FULL form in pro mode (mirrors
+  organization.mode === 'pro' choosing the default in the real page).
+-->
+<body data-mode="simple" data-shell-context="property" data-active-nav="occupants"
+      data-crumbs="Properties | Sunrise Apartments | Occupants" data-user="WK"
+      data-username="Wanjiku Kamau" data-property="Sunrise Apartments" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Sunrise Apartments occupants</h1>
+      <p class="muted text-sm mt-1">The people renting units in this property.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-quick">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Add occupant</span>
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search name, email or unit…" aria-label="Search occupants" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import occupants" aria-label="Import occupants" data-col="pro" data-toast="Import sheet would open here" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-upload"></use></svg></button>
+    </div>
+
+    <div class="bulk-bar">
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 occupant moved to trash" data-toast-kind="danger">Delete occupant</button>
+      </div>
+    </div>
+
+    <table class="table" data-stack>
+      <thead>
+        <tr>
+          <th><input class="checkbox" type="checkbox" aria-label="Select all occupants" /></th>
+          <th>Occupant</th><th>Contact</th><th>Units</th><th>Status</th><th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Occupant"><div style="font-weight:500">Wanjiku Kamau</div></td>
+          <td data-label="Contact"><div style="font-size:12.5px">wanjiku@mail.com</div><div class="row-sub">+254 712 000 001</div></td>
+          <td data-label="Units"><span class="badge badge-accent">A-12</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Edit" aria-label="Edit Wanjiku Kamau" style="color:var(--status-success)"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Move out" aria-label="Move out Wanjiku Kamau" style="color:var(--accent-text)"><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Wanjiku Kamau" aria-label="View Wanjiku Kamau" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete Wanjiku Kamau"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="More" aria-label="More actions for Wanjiku Kamau"><svg class="ic"><use href="#i-more-horizontal"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Occupant"><div style="font-weight:500">Daniel Otieno</div></td>
+          <td data-label="Contact"><div style="font-size:12.5px">daniel@mail.com</div><div class="row-sub">+254 722 000 002</div></td>
+          <td data-label="Units"><span class="badge badge-accent">B-03</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Remind Daniel Otieno — KES 28,000 outstanding" aria-label="Remind Daniel Otieno" style="color:var(--accent-text)"><svg class="ic"><use href="#i-send"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Edit" aria-label="Edit Daniel Otieno" style="color:var(--status-success)"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Move out" aria-label="Move out Daniel Otieno" style="color:var(--accent-text)"><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Daniel Otieno" aria-label="View Daniel Otieno" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete Daniel Otieno"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="More" aria-label="More actions for Daniel Otieno"><svg class="ic"><use href="#i-more-horizontal"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Occupant"><div style="font-weight:500">Amina Hassan</div></td>
+          <td data-label="Contact"><div style="font-size:12.5px">amina@mail.com</div><div class="row-sub">+254 733 000 003</div></td>
+          <td data-label="Units"><span class="badge badge-accent">C-07</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Edit" aria-label="Edit Amina Hassan" style="color:var(--status-success)"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Move out" aria-label="Move out Amina Hassan" style="color:var(--accent-text)"><svg class="ic"><use href="#i-log-out"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Amina Hassan" aria-label="View Amina Hassan" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete Amina Hassan"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="More" aria-label="More actions for Amina Hassan"><svg class="ic"><use href="#i-more-horizontal"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Occupant"><div style="font-weight:500">Grace Wanjiru</div></td>
+          <td data-label="Contact"><div style="font-size:12.5px">—</div><div class="row-sub">+254 744 000 004</div></td>
+          <td data-label="Units"><span class="muted text-xs">No units assigned</span></td>
+          <td data-label="Status"><span class="badge badge-danger"><svg class="ic"><use href="#i-log-out"></use></svg>Moved out</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Edit" aria-label="Edit Grace Wanjiru" style="color:var(--status-success)"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Grace Wanjiru" aria-label="View Grace Wanjiru" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete Grace Wanjiru"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="More" aria-label="More actions for Grace Wanjiru"><svg class="ic"><use href="#i-more-horizontal"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Page 1 of 2 (63 occupants)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of occupants.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="o-status" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="o-status" /> Active</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="o-status" /> Inactive</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="o-status" /> Moved out</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Quick add tenant (default in simple mode) -->
+  <aside class="sheet" id="sheet-quick" role="dialog" aria-label="Quick add tenant">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Quick add tenant</div>
+        <div class="sheet-desc">Record Sunrise Apartments's new tenant in under a minute. Email and agreements can wait.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label for="q-fn">First name <span class="req"></span></label>
+          <input class="input" id="q-fn" placeholder="John" /></div>
+        <div class="field"><label for="q-ph">Phone (optional)</label>
+          <input class="input" id="q-ph" placeholder="0712 000 000" /></div>
+        <div class="field"><label for="q-unit">Unit <span class="req"></span></label>
+          <select class="select" id="q-unit"><option value="" selected>Choose a unit…</option><option>D-14 · 2BR</option><option>H-02 · 2BR</option></select></div>
+        <div class="field"><label for="q-rent">Monthly rent (KES) <span class="req"></span></label>
+          <input class="input tabular" id="q-rent" placeholder="5000" /></div>
+      </div>
+      <div class="alert alert-tip mt-4"><svg class="ic"><use href="#i-sparkles"></use></svg>
+        <div><strong>Fill name, unit and rent to add the tenant</strong> — email and the agreement can wait.
+        <div class="mt-2"><a href="#" data-sheet-close data-toast="Opening the full form (pro mode default)">Need the full form? Agreements, extras, templates.</a></div></div></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Tenant added — lease booked, move-in recorded">Add tenant</button>
+    </div>
+  </aside>
+
+  <!-- Full add occupant (pro default) — representative OccupantFormFields -->
+  <aside class="sheet" id="sheet-full" role="dialog" aria-label="Add an occupant">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add an occupant</div>
+        <div class="sheet-desc">Assign someone to a unit in Sunrise Apartments.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="section-h" style="margin-top:0"><h3>Identity</h3></div>
+      <div class="form-grid">
+        <div class="field"><label for="f-fn">First name <span class="req"></span></label><input class="input" id="f-fn" placeholder="John" /></div>
+        <div class="field"><label for="f-ln">Last name (optional)</label><input class="input" id="f-ln" placeholder="Kamau" /></div>
+        <div class="field"><label for="f-em">Email address (optional if phone given)</label><input class="input" id="f-em" placeholder="john@mail.com" /></div>
+        <div class="field"><label for="f-ph">Phone (optional)</label><input class="input" id="f-ph" placeholder="0712 000 000" /></div>
+        <div class="field"><label for="f-id">National ID (optional)</label><input class="input" id="f-id" placeholder="12345678" /></div>
+        <div class="field"><label for="f-g">Gender</label>
+          <select class="select" id="f-g"><option selected>Not specified</option><option>Male</option><option>Female</option></select></div>
+      </div>
+      <div class="section-h"><h3>Lease details</h3><span class="hint">Capture the rental terms. These power the renter's rental history.</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="f-start">Lease start date <span class="req"></span></label><input class="input" type="date" value="2026-12-01" /></div>
+        <div class="field"><label for="f-freq">Rent frequency</label>
+          <select class="select" id="f-freq"><option selected>Monthly</option><option>Weekly</option><option>Daily</option><option>Yearly</option></select></div>
+        <div class="field"><label for="f-rent">Rent amount <span class="req"></span></label><input class="input tabular" value="42000" />
+          <span class="hint">Prefilled from the unit — per month. Editable.</span></div>
+        <div class="field"><label for="f-due">Rent due day</label><input class="input tabular" placeholder="1–31" />
+          <span class="hint">Empty means the lease start anniversary.</span></div>
+        <div class="field"><label for="f-dep">Deposit</label><input class="input tabular" placeholder="42000" /></div>
+        <div class="field"><label for="f-cur">Currency</label>
+          <select class="select" id="f-cur"><option selected>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+      </div>
+      <div class="section-h"><h3>Move-in extras (optional)</h3><button class="btn-link text-xs" type="button" data-toast="Extra row added">+ Add extra</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:12px;align-items:end">
+        <div class="field"><label class="text-xs">Name</label><input class="input" value="Parking" /></div>
+        <div class="field"><label class="text-xs">Billing</label><select class="select"><option selected>Every period</option><option>One-time</option></select></div>
+        <div class="field"><label class="text-xs">Amount</label><input class="input tabular" value="3000" /></div>
+        <button class="icon-btn act-delete" type="button" aria-label="Remove extra"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div>
+      <label class="radio-row mt-3"><input class="checkbox" type="checkbox" checked /> Collecting the move-in payment now
+        <span class="hint">Records the deposit plus first-period rent and starts the lease today. Off means a booking.</span></label>
+      <div class="form-grid mt-2">
+        <div class="field"><label for="f-md">Move-in date</label><input class="input" type="date" value="2026-12-01" /></div>
+        <div class="field"><label for="f-pm">Payment method</label>
+          <select class="select" id="f-pm"><option>Cash</option><option>M-Pesa</option><option>Bank</option><option>Cheque</option><option>Card</option><option>Other</option></select></div>
+        <div class="field span-2"><label for="f-ref">Reference (optional)</label><input class="input" placeholder="Receipt no." /></div>
+      </div>
+      <div class="section-h"><h3>Lease agreement (optional)</h3></div>
+      <div class="form-grid">
+        <div class="field span-2"><label>Template</label>
+          <select class="select"><option value="" selected>No template</option><optgroup label="This property"><option>Sunrise standard</option></optgroup><optgroup label="Organization-wide"><option>Full agreement</option><option>Short-form</option></optgroup></select></div>
+        <div class="field span-2"><label>Agreement</label>
+          <div style="border:1px solid var(--border-input);border-radius:var(--radius-sm);padding:12px;color:var(--text-muted);font-size:13px">Write the lease agreement. Formatting is preserved.</div></div>
+        <div class="field span-2"><label class="file-input" style="text-align:left">Or upload a ready-made agreement (PDF/DOCX, max 10MB)</label></div>
+      </div>
+      <div class="section-h"><h3>Units in this property</h3><span class="hint">Select the units this occupant rents in Sunrise Apartments.</span></div>
+      <div class="flex gap-2 wrap">
+        <span class="chip">D-14 · 2BR <button class="x" type="button" aria-label="Remove D-14"><svg class="ic ic-sm"><use href="#i-x"></use></svg></button></span>
+      </div>
+      <input class="input mt-2" placeholder="Search units to add…" />
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Occupant added">Add occupant</button>
+    </div>
+  </aside>
+
+  <!-- View occupant -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="View occupant">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Daniel Otieno</div><div class="sheet-desc">Occupant of Sunrise Apartments.</div></div>
+      <div class="flex gap-2">
+        <button class="btn btn-sm btn-secondary" type="button" data-toast="Opening agreement page"><svg class="ic ic-sm"><use href="#i-file-text"></use></svg>Agreement</button>
+        <button class="btn btn-sm btn-secondary" type="button" data-toast="Editing occupant" style="color:var(--status-success);border-color:var(--status-success)"><svg class="ic ic-sm"><use href="#i-pencil"></use></svg>Edit</button>
+        <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--2col">
+        <dt>Email</dt><dd>daniel@mail.com</dd>
+        <dt>Phone</dt><dd>+254 722 000 002</dd>
+        <dt>National ID</dt><dd>23456789</dd>
+        <dt>Gender</dt><dd>Male</dd>
+        <dt>Added</dt><dd>12 Mar 2026</dd>
+      </dl>
+
+      <div class="section-h"><h3>Units (1)</h3></div>
+      <div class="list-card-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;background:var(--brand-accent-100)">
+        <div class="row-main"><div class="t" style="color:var(--accent-on-tint)">B-03</div>
+          <div class="row-sub" style="color:var(--accent-on-tint);opacity:.75">2 Bedroom · KES 28,000</div></div>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+
+      <div class="section-h"><h3>Leases (1)</h3></div>
+      <div class="tabs" data-tabs="lease" style="margin-bottom:10px">
+        <button class="tab active" type="button" data-tab="l1">B-03 · Active</button>
+      </div>
+      <div data-tab-panel="l1" data-tabs-panel="lease">
+        <dl class="dl dl--bordered">
+          <dt>Period</dt><dd>12 Mar 2026 → open</dd>
+          <dt>Rent</dt><dd class="tabular">KES 28,000 / month</dd>
+          <dt>Outstanding</dt><dd><span style="color:var(--status-danger)">KES 28,000 — overdue 45 days</span></dd>
+          <dt>Agreement</dt><dd><a href="#">Download agreement</a></dd>
+        </dl>
+        <div class="flex gap-2 wrap mt-3">
+          <button class="btn btn-accent-outline btn-sm" type="button" data-toast="Reminder sent">Remind KES 28,000</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Charge sheet opened">Add charge</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Amend rent sheet opened">Amend rent</button>
+          <button class="btn btn-danger btn-sm" type="button" data-dialog-open="#dialog-end" style="color:var(--status-danger);border-color:var(--status-danger)">End lease</button>
+        </div>
+      </div>
+
+      <div class="section-h"><h3>History</h3></div>
+      <div class="timeline-row"><span class="t-date">12 Mar 2026</span><span>Moved in — first rent + deposit recorded</span></div>
+      <div class="timeline-row"><span class="t-date">01 Jun 2026</span><span>Payment — KES 28,000 via M-Pesa</span></div>
+      <div class="timeline-row"><span class="t-date">Today</span><span>Reminder sent — rent overdue</span></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+    </div>
+  </aside>
+
+  <!-- Delete occupant (password required) -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Remove occupant">
+    <h2>Remove Daniel Otieno?</h2>
+    <p class="desc">Their units are released and the occupant record is removed. Confirm with your password — this cannot be undone from the interface.</p>
+    <div class="field mt-4"><label for="d-pass">Your password <span class="req"></span></label>
+      <input class="input" id="d-pass" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Occupant removed" data-toast-kind="danger">Remove</button>
+    </div>
+  </div>
+
+  <!-- Move-out (password required) -->
+  <div class="dialog" id="dialog-end" role="alertdialog" aria-label="Move out">
+    <h2>Move Daniel Otieno out?</h2>
+    <p class="desc">This ends their active lease(s) — kept for their rental history — and frees their units. Each ended lease holding a deposit gets its refund auto-filed for inspection, and the renter reverts to a searcher. Confirm with your password.</p>
+    <div class="field mt-4"><label for="m-pass">Your password <span class="req"></span></label>
+      <input class="input" id="m-pass" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Moved out — refund auto-filed" data-toast-kind="danger">Move out</button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 2 — agreement print page ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Second screen:</b> <code>organisation/occupants/agreement.tsx</code> (<code>tenant.occupants.agreement</code>) — the printable agreement, always white paper in both themes. "Back to occupant" returns with <code>?mode=view&amp;occupant={id}</code>.</span>
+  </div>
+  <div class="paper">
+    <div class="paper-eyebrow">Residential Tenancy Agreement</div>
+    <div class="paper-title mt-2">Sunrise Apartments — Unit B-03</div>
+    <div class="paper-sub">Between Wanjiku Kamau (landlord) and Daniel Otieno (tenant) · Printed 1 Dec 2026</div>
+    <dl class="dl dl--bordered dl--2col mt-4" style="color:#2a2621">
+      <dt style="color:#6b635a">Landlord</dt><dd>Wanjiku Kamau</dd>
+      <dt style="color:#6b635a">Tenant</dt><dd>Daniel Otieno</dd>
+      <dt style="color:#6b635a">Property</dt><dd>Sunrise Apartments</dd>
+      <dt style="color:#6b635a">Unit</dt><dd>B-03</dd>
+      <dt style="color:#6b635a">Rent</dt><dd>KES 28,000 per month</dd>
+      <dt style="color:#6b635a">Deposit</dt><dd>KES 28,000</dd>
+      <dt style="color:#6b635a">Starts</dt><dd>12 Mar 2026</dd>
+      <dt style="color:#6b635a">Ends</dt><dd>Open-ended</dd>
+    </dl>
+    <div class="mt-4" style="font-size:13px;line-height:1.7">
+      <p><b>1. Premises.</b> The landlord lets to the tenant the premises described above for the term stated.</p>
+      <p class="mt-2"><b>2. Rent.</b> Rent is payable in advance on or before the due day. Receipts are issued for every payment.</p>
+      <p class="mt-2"><b>3. Use.</b> The premises are for residential use only and may not be sublet without written consent.</p>
+      <p class="mt-2"><b>4. Notice.</b> Either party may end this tenancy by giving notice as required by law.</p>
+    </div>
+    <div class="grid cols-2 gap-6 mt-4" style="margin-top:40px">
+      <div><div class="signature-line"></div><div style="font-size:12.5px;color:#6b635a">Wanjiku Kamau — landlord · signature &amp; date</div></div>
+      <div><div class="signature-line"></div><div style="font-size:12.5px;color:#6b635a">Daniel Otieno — tenant · signature &amp; date</div></div>
+    </div>
+    <div class="mt-4"><a href="#">Open uploaded document</a> <span class="paper-sub">(print:hidden in the real page)</span></div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/occupants/index.tsx</code> — <code>tenant.occupants.index</code> (<code>/{property:slug}/occupants</code>), <code>sub-permission:occupant.manage</code>. Row click redirects to the view sheet query form.</p>
+    <h3>Mode differences (renovation) — the signature split</h3>
+    <ul>
+      <li><b>Simple:</b> "+ Add occupant" opens the <b>quick form</b> (name, phone, unit, rent — move-in implied). Switch link "Need the full form?" inside.</li>
+      <li><b>Pro:</b> the full form (identity + lease terms + extras + agreement + units picker). Mirrors the real default: <code>organization.mode === 'pro' ? full : quick</code> (with the localStorage override).</li>
+    </ul>
+    <h3>Dialogs & gates</h3>
+    <ul>
+      <li>Delete occupant: <b>password required</b> (single record); bulk delete goes to trash, no password.</li>
+      <li>Move-out: password required; auto-files deposit refunds and reverts the renter to a searcher.</li>
+      <li>Remind shows only with an overdue lease + <code>lease.manage</code>; Move-in sheet for inactive occupants with pending leases (not shown — same sheet pattern).</li>
+      <li>Import sheet (pro): Required First name, Unit, Rent amount; optional Last name, Email (enables portal), Phone, National ID.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>OccupantFormFields</code>, <code>OccupantActionsMenu</code>, <code>OccupantLeasesSection</code>, <code>DataTable</code>, <code>BulkDeleteBar</code>, <code>ConfirmDeleteOverlay</code>, <code>CsvImportSheet</code>, <code>ResponsiveOverlay</code>, <code>PasswordInput</code>, <code>DocumentBuilder</code> (rich text in the full form).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

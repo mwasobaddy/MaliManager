@@ -1,0 +1,291 @@
+# Simple mode — implementation plan and gap analysis
+
+**Status:** proposal for approval · December 2026
+**Companions:** [`simple-mode-spec.md`](simple-mode-spec.md) (what to build),
+[`simple-mode-product-review.md`](simple-mode-product-review.md) (why)
+
+This document reviews the flow that exists in the codebase today, maps it to the
+Simple spec, and recommends where to start. **No application code has been
+changed yet.**
+
+---
+
+## 0. Phase 1a — landed in this pass
+
+- `Organization::usesSimpleV2()` + `context.simple_v2` (on by default for
+  Simple; set `settings.simple_v2 = false` to roll back).
+- `SimpleLayout`, `SimpleSidebar` (Home · Houses · Tenants · Money) and
+  `SimpleBottomNav` for phones.
+- `/overview` renders `simple/home` for Simple organizations: month switcher,
+  collection card, paid/partial/not-paid/vacant grid, attention chips.
+- `/tenants` renders `simple/tenants`: active tenancies across houses with
+  balance, search, and a link into the existing occupant sheet.
+- `AuthLanding` sends a single Simple owner to `{tenant-domain}/overview`
+  instead of the central dashboard/picker.
+- Feature coverage: `tests/Feature/SimpleWorkspaceTest.php` (7 tests) plus the
+  existing mode/dashboard suites. Pro rendering is unchanged.
+
+**Next slice:** record payment as a sheet on Home/tenant (reusing
+`tenant.payments.store`), then receipt. After that: houses create sheet,
+cross-property tenant add, move-out, charges.
+
+## 1. Recommendation in one paragraph
+
+Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
+`Person`, `Occupant`, `Lease` and `Payment` as the source of truth and build a
+**mode-rendered Simple surface** on the same tenant URLs, reusing the existing
+Actions and Services. Ship it behind an organization flag in **vertical
+slices**, starting with the Simple shell + Home + Record payment. Pro pages stay
+untouched; Simple becomes a different lens over the same records.
+
+Why this and not a big-bang: the backend already has the hard parts — occupant
+move-in/out, bulk additional charges, split utility bills, C2B ingestion, phone
+OTP, a tenant portal and `payment.record` scoped to caretakers. The missing
+piece is the Simple experience, not the domain.
+
+---
+
+## 2. What already exists (and should be reused)
+
+| Capability | Where it lives | State |
+|---|---|---|
+| Organization mode (`simple`/`pro`) | `Organization::mode()`, `settings.mode`, `HandleInertiaRequests` | Working, tested |
+| Phone or email login + OTP | `OtpController`, `auth/otp`, `LoginRequest` | Working |
+| Setup funnel (org → asset → plan → team → review) | `OnboardingController`, `setup/*` | Working, too long for Simple |
+| Property card list + dashboard | `PropertyController`, `organisation/properties/*` | Working, Pro-flavoured |
+| Units table + add/edit/view **sheets** | `UnitController`, `organisation/unit/index` | Close to Simple |
+| Occupants + quick add + move-out **sheets** | `OccupantController`, `organisation/occupants/index` | Close to Simple |
+| Occupant move-in/out Actions | `MoveOutOccupant`, `MoveInOccupant`, `OccupantService` | Working |
+| Record payment + resolve lease | `PaymentController`, `PaymentService`, `payments/form` | Working, but a **page** |
+| C2B ingestion + auto-match (phone + exact rent) | `RecordMpesaC2b`, `AutoMatchPayment`, `C2bController` | Working, no account-ref match |
+| Payment details (Till/Paybill/notes) | `settings.payment_details`, `UpdatePaymentDetails`, Billing page | Working, buried in Billing |
+| Bulk charges on leases | `BulkCreateLeaseAdditionalCharges`, `LeaseController` | Working |
+| Split utility bill across occupied leases | `SplitUtilityBill`, `LeaseController` | Working |
+| Utility charges + meter readings | `UtilityCharge`, `UtilityReadingController` | Working, Pro-flavoured |
+| Deposit refund + move-out flow | `DepositRefundController`, `formalRefundFlow` | Working, Pro-flavoured |
+| Agreement templates + lease agreement text/media | `AgreementTemplate`, `Lease.agreement_text`, media `agreement` | Working, English only |
+| Rent reminders (email/SMS) | `SendRentReminder`, `remindBulk` | Working |
+| Staff/roles + `payment.record`, `expense.record` | `SubPermissionKey`, `DefaultSubRoles`, `StaffController` | Working |
+| Tenant portal (leases, balance, payment details, move-out) | `searcher/rentals`, `Searcher\LeaseController` | Working, no “Pay now” |
+| STK push | `InitiateMpesaPayment` / `HandleMpesaCallback` | **Billing only**, not rent |
+
+---
+
+## 3. Gap matrix — spec screen vs code today
+
+| Spec screen | Current implementation | Gap | Reuse |
+|---|---|---|---|
+| **S1 Welcome + language** | Guest home, onboarding | No language choice; no Simple promise copy | Onboarding shell |
+| **S2 Phone OTP** | `OtpController` supports phone/email | Onboarding still asks for password; not phone-first | OTP service |
+| **S3 First run** | org → first asset → plan → team → review | Too long; no units/tenant step; plan blocks the first win | `BecomeLandlord`, `PropertyController@create`, `OccupantService` |
+| **S4 Home** | Org dashboard (KPIs, charts) | No unit grid with Paid/Partial/Not paid/Vacant; sortable attention list | `RentArrearsService`, `OrganizationDashboardService` queries |
+| **S5 Houses** | Properties card grid | Branch filter and Pro branch form leak in | `PropertyController@index` |
+| **S6 Add house** | Full page `organisation/properties/create` | Must be a sheet; Simple fields only | `PropertyAssetForm` |
+| **S6b Land** | Advanced land pages (sections, leases) | Simple needs basic land only; sections/leases hide | `LandParcelController` |
+| **S7 Units** | Table + add/edit sheets | No paste/bulk count; charges section is Pro-flavoured | `UnitController`, `ResponsiveOverlay` |
+| **S8 Unit detail** | View sheet | Close | Existing sheet |
+| **S9 Add tenant** | Occupant quick/full sheets, property-scoped | Cross-property entry; Simple defaults; agreement choice | `OccupantService::create` |
+| **S10 Tenant detail** | Occupant view sheet | Cross-property list | `OccupantPresenter` |
+| **S11 Record payment** | Full page `payments/form` | Must be a sheet; amount/month defaults; receipt share | `PaymentService`, `resolve` |
+| **S12 Receipt** | Full page `payments/receipt` | Should be a sheet/share surface | Receipt page payload |
+| **S13 Charges** | Utility charges + bulk lease charges + split bill | No single “add charge to one/many units” UI | `BulkCreateLeaseAdditionalCharges`, `SplitUtilityBill` |
+| **S14 Move-out** | Occupant move-out sheet + deposit refunds module | No 3-step deposit/refund summary; owner approval | `MoveOutOccupant`, `DepositRefund` |
+| **S15 Agreement** | Templates + occupant agreement page | No language; no upload/template choice in Simple | `AgreementTemplate`, `Lease` media |
+| **S16 Reminders** | Lease remind + bulk | No editable WhatsApp template; channel choice hidden | `SendRentReminder` |
+| **S17 Expenses** | Index + full page form | Must be a sheet; Simple categories; caretaker totals | `ExpenseController` |
+| **S18 Money** | Payments index (manage-only) + expenses | No Simple ledger; caretaker cannot see index | `PaymentController@index` |
+| **S19 Payment setup** | Section inside Billing (subscription page) | Needs its own owner-only page; STK toggle; per-house details | `UpdatePaymentDetails` |
+| **S20 Team** | Staff page (email invite) | Phone invite; caretaker landing; no totals | `StaffService` |
+| **S21 Caretaker** | No caretaker home; dashboard shows totals | Today list, own collections, no portfolio totals | Delegations + `payment.record` |
+| **S22 Tenant home** | `searcher/rentals` | No balance hero, no Pay now, no language | `Searcher\LeaseController` |
+| **S23 Tenant pay (STK)** | Missing for rent | New intent + callback + UI | M-Pesa client, billing STK pattern |
+| **S24 Settings + language** | Profile/preferences | No language; payment setup location | `settings/*` |
+
+---
+
+## 4. Missing backend (small, additive)
+
+1. **`SimpleHomeService`** — one payload: collection summary, unit statuses
+   (paid/partial/not paid/vacant), attention list. Reuses
+   `RentArrearsService`; no schema change.
+2. **Cross-property tenant index** — occupants are property-scoped today. Add
+   a tenant query scoped to accessible properties, reusing `OccupantPresenter`.
+3. **Rent STK intents** — a `rent_payment_intents` table (or generalize
+   `payment_attempts`) + `InitiateRentStk` / `HandleRentStkCallback`; idempotent
+   by `checkout_request_id`, rate-limited, linked to a `Payment` on success.
+4. **C2B account-reference matching** — `AutoMatchPayment` currently matches
+   only phone + exact rent. Add `bill_ref` matching (unit code / tenant code)
+   before phone fallback; leave ambiguity in suspense.
+5. **Agreement language** — `agreement_templates.language` (+ optional lease
+   `agreement_language`), with EN/SW starter templates. No auto-translation.
+6. **Payment details per house (optional)** — org-level today; Simple can start
+   org-level, per-property override later.
+7. **Caretaker payload gating** — server-side removal of totals/reports for
+   non-owners with `payment.record`, not just hidden UI.
+8. **Language dictionary** — Simple screens, SMS/WhatsApp templates and
+   agreement templates only; full app i18n is a separate project.
+
+No change to `Property`, `Unit`, `Occupant`, `Lease`, `Payment` schemas for the
+core flow.
+
+---
+
+## 5. Approach options
+
+### A. Same URLs, mode-rendered pages — **recommended**
+
+`/overview` renders `simple/home` when the org is Simple; `/properties` renders
+`simple/houses`; `/payments` renders `simple/money`. New Simple-only routes
+(`/tenants`, `/charges`, `/payments/setup`) fill the gaps. One layout switch:
+Simple pages use `SimpleLayout`, Pro pages keep `AppLayout`.
+
+- No route duplication or permission drift.
+- Mode switching keeps the same bookmark.
+- Pro pages untouched; only the controller branch is new.
+- Cost: a handful of controllers gain a mode branch; pages are separate files.
+
+### B. Separate `/simple` route group
+
+Strict isolation and a clean prefix, but duplicates routes/middleware, changes
+URLs when mode changes, and risks two permission maps drifting. Fallback only.
+
+### C. Conditional rendering inside existing pages
+
+Least new files, but every Pro page becomes a forest of `if (simple)`, and the
+Simple UX inherits Pro layout constraints. Not recommended.
+
+### D. Big-bang data-model rewrite (Tenant/Tenancy/Billing)
+
+Not justified. The existing Person/Occupant/Lease model already expresses the
+Simple concepts; a rewrite risks money bugs and the Pro product.
+
+**Recommendation: A**, with a `simple_v2` organization flag for pilot rollout
+and instant rollback.
+
+---
+
+## 6. Phases and the first slice
+
+### Phase 0 — align and scaffold (1–2 days)
+
+- Approve this approach and the decisions in §8.
+- Add `simple_v2` flag (org setting) and a `SimpleLayout`.
+- Add a `SimpleModeTest` that asserts the current Pro pages still render and
+  the Simple branch is behind the flag.
+- No user-facing change.
+
+### Phase 1 — shell, Home, record payment (1–2 weeks)
+
+- `AuthLanding`: Simple owners land on `/overview`, not the central dashboard.
+- Sidebar: Simple shows **Home · Houses · Tenants · Money**; hide Leases,
+  Deposit refunds, Staff, Roles, Billing, Land parcels, Inspections, Reports,
+  Audit, AI, Trash. Keep “Show all features”.
+- `OrganizationDashboardController`: Simple → `simple/home` with
+  `SimpleHomeService`; Pro → existing dashboard.
+- `simple/home`: collection card, month switcher, unit grid, attention list.
+- Record payment as a **sheet** on Home/tenant: reuse `tenant.payments.store`
+  and `resolve`; default amount/month; receipt sheet.
+- Server-side: a caretaker never receives totals (even if the UI is bypassed).
+- Tests: Simple landing, grid statuses, payment sheet, receipt, Pro unchanged.
+
+### Phase 2 — houses, units, tenants, move-out, charges (2–3 weeks)
+
+- Houses: Simple page over `PropertyController@index`; add house **sheet**
+  reusing `PropertyAssetForm`; hide branch/type/photos.
+- Units: bulk add/paste; optional charges; Simple columns.
+- Tenants: cross-property index; add tenant sheet (occupant + active lease);
+  move-out 3-step sheet reusing `MoveOutOccupant` and deposit refunds.
+- Charges: one “Add charge” sheet over `BulkCreateLeaseAdditionalCharges` /
+  `SplitUtilityBill`; fixed and metered.
+- Expenses: sheet, Simple categories, caretaker records but no totals.
+- Agreement: upload/template sheet; language choice (add column); share/print.
+
+### Phase 3 — money infrastructure + tenant portal (2–4 weeks)
+
+- Dedicated owner Payment setup page (move out of Billing).
+- C2B account-reference matching; unmatched queue in Simple Money.
+- Rent STK: intent table, initiate/callback actions, “Pay now” on tenant portal,
+  receipt, failure states, rate limiting.
+- Tenant portal balance hero + language + receipts.
+- Bank/Paybill manual confirmation.
+
+### Phase 4 — caretaker, language, onboarding (2–3 weeks)
+
+- Caretaker Today home; own collections; handover; no totals.
+- Phone invite + caretaker landing.
+- Simple onboarding: house → units → tenant, plan/team deferred (see §8).
+- EN/SW dictionary for Simple screens and messages; agreement templates.
+- Voice pilot behind a flag.
+
+### Phase 5 — land/BNB and polish
+
+- Basic land in Simple; advanced land stays Pro.
+- Short-stay lite; full Stays add-on later.
+- Simple reports (month summary) and Pro polish.
+
+---
+
+## 7. First PR (what I would actually change)
+
+1. `doc/UI/simple-mode-gap.md` (this document) and the approved decisions.
+2. `Organization` flag `simple_v2` (settings, no migration).
+3. `SimpleLayout` + `simple` navigation split in `AppSidebar`.
+4. `AuthLanding` Simple branch → `/overview`.
+5. `OrganizationDashboardController` branch + `SimpleHomeService` + `simple/home`.
+6. `SimpleModeTest`: owner sees grid, Pro sees charts, caretaker payload has no
+   totals (flagged), mode switch preserves access.
+7. No payment sheet in PR 1; it lands in PR 2 so the home can be reviewed first.
+
+Why this order: Home is the product thesis (“who paid, who owes, what is
+empty”). If that screen is right, the rest is execution. If it is wrong, we
+learn before touching payments.
+
+---
+
+## 8. Decisions needed before coding
+
+1. **Route strategy** — same URLs with mode-rendered pages (recommended) or a
+   separate `/simple` group?
+2. **Onboarding** — skip plan/team for Simple and defer to a banner after the
+   first month (recommended), or keep the current funnel?
+3. **Rollout** — `simple_v2` flag on pilot organizations first (recommended) or
+   all Simple orgs at once?
+4. **Language scope** — Simple labels + SMS + documents first (recommended) or
+   full UI translation now?
+5. **Caretaker** — allow “collected by me today” for handover (recommended) or
+   no money figures at all?
+6. **STK fees** — show “M-Pesa charges may apply” and absorb (recommended), or
+   pass to tenant as a setting?
+7. **BNB** — lite in Simple now (recommended) or add-on only?
+
+---
+
+## 9. Guardrails
+
+- **Pro is the regression suite.** Every phase runs the existing 105 feature
+  tests; no Pro page changes unless it is a bug fix.
+- **Server-side gating.** A caretaker must not receive totals in props, even if
+  the UI is bypassed.
+- **Money truth.** Simple hides optional precision, never currency/amount/payer/
+  unit/date (see `README.md` §4.5 and `.ai/rules/pages.md`).
+- **No duplicate business logic.** Simple pages call the same Actions/Services;
+  new code lives in payload adapters and presentation.
+- **Idempotency for money.** STK callbacks and C2B retries resolve to one row;
+  no double-posting.
+- **Rollback.** The `simple_v2` flag returns an organization to the current
+  experience without a deploy.
+
+---
+
+## 10. What I would do first, concretely
+
+If you approve approach A and the first three decisions, the first working
+change is:
+
+> A Simple organization logs in → lands on a Home that shows this month's
+> collection and a grid of units (Paid / Partial / Not paid / Vacant), with the
+> sidebar trimmed to Home · Houses · Tenants · Money. Pro organizations see
+> exactly what they see today.
+
+That is one controller branch, one service, one page, one layout, one flag and
+one test file. Everything else follows the same pattern.

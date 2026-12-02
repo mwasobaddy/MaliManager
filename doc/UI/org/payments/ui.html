@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Payments — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/payments — tenant.payments.index + payments/form.tsx + payments/receipt.tsx
+  Three screens in one file, separated by mock banners.
+  Simple: summary cards + table without Reference column; Pro adds it and
+  surfaces the suspense-queue link prominently.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="payments"
+      data-crumbs="Payments" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- ============ SCREEN 1 — payments index ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Payments</h1>
+      <p class="muted text-sm mt-1">Rent payments recorded against leases.</p>
+    </div>
+    <div class="flex gap-2 items-center">
+      <button class="page-action" type="button" data-sheet-open="#sheet-record">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Record payment</span>
+    </button>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="grid cols-3 gap-4 mt-4">
+    <div class="card kpi">
+      <div class="kpi-label">Received</div>
+      <div class="kpi-value" style="font-size:20px"><span class="kes">KES</span>312,400 <span class="muted" style="font-size:12.5px;font-weight:400">· 24 payments</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Suspense — unmatched M-Pesa</div>
+      <div class="kpi-value" style="font-size:20px">2 receipts <span class="muted" style="font-size:12.5px;font-weight:400">· KES 18,000</span></div>
+      <div class="kpi-sub"><a href="#">Review the suspense queue</a></div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Auto-match rate</div>
+      <div class="kpi-value" style="font-size:20px">92% matched <span class="muted" style="font-size:12.5px;font-weight:400">· 55 of 60 receipts</span></div>
+    </div>
+  </div>
+
+  <!-- Payments table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search tenant, unit or reference…" aria-label="Search payments" />
+      <button class="filter-btn" type="button" aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 payment moved to trash" data-toast-kind="danger">Delete payment</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead>
+        <tr>
+          <th><input class="checkbox" type="checkbox" aria-label="Select all payments on this page" /></th>
+          <th>Tenant</th><th>Property</th><th>Unit</th><th class="num">Amount</th><th>Date</th>
+          <th>Method</th><th data-col="pro">Reference</th><th>Receipt</th><th>Status</th>
+          <th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Tenant"><div style="font-weight:500">Wanjiku Kamau</div></td>
+          <td data-label="Property" class="muted">Sunrise Apartments</td>
+          <td data-label="Unit" class="muted">A-12</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>45,000</td>
+          <td data-label="Date">01 Dec 2026</td>
+          <td data-label="Method">M-Pesa</td>
+          <td data-label="Reference" class="mono" data-col="pro">QFJ8X2K9</td>
+          <td data-label="Receipt"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt for Wanjiku Kamau" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Received</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View payment for Wanjiku Kamau" aria-label="View payment for Wanjiku Kamau" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-record" data-tooltip="Edit payment for Wanjiku Kamau" aria-label="Edit payment for Wanjiku Kamau"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete payment for Wanjiku Kamau"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Tenant"><div style="font-weight:500">Daniel Otieno</div></td>
+          <td data-label="Property" class="muted">Sunrise Apartments</td>
+          <td data-label="Unit" class="muted">B-03</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>14,000</td>
+          <td data-label="Date">28 Nov 2026</td>
+          <td data-label="Method">Cash</td>
+          <td data-label="Reference" class="mono" data-col="pro">—</td>
+          <td data-label="Receipt"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt for Daniel Otieno" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button></td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Partial</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View payment for Daniel Otieno" aria-label="View payment for Daniel Otieno" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-record" data-tooltip="Edit payment for Daniel Otieno" aria-label="Edit payment for Daniel Otieno"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete payment for Daniel Otieno"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Tenant"><div class="muted">Unknown payer</div></td>
+          <td data-label="Property" class="muted">—</td>
+          <td data-label="Unit" class="muted">—</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>18,000</td>
+          <td data-label="Date">28 Nov 2026</td>
+          <td data-label="Method">M-Pesa</td>
+          <td data-label="Reference" class="mono" data-col="pro">PQM2V7D1</td>
+          <td data-label="Receipt"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button></td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-link-2-off"></use></svg>Unmatched</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-accent-outline btn-sm" type="button" data-sheet-open="#sheet-record">Allocate</button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Tenant"><div style="font-weight:500">Amina Hassan</div></td>
+          <td data-label="Property" class="muted">Sunrise Apartments</td>
+          <td data-label="Unit" class="muted">C-07</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>9,000</td>
+          <td data-label="Date">25 Nov 2026</td>
+          <td data-label="Method">Bank</td>
+          <td data-label="Reference" class="mono" data-col="pro">FT263391</td>
+          <td data-label="Receipt"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt for Amina Hassan" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button></td>
+          <td data-label="Status"><span class="badge badge-danger"><svg class="ic"><use href="#i-x-circle"></use></svg>Refunded</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View payment for Amina Hassan" aria-label="View payment for Amina Hassan" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-record" data-tooltip="Edit payment for Amina Hassan" aria-label="Edit payment for Amina Hassan"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete payment for Amina Hassan"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 4 (64 payments)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button">3</button>
+        <button class="pg" type="button">4</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 3 — receipt ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Third screen:</b> <code>organisation/payments/receipt.tsx</code> — <code>tenant.payments.show</code> (<code>/payments/{id}/receipt</code>), chrome-free and printable. Opens in a new tab from the Receipt icon.</span>
+  </div>
+
+  <div class="paper">
+    <div class="flex items-start justify-between gap-4 wrap">
+      <div>
+        <div class="paper-eyebrow">Rent receipt</div>
+        <div class="paper-title mt-1" style="border-bottom:none;margin-bottom:0">Daniel Otieno</div>
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" data-toast="window.print()"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Print / Save as PDF</button>
+    </div>
+    <div class="grid cols-2 gap-4 mt-4" style="font-size:13.5px">
+      <div><div class="paper-sub">Tenant</div><div style="font-weight:500">Daniel Otieno</div></div>
+      <div><div class="paper-sub">Property</div><div style="font-weight:500">Sunrise Apartments</div></div>
+      <div><div class="paper-sub">Unit</div><div style="font-weight:500">B-03</div></div>
+    </div>
+    <div class="grid cols-2 gap-4 mt-4" style="font-size:13.5px">
+      <div><div class="paper-sub">Amount</div><div class="money-big" style="font-size:22px">KES 14,000</div></div>
+      <div><div class="paper-sub">Status</div>
+        <span class="badge badge-warning" style="margin-top:4px"><svg class="ic"><use href="#i-circle-half"></use></svg>Partial</span></div>
+    </div>
+    <dl class="dl dl--bordered mt-4" style="color:#2a2621">
+      <dt style="color:#6b635a">Paid on</dt><dd>28 Nov 2026</dd>
+      <dt style="color:#6b635a">Rent period</dt><dd>01 Nov 2026 – 30 Nov 2026</dd>
+      <dt style="color:#6b635a">Reference</dt><dd class="mono">—</dd>
+      <dt style="color:#6b635a">Payment method</dt><dd>Cash</dd>
+    </dl>
+    <p class="paper-sub mt-4">Receipt generated by MaliManager · Sunrise Properties</p>
+  </div>
+
+  <!-- Record / edit payment — sheet, not a page -->
+  <aside class="sheet" id="sheet-record" role="dialog" aria-label="Record payment">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Record payment</div>
+        <div class="sheet-desc">Find who paid — the lease resolves from a name, unit, phone or M-Pesa reference.</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label>Who paid</label>
+          <div class="flex items-center gap-2">
+            <span class="chip" style="height:30px">Daniel Otieno — B-03 · Sunrise Apartments
+              <button class="x" type="button" aria-label="Change occupant"><svg class="ic ic-sm"><use href="#i-x"></use></svg></button></span>
+            <button class="btn btn-ghost btn-sm" type="button">Change</button>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:var(--radius-sm);margin-top:8px">
+            <button class="search-candidate" type="button">
+              <span class="avatar">DO</span>
+              <span><div>Daniel Otieno</div><div class="c-sub">B-03 · Sunrise Apartments · +254 722 … · KES 28,000/mo</div></span>
+            </button>
+            <button class="search-candidate" type="button">
+              <span class="avatar">DO</span>
+              <span><div>Dorcas Omondi</div><div class="c-sub">F-02 · Kilimani Heights · +254 733 … · KES 30,000/mo</div></span>
+            </button>
+          </div>
+        </div>
+        <div class="field"><label>Amount <span class="req"></span></label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" value="14,000" /></div></div>
+        <div class="field"><label>Method</label>
+          <select class="select"><option>Cash</option><option>M-Pesa</option><option>Bank</option><option>Cheque</option><option>Card</option><option>Other</option></select></div>
+        <div class="field"><label>Paid on</label><input class="input" type="date" value="2026-11-28" /></div>
+        <div class="field" data-col="pro"><label>Reference</label><input class="input mono" placeholder="M-Pesa code, receipt no…" /></div>
+        <div class="field"><label>Status</label>
+          <select class="select"><option selected>Received</option><option>Pending</option><option>Refunded</option></select></div>
+        <div class="field"><label>Currency</label><input class="input" maxlength="3" value="KES" style="text-transform:uppercase" /></div>
+      </div>
+      <details class="mt-4" open data-col="pro">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text)">More — period and notes</summary>
+        <div class="form-grid mt-3">
+          <div class="field"><label>Period start (optional)</label><input class="input" type="date" /></div>
+          <div class="field"><label>Period end (optional)</label><input class="input" type="date" /></div>
+          <div class="field span-2"><label>Notes</label><textarea class="textarea" rows="3"></textarea></div>
+        </div>
+      </details>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Payment recorded">Record payment</button>
+    </div>
+  </aside>
+
+  <!-- View payment -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Payment details">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Payment · Daniel Otieno</div>
+        <div class="sheet-desc">B-03 · Sunrise Apartments · 28 Nov 2026</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-baseline gap-3 mb-4">
+        <div class="money-big" style="font-size:28px"><span class="kes">KES</span>14,000</div>
+        <span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Partial</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Tenant</dt><dd>Daniel Otieno</dd>
+        <dt>Property</dt><dd>Sunrise Apartments</dd>
+        <dt>Unit</dt><dd>B-03</dd>
+        <dt>Rent</dt><dd><span class="kes">KES</span>28,000 / month</dd>
+        <dt>Paid on</dt><dd>28 Nov 2026</dd>
+        <dt>Method</dt><dd>Cash</dd>
+        <dt>Reference</dt><dd class="mono">—</dd>
+        <dt>Rent period</dt><dd>01 Nov – 30 Nov 2026</dd>
+        <dt>Recorded by</dt><dd>Wanjiku Kamau · 28 Nov 2026 14:08</dd>
+      </dl>
+      <div class="section-h"><h3>Allocation</h3></div>
+      <p class="text-sm muted">KES 14,000 of KES 28,000 applied to November rent. Balance KES 14,000 remains on the lease.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-secondary" type="button" data-toast="Opening receipt"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Receipt</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-record">Edit payment</button>
+    </div>
+  </aside>
+
+  <!-- Delete dialog -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of payments.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-status" checked /> All statuses</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-status" /> Received</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-status" /> Pending / unmatched</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-status" /> Refunded</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Method</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-method" checked /> Any method</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-method" /> M-Pesa</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-method" /> Cash</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-method" /> Bank</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="pay-method" /> Card</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete payment">
+    <h2>Delete payment for Wanjiku Kamau?</h2>
+    <p class="desc">This payment moves to trash, where it can be restored or permanently deleted.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Payment moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/payments/index.tsx</code> — <code>tenant.payments.index</code> (<code>/payments</code>), <code>sub-permission:payment.manage</code>. Recording is the narrow <code>payment.record</code> grant (caretaker-held); the form and receipt are full pages, not sheets.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> Reference column hidden; three summary cards stay (Received / Suspense / Auto-match) — the landlord's reconciliation answers.</li>
+      <li><b>Pro:</b> Reference column + the "Review the suspense queue" link applies the <code>pending</code> status filter.</li>
+    </ul>
+    <h3>Key details</h3>
+    <ul>
+      <li>M-Pesa C2B callbacks land via <code>tenant.payments.c2b.confirm</code> (session-less, CSRF-exempt); unmatched receipts surface here as Warning badges.</li>
+      <li>Receipt opens <code>payments.show</code> in a new tab — print-only surface.</li>
+      <li>Delete: single + bulk → trash, no password. Disabled reason: "Only its creator or the owner can delete this payment."</li>
+      <li>Resolver: 350ms debounce against <code>tenant.payments.resolve</code>; candidates show name + unit · property · phone · rent/mo.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>BulkDeleteBar</code>, <code>ConfirmDeleteOverlay</code>, <code>ActionIconButton</code>, <code>LabelledIconButton</code>. Keep money as decimal strings (<code>money.md</code>).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

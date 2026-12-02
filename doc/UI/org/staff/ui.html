@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Staff — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/staff — tenant.staff.index (organisation/staff/index.tsx)
+  Card grid of team members. Simple = cards with role + properties;
+  Pro adds the bulk selection bar, branch assignments and phone details.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="staff"
+      data-crumbs="Staff" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Sunrise Properties staff</h1>
+      <p class="muted text-sm mt-1">Manage the people who run your properties.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-add">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Add staff</span>
+    </button>
+  </div>
+
+  <!-- Bulk bar (Pro) -->
+  <div class="bulk-bar" data-col="pro">
+    <input class="checkbox" type="checkbox" aria-label="Select all staff" style="filter:invert(1)" />
+    <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+    <a class="clear" href="#">Clear</a>
+    <div class="actions">
+      <button class="btn btn-sm btn-danger" type="button" data-toast="1 staff member moved to trash" data-toast-kind="danger">Delete 1</button>
+    </div>
+  </div>
+
+  <!-- Staff cards -->
+  <div class="card-grid mt-4">
+    <div class="card" style="position:relative">
+      <input class="checkbox" type="checkbox" aria-label="Select James Kariuki" data-col="pro" style="position:absolute;top:16px;left:16px" />
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:15px">James Kariuki</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1"><svg class="ic ic-sm"><use href="#i-mail"></use></svg>james@sunrise.co.ke</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1" data-col="pro"><svg class="ic ic-sm"><use href="#i-phone"></use></svg>+254 700 111 222</div>
+        </div>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Role</div>
+        <div class="text-sm mt-1">Caretaker</div>
+      </div>
+      <div class="mt-2">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Manages</div>
+        <div class="flex gap-1 wrap mt-1">
+          <span class="badge badge-neutral">Kilimani branch</span>
+          <span class="badge badge-accent">Sunrise Apartments</span>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-eye"></use></svg>View</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-edit">Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" type="button" data-dialog-open="#dialog-delete"><svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete</button>
+      </div>
+    </div>
+
+    <div class="card" style="position:relative">
+      <input class="checkbox" type="checkbox" aria-label="Select Grace Muthoni" data-col="pro" style="position:absolute;top:16px;left:16px" />
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:15px">Grace Muthoni</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1"><svg class="ic ic-sm"><use href="#i-mail"></use></svg>grace@sunrise.co.ke</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1" data-col="pro"><svg class="ic ic-sm"><use href="#i-phone"></use></svg>+254 701 333 444</div>
+        </div>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Role</div>
+        <div class="text-sm mt-1">Agent</div>
+      </div>
+      <div class="mt-2">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Manages</div>
+        <div class="flex gap-1 wrap mt-1"><span class="badge badge-accent">Kilimani Heights</span></div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-eye"></use></svg>View</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-edit">Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" type="button" data-dialog-open="#dialog-delete"><svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete</button>
+      </div>
+    </div>
+
+    <div class="card" style="position:relative">
+      <input class="checkbox" type="checkbox" aria-label="Select Peter Njoroge" data-col="pro" style="position:absolute;top:16px;left:16px" />
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:15px">Peter Njoroge</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1"><svg class="ic ic-sm"><use href="#i-mail"></use></svg>peter@sunrise.co.ke</div>
+        </div>
+        <span class="badge badge-neutral"><svg class="ic"><use href="#i-clock"></use></svg>Invited</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Role</div>
+        <div class="text-sm mt-1 muted">No role assigned</div>
+      </div>
+      <div class="mt-2">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Manages</div>
+        <div class="text-sm muted mt-1">No properties assigned</div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-eye"></use></svg>View</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-edit">Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" type="button" data-dialog-open="#dialog-delete"><svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete</button>
+      </div>
+    </div>
+
+    <div class="card" style="position:relative">
+      <input class="checkbox" type="checkbox" aria-label="Select Fatuma Ali" data-col="pro" style="position:absolute;top:16px;left:16px" />
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="font-semibold" style="font-size:15px">Fatuma Ali</div>
+          <div class="text-xs muted mt-1 flex items-center gap-1"><svg class="ic ic-sm"><use href="#i-mail"></use></svg>fatuma@sunrise.co.ke</div>
+        </div>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+      </div>
+      <div class="mt-3">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Role</div>
+        <div class="text-sm mt-1">Auditor</div>
+      </div>
+      <div class="mt-2">
+        <div class="text-xs muted" style="text-transform:uppercase;letter-spacing:.05em">Manages</div>
+        <div class="text-sm muted mt-1">No properties assigned</div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-eye"></use></svg>View</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-edit">Edit</button>
+        <button class="btn btn-danger-ghost btn-sm" type="button" data-dialog-open="#dialog-delete"><svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state (renders instead of the grid):
+  <div class="card"><div class="empty">
+    <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-users"></use></svg></span>
+    <h3>No staff yet</h3><p>Add your first staff member to assign properties and roles.</p>
+    <button class="btn btn-primary">Add your first staff member</button>
+  </div></div>
+  -->
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Add staff -->
+  <aside class="sheet" id="sheet-add" role="dialog" aria-label="Add a staff member">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add a staff member</div>
+        <div class="sheet-desc">Give Sunrise Properties someone to manage its properties.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Full name <span class="req"></span></label>
+          <input class="input" placeholder="Jane Wanjiru" /></div>
+        <div class="field"><label>Email address <span class="req"></span></label>
+          <input class="input" type="email" placeholder="jane@example.com" /></div>
+        <div class="field"><label>Phone (optional)</label>
+          <input class="input" type="tel" placeholder="+254 700 000 000" /></div>
+        <div class="field"><label>Role</label>
+          <select class="select"><option value="" selected>Select a role</option><option>Landlord</option><option>Caretaker</option><option>Agent</option><option>Auditor</option><option>Plumber</option></select></div>
+      </div>
+
+      <div class="section-h"><h3>Branches to manage</h3>
+        <span class="hint">An entire branch at once — new properties and parcels there are included automatically.</span></div>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" /> <svg class="ic ic-sm"><use href="#i-building-2"></use></svg> Kilimani branch</label>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px" data-col="pro">
+        <input class="checkbox" type="checkbox" /> <svg class="ic ic-sm"><use href="#i-building-2"></use></svg> Kiambu branch</label>
+
+      <div class="section-h"><h3>Properties to manage</h3>
+        <span class="hint">Select the properties this staff member can manage. They will land directly on a single assigned property after login.</span></div>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" checked /> <svg class="ic ic-sm"><use href="#i-building-2"></use></svg> Sunrise Apartments</label>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" /> <svg class="ic ic-sm"><use href="#i-building-2"></use></svg> Kilimani Heights</label>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px" data-col="pro">
+        <input class="checkbox" type="checkbox" /> <svg class="ic ic-sm"><use href="#i-map"></use></svg> Kiambu Land Holdings</label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Invite sent — staff member added">Add staff member</button>
+    </div>
+  </aside>
+
+  <!-- Edit staff -->
+  <!-- View staff member -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Staff member">
+    <div class="sheet-head">
+      <div><div class="sheet-title">James Kariuki</div><div class="sheet-desc">Caretaker · joined 04 Jan 2026</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex gap-2 wrap mb-4">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+        <span class="badge badge-neutral">Caretaker</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Email</dt><dd>james@sunrise.co.ke</dd>
+        <dt>Phone</dt><dd>+254 700 111 222</dd>
+        <dt>Role</dt><dd>Caretaker</dd>
+        <dt>Manages</dt><dd>Kilimani branch · Sunrise Apartments</dd>
+        <dt>Last active</dt><dd>2 hours ago</dd>
+        <dt>Invited by</dt><dd>Wanjiku Kamau</dd>
+      </dl>
+      <div class="section-h"><h3>Permissions</h3></div>
+      <p class="text-sm muted">Units, occupants, leases, payments and maintenance for the properties above. No billing or staff management.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-edit">Edit member</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-edit" role="dialog" aria-label="Edit staff member">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Edit James Kariuki</div>
+        <div class="sheet-desc">Update Sunrise Properties staff member details and assignments.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Full name</label><input class="input" value="James Kariuki" /></div>
+        <div class="field"><label>Email address</label><input class="input" type="email" value="james@sunrise.co.ke" /></div>
+        <div class="field"><label>Phone (optional)</label><input class="input" type="tel" value="+254 700 111 222" /></div>
+        <div class="field"><label>Role</label>
+          <select class="select"><option>Landlord</option><option selected>Caretaker</option><option>Agent</option><option>Auditor</option></select></div>
+      </div>
+      <div class="section-h"><h3>Properties to manage</h3>
+        <span class="hint">Select the properties this staff member can manage.</span></div>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" checked /> Sunrise Apartments</label>
+      <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+        <input class="checkbox" type="checkbox" /> Kilimani Heights</label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Staff member updated">Save changes</button>
+    </div>
+  </aside>
+
+  <!-- Delete (password) -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Remove staff member">
+    <h2>Remove James Kariuki?</h2>
+    <p class="desc">They lose access to this organization and its properties immediately. Confirm with your password — this cannot be undone from the interface.</p>
+    <div class="field mt-4"><label>Your password <span class="req"></span></label>
+      <input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Staff member removed" data-toast-kind="danger">Remove</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/staff/index.tsx</code> — <code>tenant.staff.index</code> (<code>/staff</code>), <code>sub-permission:staff.manage</code>. Cards, not a table; no search/pagination.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> cards show name, email, role, managed properties; bulk selection hidden; phone hidden.</li>
+      <li><b>Pro:</b> checkbox per card + bulk bar (with select-all), phone line, branch assignment rows.</li>
+    </ul>
+    <h3>Gates & states</h3>
+    <ul>
+      <li>Add staff requires <code>staff.create</code>; edit <code>staff.edit</code>; delete <code>staff.delete</code> with password (single). Bulk → trash, no password.</li>
+      <li>Empty: "No staff yet" + "Add your first staff member to assign properties and roles."</li>
+      <li>Branch section only renders when the org has more than one branch. Sheets show a spinner while option lists load.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>StaffFormFields</code>, <code>BulkDeleteBar</code> (showSelectAll), <code>ConfirmDeleteOverlay</code>, <code>ResponsiveOverlay</code>, <code>LabelledIconButton</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Subscription payments — platform — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/subscription-payments — platform.subscription-payments.index
+  Money-first view sheet (date + big amount), then details.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-subscriptions"
+      data-crumbs="Dashboard | Subscription payments" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Subscription payments</h1>
+      <p class="muted text-sm mt-1">Income received from organizations for their subscriptions.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-payment">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New payment</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search reference, method, organization…" aria-label="Search subscription payments" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 subscription payment moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Organization</th><th>Plan</th><th class="num">Amount</th><th>Received</th><th>Method</th><th>Reference</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Sunrise Properties</div></td>
+          <td data-label="Plan">Growth</td>
+          <td data-label="Amount" class="num"><b><span class="kes">KES</span>7,500</b></td>
+          <td data-label="Received">01 Dec 2026</td>
+          <td data-label="Method">mpesa</td>
+          <td data-label="Reference" class="mono">QGX8P2M1</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit payment from Sunrise Properties" data-sheet-open="#sheet-payment"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete payment QGX8P2M1" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Kilimani Heights Ltd</div></td>
+          <td data-label="Plan">Starter</td>
+          <td data-label="Amount" class="num"><b><span class="kes">KES</span>2,500</b></td>
+          <td data-label="Received">28 Nov 2026</td>
+          <td data-label="Method">card</td>
+          <td data-label="Reference" class="mono">ch_3PqL9</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit payment from Kilimani Heights"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete payment ch_3PqL9" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Organization"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-building-2"></use></svg>Kisumu Homes</div></td>
+          <td data-label="Plan">Free</td>
+          <td data-label="Amount" class="num"><b><span class="kes">KES</span>0</b></td>
+          <td data-label="Received">01 Nov 2026</td>
+          <td data-label="Method" class="muted">—</td>
+          <td data-label="Reference" class="mono muted">—</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit payment from Kisumu Homes"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete payment" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 12 (178 payments)</span>
+      <div class="pager"><button class="pg" type="button">‹</button><button class="pg current" type="button">1</button><button class="pg" type="button">2</button><button class="pg" type="button">3</button><button class="pg" type="button">›</button></div>
+    </div>
+  </div>
+
+  <!-- Sheets -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-payment" role="dialog" aria-label="Subscription payment">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Sunrise Properties</div><div class="sheet-desc">Details for this payment.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-center gap-2 text-sm muted"><svg class="ic ic-sm"><use href="#i-receipt"></use></svg>Received 01 Dec 2026</div>
+      <div class="money-big mt-1"><span class="kes">KES</span>7,500</div>
+      <dl class="dl dl--bordered mt-4">
+        <dt>Organization</dt><dd>Sunrise Properties</dd>
+        <dt>Plan</dt><dd>Growth</dd>
+        <dt>Method</dt><dd>mpesa</dd>
+        <dt>Reference</dt><dd class="mono">QGX8P2M1</dd>
+        <dt>Period start</dt><dd>01 Dec 2026</dd>
+        <dt>Period end</dt><dd>31 Dec 2026</dd>
+      </dl>
+      <div class="section-h"><h3>Notes</h3></div>
+      <p class="text-sm muted">Paid via STK push after the December renewal reminder.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Payment updated">Save changes</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of payments.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>From</label><input class="input" type="date" /></div>
+        <div class="field"><label>To</label><input class="input" type="date" /></div>
+      </div>
+      <div class="field mt-3"><label>Search</label><input class="input" placeholder="Reference, method, organization…" /></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Delete -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete payment">
+    <h2>Delete this payment?</h2>
+    <p class="desc">Deleting this payment removes KES 7,500 received on 01 Dec 2026 from Sunrise Properties. Confirm with your password — this cannot be undone.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Payment moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/subscription-payments/index.tsx</code> — <code>platform.subscription-payments.index</code>, <code>can:manageSubscriptionPayments</code>. Overlay create/edit; delete asks for password in copy.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>View sheet is money-first: receipt icon + date, big amount, then dl (Organization/Plan/Method/Reference/Period).</li>
+      <li>Form: amount + currency pair, received date, organization/plan selects, method, reference, period start/end, notes.</li>
+      <li>Import required Amount, Received On; export columns Received on, Organization, Plan, Amount, Currency, Method, Reference, Notes.</li>
+      <li>"Unlinked" renders when no organization; plan shows "—" when missing.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

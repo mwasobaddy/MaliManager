@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Get started — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  auth/onboarding + verify-email + suspended.
+  One auth split-card; screen switcher is mock chrome.
+-->
+<body data-mode="simple">
+
+  <div class="auth-shell">
+    <div class="auth-col">
+      <div class="auth-top">
+        <span class="sb-logo-mark" style="background:linear-gradient(150deg,var(--brand-primary),var(--brand-primary-700))"><svg class="ic"><use href="#i-home"></use></svg></span>
+        <span class="sb-wordmark" style="color:var(--text)"><span class="mali" style="color:var(--brand-primary-600)">Mali</span><span class="manager" style="color:var(--brand-accent)">Manager</span></span>
+      </div>
+
+      <div class="auth-inner">
+        <div class="flex justify-between items-center mb-4">
+          <span class="text-xs muted">Screens:</span>
+          <div class="seg" data-tabs="onb" role="group" aria-label="Onboarding screens">
+            <button class="seg-btn active" type="button" data-tab="onboarding">Onboarding</button>
+            <button class="seg-btn" type="button" data-tab="verify">Verify</button>
+            <button class="seg-btn" type="button" data-tab="suspended">Suspended</button>
+          </div>
+        </div>
+
+        <!-- ONBOARDING -->
+        <div data-tab-panel="onboarding" data-tabs-panel="onb">
+          <h1 class="auth-title">Get started</h1>
+          <p class="auth-desc">A few details to finish setting up your account</p>
+
+          <div class="mt-4">
+            <h2 style="font-size:17px">Welcome, Wanjiku</h2>
+            <p class="text-sm muted mt-1">A few details to finish setting up your account. You can list a property or rent one later.</p>
+          </div>
+
+          <div class="mt-4 flex flex-col gap-4">
+            <div class="field"><label for="o-name">Your full name <span class="req"></span></label>
+              <input class="input" id="o-name" value="Wanjiku Kamau" autocomplete="name" /></div>
+            <div class="field"><label for="o-phone">Phone number (optional)</label>
+              <input class="input" id="o-phone" type="tel" placeholder="+254 712 345 678" /></div>
+            <div class="field"><label for="o-pass">Password <span class="req"></span></label>
+              <div class="input-wrap">
+                <input class="input" id="o-pass" type="password" placeholder="Password" autocomplete="new-password" />
+                <button class="icon-btn" type="button" aria-label="Show password"><svg class="ic"><use href="#i-eye"></use></svg></button>
+              </div>
+              <span class="hint">At least 8 characters.</span></div>
+            <div class="field"><label for="o-conf">Confirm password <span class="req"></span></label>
+              <div class="input-wrap">
+                <input class="input" id="o-conf" type="password" placeholder="Confirm password" />
+                <button class="icon-btn" type="button" aria-label="Show password"><svg class="ic"><use href="#i-eye"></use></svg></button>
+              </div></div>
+            <button class="btn btn-primary w-full" type="button" data-toast="Account ready">Complete</button>
+          </div>
+        </div>
+
+        <!-- VERIFY EMAIL -->
+        <div data-tab-panel="verify" data-tabs-panel="onb" class="hidden">
+          <h1 class="auth-title">Email verification</h1>
+          <p class="auth-desc">Please verify your email address by clicking on the link we just emailed to you.</p>
+
+          <div class="alert alert-success mt-4">
+            <svg class="ic"><use href="#i-check-circle"></use></svg>
+            <div>A new verification link has been sent to the email address you provided during registration.</div>
+          </div>
+
+          <div class="mt-6 flex flex-col items-center gap-3">
+            <button class="btn btn-secondary" type="button" data-toast="Verification email sent">Resend verification email</button>
+            <button class="btn-link" type="button" data-toast="Logged out">Log out</button>
+          </div>
+        </div>
+
+        <!-- SUSPENDED -->
+        <div data-tab-panel="suspended" data-tabs-panel="onb" class="hidden">
+          <h1 class="auth-title">Account suspended</h1>
+          <p class="auth-desc">Contact your administrator if you believe this is an error.</p>
+
+          <p class="text-sm muted mt-4" style="text-align:center">
+            Your account has been suspended. If you believe this is a mistake, request a review below or contact us at
+            <a href="#" style="font-weight:500;text-decoration:underline">support@malimanager.co.ke</a>.
+          </p>
+
+          <div class="mt-4">
+            <div class="field"><label for="s-email">Email address <span class="req"></span></label>
+              <input class="input" id="s-email" type="email" placeholder="email@example.com" /></div>
+            <button class="btn btn-primary w-full mt-3" type="button" data-toast="Reactivation requested">Request reactivation</button>
+            <button class="btn btn-primary w-full mt-2" type="button" data-toast="Logged out">Log out</button>
+          </div>
+        </div>
+
+        <p class="auth-foot">© 2026 MaliManager. All rights reserved.</p>
+      </div>
+    </div>
+
+    <!-- Brand column (slide 3 of 3) -->
+    <aside class="auth-brand" aria-hidden="true">
+      <div class="brand-art">
+        <div class="card">
+          <div class="brand-lbl">Fix leaking tap · A3</div>
+          <div class="flex items-center gap-2 mt-2">
+            <span class="pill pill-warning" style="background:transparent;border-color:var(--status-warning);color:var(--status-warning-fg)">High</span>
+            <span class="text-xs" style="color:var(--on-secondary-muted)">3 photos · due tomorrow</span>
+          </div>
+          <div class="flex items-center gap-1 mt-3 text-xs" style="color:var(--on-secondary-muted)">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent-on-inverse)"></span>Reported
+            <span style="flex:1;height:1px;background:rgb(255 255 255/.25)"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent-on-inverse)"></span>In progress
+            <span style="flex:1;height:1px;background:rgb(255 255 255/.25)"></span>
+            <span style="width:8px;height:8px;border-radius:50%;background:rgb(255 255 255/.3)"></span>Resolved
+          </div>
+        </div>
+        <div class="card">
+          <div class="brand-lbl">Avg fix</div>
+          <div class="brand-kpi">1.8 days</div>
+          <div class="text-xs mt-1" style="color:var(--accent-on-inverse)">32% faster</div>
+        </div>
+      </div>
+      <div class="brand-slide">
+        <h2>Fixes before they become vacancies.</h2>
+        <p>Requests, photos and assignees in one queue, from reported to resolved.</p>
+        <div class="brand-dots"><span></span><span></span><span class="active"></span></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>auth/onboarding.tsx</code> — <code>onboarding.show</code> / <code>onboarding.complete</code> (auth + verified). Name, optional phone, password + confirm; no account-type or org fields.</li>
+      <li><code>auth/verify-email.tsx</code> — <code>verification.notice</code> / <code>verification.send</code> (throttle 6/min); centred body, resend + log out.</li>
+      <li><code>auth/suspended.tsx</code> — <code>suspended</code> + <code>reactivation.store</code>; support email from <code>mail.from.address</code>.</li>
+    </ul>
+    <h3>Notes</h3>
+    <ul>
+      <li>Onboarding client validation messages: "Your full name is required.", "A password is required.", "Password must be at least 8 characters.", "Passwords do not match." Submit disabled until valid.</li>
+      <li>Suspended has two primary-styled actions: Request reactivation (form) and a hand-styled Log out link outside the form.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

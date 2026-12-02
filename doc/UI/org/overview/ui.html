@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Overview — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/overview — tenant.overview (organisation/dashboard.tsx)
+  Org-context sidebar. The three "answer" cards (who hasn't paid / what's
+  empty / what broke) lead in BOTH modes; Pro adds the Operations chart,
+  over-budget, expiring-leases and needs-attention cards plus the fuller
+  properties table columns.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="overview"
+      data-crumbs="Overview" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- ============ PAGE HERO ============ -->
+  <div class="page-hero">
+    <div>
+      <div class="hero-title">Sunrise Properties overview</div>
+      <div class="hero-sub">3 properties across your portfolio.</div>
+    </div>
+    <div class="hero-meta">87 units · 94% occupied</div>
+  </div>
+
+  <!-- Period filter -->
+  <div class="flex items-center justify-between gap-3 wrap mt-4">
+    <p class="text-sm muted">Filter the charts below by period.</p>
+    <div class="flex gap-2">
+      <select class="select" style="width:130px" aria-label="Filter by year">
+        <option value="" selected>All years</option>
+        <option>2027</option><option>2026</option>
+      </select>
+      <select class="select" style="width:150px" aria-label="Filter by month">
+        <option value="" selected>All months</option>
+        <option>January</option><option>February</option><option>March</option>
+        <option>April</option><option>May</option><option>June</option>
+        <option>July</option><option>August</option><option>September</option>
+        <option>October</option><option>November</option><option>December</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Portfolio stats (StatsCards → stat pills) -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Portfolio overview</h2>
+      <span class="hint">94% occupied</span>
+    </div>
+    <div class="flex gap-2 wrap">
+      <span class="badge badge-accent" style="height:30px;padding:0 14px;font-size:13px">
+        Total Properties <b class="tabular">&nbsp;3</b></span>
+      <span class="badge badge-accent" style="height:30px;padding:0 14px;font-size:13px">
+        Total Units <b class="tabular">&nbsp;87</b></span>
+      <span class="badge badge-primary" style="height:30px;padding:0 14px;font-size:13px">
+        Total Staff <b class="tabular">&nbsp;12</b></span>
+      <span class="badge badge-primary" style="height:30px;padding:0 14px;font-size:13px">
+        Monthly Rent Potential <b class="tabular">&nbsp;KES 2,148,000</b></span>
+    </div>
+  </div>
+
+  <!-- The three answer cards — lead in both modes -->
+  <div class="card-grid card-grid--answers mt-4">
+    <div class="card">
+      <div class="card-head">
+        <h2><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-banknote"></use></svg> Who hasn't paid</h2>
+      </div>
+      <p class="text-sm muted mb-2">Worst outstanding balances first.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Daniel Otieno</div><div class="row-sub">B-03 · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="kes">KES</span>28,000</div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Amina Hassan</div><div class="row-sub">C-07 · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="kes">KES</span>9,000</div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Brian Mwangi</div><div class="row-sub">G-01 · Kilimani Heights</div></div>
+        <div class="row-end"><span class="kes">KES</span>21,500</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-door-open"></use></svg> What's empty</h2>
+      </div>
+      <p class="text-sm muted mb-2">Vacant units ready to fill.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">D-14</div></div>
+        <div class="row-end muted" style="font-weight:400">Sunrise Apartments</div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">H-02</div></div>
+        <div class="row-end muted" style="font-weight:400">Kilimani Heights</div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Plot B · Section 3</div></div>
+        <div class="row-end muted" style="font-weight:400">Kiambu Land Holdings</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-wrench"></use></svg> What broke</h2>
+      </div>
+      <p class="text-sm muted mb-2">Open requests, urgent first.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Kitchen tap leaking</div><div class="row-sub">A-12 · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="pill pill-danger">Urgent</span><span class="muted">3d</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Flickering corridor light</div><div class="row-sub">Block B · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="badge badge-neutral">Medium</span><span class="muted">5d</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Fence repair</div><div class="row-sub">Kiambu Land Holdings</div></div>
+        <div class="row-end"><span class="badge badge-neutral">Low</span><span class="muted">9d</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operations chart — Pro only -->
+  <div class="card mt-4" data-col="pro">
+    <div class="card-head">
+      <h2>Operations</h2>
+      <div class="toggle-group" role="group" aria-label="Chart view">
+        <button class="tg-btn active" type="button">View as chart</button>
+        <button class="tg-btn" type="button">View as table</button>
+      </div>
+    </div>
+    <svg viewBox="0 0 600 220" role="img" aria-label="Expenses, maintenance and new leases per month" style="width:100%;height:auto">
+      <g stroke="var(--border)" stroke-width="1">
+        <line x1="40" y1="180" x2="580" y2="180"/><line x1="40" y1="140" x2="580" y2="140"/>
+        <line x1="40" y1="100" x2="580" y2="100"/><line x1="40" y1="60" x2="580" y2="60"/>
+        <line x1="40" y1="20" x2="580" y2="20"/>
+      </g>
+      <path d="M40 118 C90 96 110 104 160 84 C210 64 230 78 280 62 C330 46 350 58 400 44 C450 30 480 44 520 34 L580 26 L580 180 L40 180 Z"
+            fill="var(--status-danger)" opacity="0.14" stroke="none"/>
+      <path d="M40 118 C90 96 110 104 160 84 C210 64 230 78 280 62 C330 46 350 58 400 44 C450 30 480 44 520 34 L580 26"
+            fill="none" stroke="var(--status-danger)" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="var(--status-warning)" opacity="0.85">
+        <rect x="60" y="150" width="26" height="30" rx="3"/><rect x="140" y="140" width="26" height="40" rx="3"/>
+        <rect x="220" y="152" width="26" height="28" rx="3"/><rect x="300" y="132" width="26" height="48" rx="3"/>
+        <rect x="380" y="146" width="26" height="34" rx="3"/><rect x="460" y="156" width="26" height="24" rx="3"/>
+        <rect x="540" y="138" width="26" height="42" rx="3"/>
+      </g>
+      <path d="M40 96 C100 88 150 76 230 80 C310 84 380 58 470 50 C510 47 550 40 580 34"
+            fill="none" stroke="var(--brand-accent)" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="var(--text-muted)" font-size="11" font-family="inherit">
+        <text x="52" y="198">Jan</text><text x="132" y="198">Feb</text><text x="212" y="198">Mar</text>
+        <text x="292" y="198">Apr</text><text x="372" y="198">May</text><text x="452" y="198">Jun</text>
+        <text x="532" y="198">Jul</text>
+      </g>
+    </svg>
+    <div class="flex gap-4 wrap mt-2 text-xs muted">
+      <span><span class="swatch" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--status-danger)"></span> Expenses</span>
+      <span><span class="swatch" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--status-warning)"></span> Maintenance</span>
+      <span><span class="swatch" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--brand-accent)"></span> New leases</span>
+    </div>
+  </div>
+
+  <!-- Properties table -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Properties</h2>
+      <span class="hint">How each asset is performing right now.</span>
+    </div>
+    <div class="table-wrap" style="border:none">
+      <table class="table" data-stack>
+        <thead>
+          <tr>
+            <th>Property</th><th class="num">Units</th><th class="num">Occupied</th>
+            <th class="num" data-col="pro">Vacant</th><th class="num">Occupancy</th>
+            <th class="num" data-col="pro">Open maintenance</th><th class="num">Monthly rent</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Property"><a class="entity" href="#">Sunrise Apartments <span class="muted">· Kilimani</span></a></td>
+            <td data-label="Units" class="num">50</td><td data-label="Occupied" class="num" style="color:var(--status-success)">47</td>
+            <td data-label="Vacant" class="num muted" data-col="pro">3</td><td data-label="Occupancy" class="num">94%</td>
+            <td data-label="Open maintenance" class="num" data-col="pro">4</td><td data-label="Monthly rent" class="num"><span class="kes">KES</span>1,206,000</td>
+          </tr>
+          <tr>
+            <td data-label="Property"><a class="entity" href="#">Kilimani Heights <span class="muted">· Nairobi</span></a></td>
+            <td data-label="Units" class="num">30</td><td data-label="Occupied" class="num" style="color:var(--status-success)">29</td>
+            <td data-label="Vacant" class="num muted" data-col="pro">1</td><td data-label="Occupancy" class="num">97%</td>
+            <td data-label="Open maintenance" class="num" data-col="pro">1</td><td data-label="Monthly rent" class="num"><span class="kes">KES</span>742,000</td>
+          </tr>
+          <tr>
+            <td data-label="Property"><a class="entity" href="#">Kiambu Land Holdings <span class="muted">· Kiambu</span></a></td>
+            <td data-label="Units" class="num">7</td><td data-label="Occupied" class="num" style="color:var(--status-success)">6</td>
+            <td data-label="Vacant" class="num muted" data-col="pro">1</td><td data-label="Occupancy" class="num">86%</td>
+            <td data-label="Open maintenance" class="num" data-col="pro">2</td><td data-label="Monthly rent" class="num"><span class="kes">KES</span>200,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Portfolio watch cards -->
+  <div class="card-grid card-grid--watch mt-4">
+    <div class="card">
+      <div class="card-head"><h2>Overdue rent</h2></div>
+      <p class="text-sm muted mb-2"><span class="kes">KES</span>58,500 across 3 lease(s).</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Daniel Otieno</div><div class="row-sub">B-03 · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="kes">KES</span>28,000 <span class="badge badge-danger">45d overdue</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Brian Mwangi</div><div class="row-sub">G-01 · Kilimani Heights</div></div>
+        <div class="row-end"><span class="kes">KES</span>21,500 <span class="badge badge-neutral">12d overdue</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Amina Hassan</div><div class="row-sub">C-07 · Sunrise Apartments</div></div>
+        <div class="row-end"><span class="kes">KES</span>9,000 <span class="badge badge-neutral">6d overdue</span></div>
+      </div>
+    </div>
+
+    <div class="card" data-col="pro">
+      <div class="card-head"><h2>Over budget</h2></div>
+      <p class="text-sm muted mb-2">Approved and paid spend past this month's property budgets.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Sunrise Apartments</div><div class="row-sub">KES 210,000 of 180,000</div></div>
+        <div class="row-end"><span class="badge badge-danger">Over budget</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Kilimani Heights</div><div class="row-sub">KES 96,000 of 90,000</div></div>
+        <div class="row-end"><span class="badge badge-danger">Over budget</span></div>
+      </div>
+    </div>
+
+    <div class="card" data-col="pro">
+      <div class="card-head"><h2>Expiring leases</h2></div>
+      <p class="text-sm muted mb-2">Active leases ending in the next 60 days.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Lease — Daniel Otieno</div></div>
+        <div class="row-end"><span class="badge badge-danger">14 days left</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Lease — Fatuma Ali</div></div>
+        <div class="row-end"><span class="badge badge-neutral">41 days left</span></div>
+      </div>
+    </div>
+
+    <div class="card" data-col="pro">
+      <div class="card-head"><h2>Needs attention</h2></div>
+      <p class="text-sm muted mb-2">Flags worth reviewing across your portfolio.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t"><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-wrench"></use></svg> 2 maintenance requests are overdue their SLA</div></div>
+        <div class="row-end"><span class="badge badge-danger">High</span></div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t"><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-link-2-off"></use></svg> 1 unmatched M-Pesa receipt</div></div>
+        <div class="row-end"><span class="badge badge-neutral">Medium</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/dashboard.tsx</code> — <code>tenant.overview</code> (<code>/overview</code>), inside <code>has-property</code>. Real hero uses <code>PageHero</code> with <code>/images/property-hero.jpg</code>; the mock's espresso gradient stands in.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> hero → stat pills → three answer cards (1-col roomy) → properties table (Property/Units/Occupied/Occupancy/Monthly rent) → overdue rent. The landlord's daily questions, nothing else.</li>
+      <li><b>Pro:</b> adds the Operations chart (with table fallback), Vacant + Open-maintenance columns, and the Over-budget / Expiring leases / Needs-attention cards. <code>data-col="pro"</code> marks all of it.</li>
+      <li>Over-budget card is permission-gated (<code>expense.manage</code>), not mode-gated — it only appears in Pro for landlords with the permission.</li>
+    </ul>
+    <h3>States</h3>
+    <ul>
+      <li>Each answer card has an empty variant: "Nothing owed right now." / "No vacant units right now." / "Nothing broken right now."</li>
+      <li>"Every active lease is paid up." when Who-hasn't-paid is empty; "Every unit is occupied." for What's-empty.</li>
+      <li>No skeletons on this page today — the renovation adds them for the cards that load async.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>OrganizationDashboardService</code> (data), <code>PageHero</code>, <code>StatsCards</code>, <code>ComboChart</code> (Recharts — keep the "View as table" fallback for a11y). Port <code>data-col</code> as mode conditionals via shared Inertia context.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

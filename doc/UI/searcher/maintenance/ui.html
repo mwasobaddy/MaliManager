@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My maintenance — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  searcher/maintenance — searcher.maintenance.index (searcher/maintenance.tsx)
+  Renter portal, centred narrow column (max-w-3xl). Single mode.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav="request-maintenance"
+      data-crumbs="" data-user="DO" data-username="Daniel Otieno" data-bell="1">
+
+  <div style="max-width:760px;margin:0 auto">
+    <h1>Maintenance</h1>
+    <p class="muted text-sm mt-1">Report issues with the units you rent and follow their progress.</p>
+
+    <!-- Report an issue -->
+    <div class="card mt-4">
+      <div class="card-head"><h2>Report an issue</h2></div>
+      <div class="form-grid">
+        <div class="field span-2"><label for="m-rental">Rental <span class="req"></span></label>
+          <select class="select" id="m-rental"><option value="" selected>Pick your rental…</option><option>B-03 · Sunrise Apartments</option><option>A-12 · Sunrise Apartments</option></select></div>
+        <div class="field span-2"><label for="m-what">What is wrong? <span class="req"></span></label>
+          <input class="input" id="m-what" placeholder="e.g. Leaking kitchen tap" /></div>
+        <div class="field span-2"><label for="m-desc">Describe the issue</label>
+          <textarea class="textarea" id="m-desc" rows="4" placeholder="Tell us what needs to be fixed and where."></textarea></div>
+        <div class="field"><label for="m-priority">Priority</label>
+          <select class="select" id="m-priority" style="max-width:180px"><option>Low</option><option selected>Medium</option><option>High</option><option>Urgent</option></select></div>
+        <div class="field"><label>Photos (up to 3)</label>
+          <label class="file-input" style="padding:10px">+ Add photos · JPG, PNG, WebP</label></div>
+      </div>
+      <button class="btn btn-primary mt-4" type="button" data-toast="Request submitted — your landlord is notified">Submit request</button>
+      <p class="text-xs muted mt-2" style="display:none">You need an active rental to raise maintenance requests.</p>
+    </div>
+
+    <!-- Your requests -->
+    <div class="card mt-4">
+      <div class="card-head"><h2>Your requests</h2></div>
+      <div class="flex flex-col gap-2">
+        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-semibold" style="font-size:13.5px">Kitchen tap leaking</div>
+            <span class="pill pill-info">In progress</span>
+          </div>
+          <p class="text-sm muted mt-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Water pools under the sink whenever the tap runs — ceiling below is staining.</p>
+          <div class="text-xs muted mt-2">Sunrise Apartments · B-03 · 28 Nov 2026 · Urgent priority</div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-semibold" style="font-size:13.5px">Corridor light flickering</div>
+            <span class="pill pill-neutral">Open</span>
+          </div>
+          <p class="text-sm muted mt-1">The light outside B-03 flickers at night.</p>
+          <div class="text-xs muted mt-2">Sunrise Apartments · B-03 · 20 Nov 2026 · Medium priority</div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-semibold" style="font-size:13.5px">Window pane cracked</div>
+            <span class="pill pill-success">Resolved</span>
+          </div>
+          <p class="text-sm muted mt-1">Bedroom window cracked after the storm — replaced on 15 Nov.</p>
+          <div class="text-xs muted mt-2">Sunrise Apartments · B-03 · 10 Nov 2026 · High priority</div>
+        </div>
+      </div>
+      <p class="text-sm muted mt-3" style="display:none">You have not raised any requests yet.</p>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/searcher/maintenance.tsx</code> — <code>searcher.maintenance.index</code> (<code>/searcher/maintenance</code>), central domain, auth. The only centred <code>max-w-3xl</code> page in the app.</p>
+    <h3>Mode</h3>
+    <p>Single mode — renter portal. No org lens.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Rental select lists only active leases; submit disabled with no active rental ("You need an active rental to raise maintenance requests.").</li>
+      <li>Photos up to 3 (jpg/jpeg/png/webp). Status badges show lowercase-with-space status ("in progress") capitalized via CSS.</li>
+      <li>On success the form resets, priority back to medium, and only <code>requests</code> reloads.</li>
+      <li>Empty: plain muted "You have not raised any requests yet."</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>searcher.maintenance.store</code> (JSON/multipart). Request records surface in the staff maintenance feed.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

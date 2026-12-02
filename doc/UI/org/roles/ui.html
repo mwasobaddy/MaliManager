@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Staff roles — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/roles — tenant.roles.index (organisation/roles/index.tsx)
+  THIS is where the Simple/Pro interface view is chosen (the policy card
+  writes organization.mode). Mode lens here: Simple shows the built-in
+  role summary + members; Pro adds the full grouped permission matrix and
+  custom-role building.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="roles"
+      data-crumbs="Roles" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Staff roles</h1>
+      <p class="muted text-sm mt-1">Named permission bundles: shape caretaker and agent, or create narrower roles.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-create">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New role</span>
+    </button>
+  </div>
+
+  <!-- Interface / security policy (owners only) -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <div><h2>Interface &amp; security policy</h2>
+        <p class="text-sm muted mt-1">Changes apply to every member of the organization.</p></div>
+    </div>
+    <div class="list-card-row" style="padding-top:0">
+      <div class="row-main">
+        <div class="t">Interface view</div>
+        <div class="row-sub">Simple hides advanced modules from the sidebar. Every page stays reachable by link.</div>
+      </div>
+      <div class="toggle-group" role="group" aria-label="Interface view">
+        <button class="tg-btn active" type="button" data-set-mode="simple">Simple</button>
+        <button class="tg-btn" type="button" data-set-mode="pro">Pro</button>
+      </div>
+    </div>
+    <div class="list-card-row">
+      <div class="row-main">
+        <div class="t">Require two-factor authentication for staff</div>
+        <div class="row-sub">Staff without two-factor enabled are sent to set it up at their next sign-in. Owners are never blocked.</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <input class="switch" type="checkbox" checked aria-label="Require two-factor for staff" />
+        <button class="btn btn-primary btn-sm" type="button" data-toast="Policy saved — mode is now Simple/Pro for the org">Save policy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roles table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search roles…" aria-label="Search roles" />
+      <button class="filter-btn" type="button" aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg></button>
+    </div>
+    <table class="table" data-stack>
+      <thead>
+        <tr><th>Role</th><th>Permissions</th><th class="num" data-col="pro">Members</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--primary-text)"><use href="#i-shield"></use></svg>
+            <span style="font-weight:500">Landlord</span> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Permissions" class="muted">Every permission</td>
+          <td data-label="Members" class="num" data-col="pro">1</td>
+          <td data-label="Actions" style="text-align:right"><span class="muted text-xs">Locked</span></td>
+        </tr>
+        <tr>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <span style="font-weight:500">Caretaker</span> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Permissions" class="muted" data-tooltip="Occupants, units, land parcels, leases, maintenance, staff, payments (record), expenses (record)">18 permissions</td>
+          <td data-label="Members" class="num" data-col="pro">4</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-sheet-open="#sheet-view" aria-label="View Caretaker"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" aria-label="Edit Caretaker"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <span style="font-weight:500">Agent</span> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Permissions" class="muted" data-tooltip="Properties, units, occupants, land parcels, leases, AI">7 permissions</td>
+          <td data-label="Members" class="num" data-col="pro">2</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-sheet-open="#sheet-view" aria-label="View Agent"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" aria-label="Edit Agent"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <span style="font-weight:500">Auditor</span> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Permissions" class="muted" data-tooltip="Audit log, billing view">2 permissions</td>
+          <td data-label="Members" class="num" data-col="pro">1</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-sheet-open="#sheet-view" aria-label="View Auditor"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-sheet-open="#sheet-edit" aria-label="Edit Auditor"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <span style="font-weight:500">Plumber</span> <span class="badge badge-accent" style="height:18px;font-size:10.5px">Custom</span></div></td>
+          <td data-label="Permissions" class="muted">3 permissions</td>
+          <td data-label="Members" class="num" data-col="pro">2</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-sheet-open="#sheet-view" aria-label="View Plumber" data-sheet-open="#sheet-edit"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Plumber" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (5 roles)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <p class="text-sm muted mt-3 flex items-center gap-2">
+    <svg class="ic ic-sm"><use href="#i-users"></use></svg>
+    Assign a role to a person from the staff list. The landlord role always holds every permission and cannot be changed or deleted.
+  </p>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of roles.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Type</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-type" checked /> Built-in and custom</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-type" /> Built-in only</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-type" /> Custom only</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Members</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-members" checked /> Any</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-members" /> With members</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="role-members" /> Without members</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Create role -->
+  <!-- View role -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Role">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Caretaker</div><div class="sheet-desc">Built-in role · 3 members</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--bordered">
+        <dt>Type</dt><dd><span class="badge badge-neutral">Built-in</span></dd>
+        <dt>Members</dt><dd>James Kariuki, Peter Njoroge, Alice Wambui</dd>
+        <dt>Scope</dt><dd>Assigned properties only</dd>
+      </dl>
+      <div class="section-h"><h3>Can do</h3></div>
+      <div class="flex flex-col gap-2">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check"></use></svg>View units and occupants</span>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check"></use></svg>Record payments and expenses</span>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check"></use></svg>Log and resolve maintenance</span>
+        <span class="badge badge-neutral"><svg class="ic"><use href="#i-x"></use></svg>Manage staff and billing</span>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-edit">Edit role</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-create" role="dialog" aria-label="Create role">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Create role</div>
+        <div class="sheet-desc">Name it, then tick exactly what holders may do.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="r-name">Name <span class="req"></span></label>
+          <input class="input" id="r-name" placeholder="Plumber" /></div>
+        <div class="field span-2"><label for="r-desc">Description (optional)</label>
+          <textarea class="textarea" id="r-desc" rows="2" placeholder="Maintains the buildings, nothing else."></textarea></div>
+      </div>
+      <div class="section-h"><h3>Permissions</h3></div>
+      <div class="grid cols-2 gap-4">
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Properties</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Manage properties</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Create properties</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Edit properties</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Maintenance</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Manage requests</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Create requests</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Edit requests</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Units</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Manage units</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Edit units</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">AI assistant</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Use the AI assistant</label>
+        </fieldset>
+      </div>
+      <p class="text-xs muted mt-3">All 16 modules appear here (Properties → Billing). Nothing is pre-ticked.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Role created">Create role</button>
+    </div>
+  </aside>
+
+  <!-- Edit role (same checklist, pre-ticked) -->
+  <aside class="sheet" id="sheet-edit" role="dialog" aria-label="Edit role">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Plumber</div>
+        <div class="sheet-desc">Rename it or re-tick what holders may do.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Name</label><input class="input" value="Plumber" /></div>
+        <div class="field span-2"><label>Description (optional)</label><textarea class="textarea" rows="2">Maintains the buildings, nothing else.</textarea></div>
+      </div>
+      <div class="section-h"><h3>Permissions</h3></div>
+      <div class="grid cols-2 gap-4">
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Maintenance</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Manage requests</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Create requests</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Edit requests</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Units</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Manage units</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Edit units</label>
+        </fieldset>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Permissions saved">Save permissions</button>
+    </div>
+  </aside>
+
+  <!-- Delete role -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete role">
+    <h2>Delete Plumber?</h2>
+    <p class="desc">Its permission set goes with it. This cannot be undone. (If staff hold the role, reassign them first — a role with holders cannot be deleted.)</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Role deleted" data-toast-kind="danger">Delete role</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/roles/index.tsx</code> — <code>tenant.roles.index</code> (<code>/roles</code>), <code>sub-permission:role.manage</code>. The policy card here writes <code>organization.mode</code> — this is the page where Simple/Pro is switched in the real app.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> role list trimmed to Role / Permissions / Actions, with member counts off; permission picker shows the modules a small org actually uses (example shows 4 of 16).</li>
+      <li><b>Pro:</b> Members column, full grouped permission matrix across all 16 modules (<code>SubPermissionKey::moduleLabel()</code> order), custom-role building.</li>
+      <li>The "Interface view" toggle is a real control here — in the mock it flips the lens via the toolbar/segment.</li>
+    </ul>
+    <h3>Rules</h3>
+    <ul>
+      <li>Landlord is locked: "Every permission", no edit/delete; footnote explains it.</li>
+      <li>Delete is blocked while staff hold the role ("Reassign the N staff member(s)…"), no password.</li>
+      <li>2FA policy: staff without 2FA are redirected at next sign-in; owners are never blocked.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>PermissionChecklist</code> (grouped fieldsets per module), <code>DataTable</code>, <code>LabelledIconButton</code>, <code>ResponsiveOverlay</code>. Permissions come from <code>SubPermissionKey</code>; bundles from <code>DefaultSubRoles</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

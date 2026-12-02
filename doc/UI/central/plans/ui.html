@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Plans — platform — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/plans — platform.plans.index. Create/edit overlays; status is a
+  confirm dialog (deactivate/reactivate).
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-plans"
+      data-crumbs="Dashboard | Plans" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Plans</h1>
+      <p class="muted text-sm mt-1">Subscription tiers and their limits.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-plan">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New plan</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search name, slug…" aria-label="Search plans" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 plan moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Plan</th><th class="num">Price</th><th>Limits</th><th>Features</th><th class="num">Organizations</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Plan"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-layout-grid"></use></svg><div><div style="font-weight:500">Free</div><div class="row-sub mono">free</div></div></div></td>
+          <td data-label="Price" class="num">KES 0</td>
+          <td data-label="Limits">10 properties / 100 units</td>
+          <td data-label="Features" class="muted">Email notifications</td>
+          <td data-label="Organizations" class="num">38</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Deactivate Free" aria-label="Deactivate Free" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Free" aria-label="View Free" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Free" data-sheet-open="#sheet-plan"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Free" disabled><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Plan"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-layout-grid"></use></svg><div><div style="font-weight:500">Starter</div><div class="row-sub mono">starter</div></div></div></td>
+          <td data-label="Price" class="num">KES 2,500</td>
+          <td data-label="Limits">1 property / 20 units</td>
+          <td data-label="Features" class="muted">2 features</td>
+          <td data-label="Organizations" class="num">41</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Deactivate Starter" aria-label="Deactivate Starter" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Starter" aria-label="View Starter" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Starter" data-sheet-open="#sheet-plan"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Starter" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Plan"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-layout-grid"></use></svg><div><div style="font-weight:500">Growth</div><div class="row-sub mono">growth</div></div></div></td>
+          <td data-label="Price" class="num">KES 7,500</td>
+          <td data-label="Limits">5 properties / 150 units</td>
+          <td data-label="Features" class="muted">4 features</td>
+          <td data-label="Organizations" class="num">57</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Deactivate Growth" aria-label="Deactivate Growth" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-lock"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Growth" aria-label="View Growth" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Growth" data-sheet-open="#sheet-plan"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Growth" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Plan"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-layout-grid"></use></svg><div><div style="font-weight:500">Enterprise</div><div class="row-sub mono">enterprise</div></div></div></td>
+          <td data-label="Price" class="num">KES 25,000</td>
+          <td data-label="Limits">Unlimited / Unlimited</td>
+          <td data-label="Features" class="muted">6 features</td>
+          <td data-label="Organizations" class="num">12</td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Inactive</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Reactivate Enterprise" aria-label="Reactivate Enterprise" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-refresh"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View Enterprise" aria-label="View Enterprise" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" aria-label="Edit Enterprise" data-sheet-open="#sheet-plan"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete Enterprise" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (4 plans)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <!-- Sheets -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- View plan -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Plan">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Growth</div><div class="sheet-desc">KES 4,500 / month · billed monthly</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <dl class="dl dl--bordered">
+        <dt>Price</dt><dd>KES 4,500 / month</dd>
+        <dt>Properties</dt><dd>5</dd>
+        <dt>Units</dt><dd>100</dd>
+        <dt>Staff seats</dt><dd>10</dd>
+        <dt>Features</dt><dd>Reports, AI assistant, board packs</dd>
+        <dt>Subscribers</dt><dd>18 organizations</dd>
+      </dl>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-plan">Edit plan</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-plan" role="dialog" aria-label="Plan">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Growth</div><div class="sheet-desc">Update pricing, limits and enabled features.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Name <span class="req"></span></label><input class="input" value="Growth" /></div>
+        <div class="field"><label>Slug <span class="req"></span></label><input class="input mono" value="growth" /></div>
+        <div class="field"><label>Sort order</label><input class="input tabular" type="number" min="0" value="3" /></div>
+        <div class="field"><label>Currency <span class="req"></span></label><input class="input" maxlength="3" value="KES" /></div>
+        <div class="field span-2"><label>Description</label><textarea class="textarea" rows="2">For growing portfolios that need teams and reports.</textarea></div>
+        <div class="field"><label>Price (per period) <span class="req"></span></label><input class="input tabular" type="number" value="7500" /></div>
+        <div class="field"><label>Properties limit</label><input class="input tabular" type="number" placeholder="Unlimited" value="5" /></div>
+        <div class="field"><label>Units limit</label><input class="input tabular" type="number" placeholder="Unlimited" value="150" /></div>
+        <div class="field span-2"><label>Features (one per line)</label>
+          <textarea class="textarea" rows="3">SMS alerts
+Priority support
+Branch reporting
+Custom sub-roles</textarea></div>
+        <div class="field span-2">
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Active (available for new organizations)</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Dedicated database</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Custom domain</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Email notifications</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> SMS notifications</label>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Plan updated">Save changes</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of plans.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <label class="radio-row"><input class="checkbox" type="radio" name="pl-st" checked /> Any status</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="pl-st" /> Active</label>
+      <label class="radio-row"><input class="checkbox" type="radio" name="pl-st" /> Inactive</label>
+      <div class="field mt-4"><label>Search</label><input class="input" placeholder="Name, slug…" /></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Dialogs -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-status" role="alertdialog" aria-label="Deactivate plan">
+    <h2>Deactivate Growth?</h2>
+    <p class="desc">The tier comes off sale; organizations already on it are unaffected.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Plan deactivated" data-toast-kind="danger">Deactivate</button>
+    </div>
+  </div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete plan">
+    <h2>Delete Growth?</h2>
+    <p class="desc">Deleting takes it off sale and moves it to trash; the tier can be restored. Confirm with your password — this cannot be undone.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Plan moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/plans/index.tsx</code> — <code>platform.plans.index</code>, <code>can:managePlans</code>. Overlay create/edit; deactivate/reactivate via confirm dialog; delete asks for password in copy.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Limits show "N properties / N units" (∞ for Unlimited). Features column shows one name or "N features" with tooltip.</li>
+      <li>Form fields: Name, Slug, Sort order, Description, Currency, Price, Properties/Units limit, Features textarea, five checkboxes (Active, Dedicated database, Custom domain, Email, SMS).</li>
+      <li>Import required: Name, Slug, Price. Export: Name, Slug, Description, Currency, Price, limits, Features, Sort order, Active.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>ConfirmDialog</code>, <code>ConfirmDeleteOverlay</code>, <code>Csv*Sheet</code>, <code>StatusPowerToggle</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

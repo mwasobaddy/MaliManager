@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Platform expenses — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/expenses — platform.expenses.index. Amount-first view sheet;
+  category + date window filters.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-expenses"
+      data-crumbs="Dashboard | Platform expenses" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Platform expenses</h1>
+      <p class="muted text-sm mt-1">Operating costs tracked separately from tenant asset expenses.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-expense">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New expense</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search category, vendor, notes…" aria-label="Search platform expenses" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 expense moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Spent on</th><th>Category</th><th class="num">Amount</th><th>Vendor</th><th>Notes</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Spent on" class="tabular">01 Dec 2026</td>
+          <td data-label="Category">Hosting</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>12,400</td>
+          <td data-label="Vendor">Hetzner</td>
+          <td data-label="Notes" class="muted">App + DB instances</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit expense from Hetzner" data-sheet-open="#sheet-expense"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete expense from Hetzner" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Spent on" class="tabular">28 Nov 2026</td>
+          <td data-label="Category">Domains</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>1,800</td>
+          <td data-label="Vendor">Truehost</td>
+          <td data-label="Notes" class="muted">malimanager.co.ke renewal</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit domain expense"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete domain expense" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Spent on" class="tabular">20 Nov 2026</td>
+          <td data-label="Category">Marketing</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>18,000</td>
+          <td data-label="Vendor">Meta</td>
+          <td data-label="Notes" class="muted">Landlord campaign · Nairobi</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit marketing expense"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete marketing expense" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Spent on" class="tabular">15 Nov 2026</td>
+          <td data-label="Category">Tooling</td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>4,900</td>
+          <td data-label="Vendor">GitHub</td>
+          <td data-label="Notes" class="muted">Team plan</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit tooling expense"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete tooling expense" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 4 (59 expenses)</span>
+      <div class="pager"><button class="pg" type="button">‹</button><button class="pg current" type="button">1</button><button class="pg" type="button">2</button><button class="pg" type="button">3</button><button class="pg" type="button">›</button></div>
+    </div>
+  </div>
+
+  <!-- Sheets -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-expense" role="dialog" aria-label="Platform expense">
+    <div class="sheet-head">
+      <div><div class="sheet-title">KES 12,400</div><div class="sheet-desc">Update the amount, category or vendor.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-center gap-2 text-sm muted"><svg class="ic ic-sm"><use href="#i-receipt"></use></svg>Spent 01 Dec 2026</div>
+      <div class="form-grid mt-3">
+        <div class="field"><label>Amount <span class="req"></span></label><input class="input tabular" type="number" value="12400" /></div>
+        <div class="field"><label>Currency</label><input class="input" maxlength="3" value="KES" /></div>
+        <div class="field"><label>Spent on <span class="req"></span></label><input class="input" type="date" value="2026-12-01" /></div>
+        <div class="field"><label>Category</label>
+          <select class="select"><option>Hosting</option><option>Domain</option><option>Tooling</option><option>Software</option><option>Marketing</option><option>Other</option></select></div>
+        <div class="field span-2"><label>Vendor</label><input class="input" value="Hetzner" /></div>
+        <div class="field span-2"><label>Notes</label><textarea class="textarea" rows="3">App + DB instances</textarea></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Expense updated">Save changes</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of expenses.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Category</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" checked /> Any category</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Hosting</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Domain</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Tooling</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Software</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Marketing</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="e-cat" /> Other</label>
+      </fieldset>
+      <div class="section-h"><h3>Spent between</h3></div>
+      <div class="form-grid">
+        <div class="field"><label>From</label><input class="input" type="date" /></div>
+        <div class="field"><label>To</label><input class="input" type="date" /></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete expense">
+    <h2>Delete this expense?</h2>
+    <p class="desc">Deleting this expense removes KES 12,400 spent on 01 Dec 2026 on Hetzner. Confirm with your password — this cannot be undone.</p>
+    <div class="field mt-4"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Expense moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/expenses/index.tsx</code> — <code>platform.expenses.index</code>, <code>can:managePlatformExpenses</code>. Amount-first sheet; category + date window filters.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Columns: Spent on, Category, Amount, Vendor, Notes, Actions. Category vocabulary: Hosting, Domain, Tooling, Software, Marketing, Other.</li>
+      <li>Import required Category, Amount, Spent On; optional Currency, Vendor Name, Notes.</li>
+      <li>Delete copy references the amount/date/vendor; bulk delete → trash.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

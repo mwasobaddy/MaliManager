@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Leases — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/leases — tenant.leases.index (organisation/leases/index.tsx)
+  Property-scoped. Selection bar appears when overdue rows are selected.
+  Pro adds the Total column plus Draft-renewal / Suggest-rent row actions.
+  The view sheet carries the money-breakdown blocks (total payable, rent
+  history, additional charges, move-out notice, deposit-refund prompt).
+-->
+<body data-mode="simple" data-shell-context="property" data-active-nav="leases"
+      data-crumbs="Properties | Sunrise Apartments | Leases" data-user="WK"
+      data-username="Wanjiku Kamau" data-property="Sunrise Apartments" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Leases</h1>
+      <p class="muted text-sm mt-1">Every lease in this property, with printable agreements.</p>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search occupant or unit…" aria-label="Search leases" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="CSV export sheet would open here" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-download"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Add utility bill" aria-label="Add utility bill" data-col="pro" data-sheet-open="#sheet-utility" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-gauge"></use></svg></button>
+    </div>
+
+    <!-- Selection bar -->
+    <div class="bulk-bar">
+      <svg class="ic"><use href="#i-check"></use></svg> 2 lease(s) selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-primary" type="button" data-toast="Reminders queued for 2 leases">Send reminders</button>
+        <button class="btn btn-sm btn-ghost-inv" type="button" data-col="pro" data-toast="Bulk charge sheet opened">+ Add charge</button>
+      </div>
+    </div>
+
+    <table class="table" data-stack>
+      <thead>
+        <tr>
+          <th><span style="position:absolute;width:1px;height:1px;overflow:hidden">Select</span></th>
+          <th>Unit</th><th>Occupant</th><th class="num">Rent</th><th class="num">Balance</th>
+          <th class="num" data-col="pro">Total</th><th>Start</th><th>End</th><th>Status</th><th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked aria-label="Select Daniel Otieno for reminders" /></td>
+          <td data-label="Unit"><div style="font-weight:500">B-03</div></td>
+          <td data-label="Occupant">Daniel Otieno</td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>28,000</td>
+          <td data-label="Balance" class="num"><span class="kes">KES</span>28,000<div class="row-sub">incl. 1,200 utilities</div></td>
+          <td data-label="Total" class="num" data-col="pro"><span class="kes">KES</span>29,200</td>
+          <td data-label="Start">12 Mar 2026</td>
+          <td data-label="End">Open-ended</td>
+          <td data-label="Status"><div class="stack">
+            <span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span>
+            <span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Overdue 45d</span>
+          </div></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Remind" aria-label="Remind Daniel Otieno" style="color:var(--accent-text)"><svg class="ic"><use href="#i-send"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Add charge" aria-label="Add charge for Daniel Otieno" data-sheet-open="#sheet-charge"><svg class="ic"><use href="#i-plus"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="View agreement" aria-label="View agreement for Daniel Otieno" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View lease for Daniel Otieno" aria-label="View lease for Daniel Otieno" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="End lease" aria-label="End lease for Daniel Otieno" data-dialog-open="#dialog-end"><svg class="ic"><use href="#i-x-circle"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" aria-label="Select Amina Hassan for reminders" /></td>
+          <td data-label="Unit"><div style="font-weight:500">C-07</div></td>
+          <td data-label="Occupant">Amina Hassan</td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>18,000</td>
+          <td data-label="Balance" class="num"><span class="kes">KES</span>9,000</td>
+          <td data-label="Total" class="num" data-col="pro"><span class="kes">KES</span>9,500</td>
+          <td data-label="Start">01 Feb 2026</td>
+          <td data-label="End">Open-ended</td>
+          <td data-label="Status"><div class="stack">
+            <span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span>
+            <span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Overdue 6d</span>
+          </div></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Remind" aria-label="Remind Amina Hassan" style="color:var(--accent-text)"><svg class="ic"><use href="#i-send"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Add charge" aria-label="Add charge for Amina Hassan" data-sheet-open="#sheet-charge"><svg class="ic"><use href="#i-plus"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="View agreement" aria-label="View agreement for Amina Hassan" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View lease for Amina Hassan" aria-label="View lease for Amina Hassan" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="End lease" aria-label="End lease for Amina Hassan" data-dialog-open="#dialog-end"><svg class="ic"><use href="#i-x-circle"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked aria-label="Select Fatuma Ali for reminders" /></td>
+          <td data-label="Unit"><div style="font-weight:500">D-08</div></td>
+          <td data-label="Occupant">Fatuma Ali</td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>22,000</td>
+          <td data-label="Balance" class="num"><span class="muted">—</span></td>
+          <td data-label="Total" class="num" data-col="pro"><span class="kes">KES</span>22,600</td>
+          <td data-label="Start">01 Mar 2026</td>
+          <td data-label="End">11 Mar 2027</td>
+          <td data-label="Status"><div class="stack">
+            <span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span>
+            <span class="badge badge-warning"><svg class="ic"><use href="#i-hourglass"></use></svg>Expiring soon</span>
+          </div></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Draft renewal letter" aria-label="Draft renewal letter for Fatuma Ali" data-col="pro"><svg class="ic"><use href="#i-file-text"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Suggest renewal rent" aria-label="Suggest renewal rent for Fatuma Ali" data-col="pro" data-dialog-open="#dialog-renew" style="color:var(--primary-text)"><svg class="ic"><use href="#i-sparkles"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="View agreement" aria-label="View agreement for Fatuma Ali" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View lease for Fatuma Ali" aria-label="View lease for Fatuma Ali" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="End lease" aria-label="End lease for Fatuma Ali" data-dialog-open="#dialog-end"><svg class="ic"><use href="#i-x-circle"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" disabled /></td>
+          <td data-label="Unit"><div style="font-weight:500">E-02</div></td>
+          <td data-label="Occupant">Peter Njoroge</td>
+          <td data-label="Rent" class="num"><span class="kes">KES</span>26,000</td>
+          <td data-label="Balance" class="num"><span class="muted">—</span></td>
+          <td data-label="Total" class="num" data-col="pro"><span class="kes">KES</span>26,000</td>
+          <td data-label="Start">01 Jun 2026</td>
+          <td data-label="End">31 May 2027</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Add charge" aria-label="Add charge for Peter Njoroge" data-sheet-open="#sheet-charge"><svg class="ic"><use href="#i-plus"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="View agreement" aria-label="View agreement for Peter Njoroge" style="color:#2b6cb0"><svg class="ic"><use href="#i-printer"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View lease for Peter Njoroge" aria-label="View lease for Peter Njoroge" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-tooltip="End lease" aria-label="End lease for Peter Njoroge" data-dialog-open="#dialog-end"><svg class="ic"><use href="#i-x-circle"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Page 1 of 3 (54 leases)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button">3</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHEETS & DIALOGS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of leases.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="l-status" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="l-status" /> Active</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="l-status" /> Pending</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="l-status" /> Archived (ended)</label>
+      </fieldset>
+      <div class="section-h"><h3>Quick filters</h3></div>
+      <label class="radio-row"><input class="checkbox" type="checkbox" /> Overdue only <span class="hint">Forces status active.</span></label>
+      <label class="radio-row"><input class="checkbox" type="checkbox" /> Expiring soon only <span class="hint">Forces status active.</span></label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- View lease (money breakdown blocks) -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="View lease">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Lease for Daniel Otieno</div>
+        <div class="sheet-desc">B-03 · 12 Mar 2026 → open</div></div>
+      <div class="flex gap-2">
+        <button class="btn btn-sm btn-secondary" type="button" data-toast="Opening agreement page"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Agreement</button>
+        <button class="btn btn-sm btn-secondary" type="button" data-toast="Amend rent sheet opened">Amend rent</button>
+        <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="flex gap-2 wrap mb-4">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Active</span>
+        <span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Overdue 45d</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Occupant</dt><dd>Daniel Otieno</dd>
+        <dt>Unit</dt><dd>B-03</dd>
+        <dt>Rent amount</dt><dd class="tabular">KES 28,000 / month</dd>
+        <dt>Outstanding</dt><dd><span style="color:var(--status-danger)">KES 28,000</span></dd>
+        <dt>Starts</dt><dd>12 Mar 2026</dd>
+        <dt>Ends</dt><dd>Open-ended</dd>
+        <dt>Last reminded</dt><dd>Never</dd>
+        <dt>Agreement</dt><dd><a href="#">View printable agreement</a></dd>
+      </dl>
+
+      <div class="alert alert-warning mt-4"><svg class="ic"><use href="#i-calendar-clock"></use></svg>
+        <div><strong>Move-out notice</strong><div class="desc">Moving out 31 Dec 2026 — 30-day notice filed by the tenant.</div>
+        <button class="btn btn-secondary btn-sm mt-2" type="button" data-toast="Notice acknowledged">Acknowledge</button></div></div>
+
+      <div class="section-h"><h3>Total payable</h3><span class="hint">Rent, utilities and additional charges for this unit.</span></div>
+      <dl class="dl">
+        <dt>Rent</dt><dd class="tabular">per month · KES 28,000</dd>
+        <dt>Water</dt><dd class="tabular">Metered · last reading 12 on 28 Nov · KES 1,200</dd>
+        <dt>Parking</dt><dd class="tabular">Every period · KES 3,000</dd>
+      </dl>
+      <dl class="dl mt-2" style="border-top:1px solid var(--border);padding-top:10px">
+        <dt style="font-weight:600;color:var(--text)">Total</dt><dd class="tabular" style="font-weight:600">KES 32,200</dd>
+      </dl>
+
+      <div class="section-h"><h3>Rent history</h3><span class="hint">Earlier periods keep the rate that was in effect — only future dues move.</span></div>
+      <div class="list-card-row"><div class="row-main"><div class="t">From 12 Mar 2026</div></div>
+        <div class="row-end"><span class="kes">KES</span>26,000</div></div>
+      <div class="list-card-row"><div class="row-main"><div class="t">From 01 Aug 2026</div></div>
+        <div class="row-end"><span class="kes">KES</span>28,000</div></div>
+
+      <div class="section-h"><h3>Additional charges</h3><button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-charge"><svg class="ic ic-sm"><use href="#i-plus"></use></svg>Add charge</button></div>
+      <p class="text-sm muted mb-2">Parking, pets and other fees on this lease — billed with the total above.</p>
+      <div class="list-card-row">
+        <div class="row-main"><div class="t">Parking</div><div class="row-sub">Every period · KES 3,000 · active</div></div>
+        <div class="row-end"><div class="row-actions">
+          <button class="icon-btn act-edit" type="button" aria-label="Edit charge"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          <button class="icon-btn act-delete" type="button" aria-label="Delete charge"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+    </div>
+  </aside>
+
+  <!-- Add additional charge -->
+  <aside class="sheet" id="sheet-charge" role="dialog" aria-label="Add an additional charge">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add an additional charge</div>
+        <div class="sheet-desc">Fixed or one-time fees on Daniel's lease.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="c-name">Charge name <span class="req"></span></label>
+          <input class="input" id="c-name" placeholder="Parking" /></div>
+        <div class="field span-2">
+          <label class="option-card"><input class="checkbox" type="radio" name="c-kind" checked style="margin-right:8px" />Every period
+            <span class="oc-hint">A flat amount every period.</span></label>
+          <label class="option-card mt-2"><input class="checkbox" type="radio" name="c-kind" style="margin-right:8px" />One-time
+            <span class="oc-hint">Billed once against the next invoice, then done.</span></label>
+        </div>
+        <div class="field"><label for="c-amt">Amount (KES) <span class="req"></span></label>
+          <input class="input tabular" id="c-amt" value="2000.00" /></div>
+        <div class="field"><label for="c-cur">Currency</label>
+          <select class="select" id="c-cur"><option selected>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+        <div class="field span-2"><label for="c-code">Accounting code</label>
+          <input class="input" id="c-code" maxlength="32" placeholder="4100-parking" /></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Charge added to lease">Add charge</button>
+    </div>
+  </aside>
+
+  <!-- Utility bill -->
+  <aside class="sheet" id="sheet-utility" role="dialog" aria-label="Add utility bill to rent">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add utility bill to rent</div>
+        <div class="sheet-desc">Split equally across 2 occupied lease(s). Vacant units bill nobody.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="u-name">Bill name <span class="req"></span></label>
+          <input class="input" id="u-name" value="Water — November" /></div>
+        <div class="field"><label for="u-total">Total (KES) <span class="req"></span></label>
+          <input class="input tabular" id="u-total" value="6000.00" /></div>
+        <div class="field"><label for="u-cur">Currency</label>
+          <select class="select" id="u-cur"><option selected>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+        <div class="field span-2"><label for="u-code">Accounting code</label>
+          <input class="input" id="u-code" placeholder="4100-water" /></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Bill posted to 2 leases">Post bill</button>
+    </div>
+  </aside>
+
+  <!-- Amend rent -->
+  <aside class="sheet" id="sheet-amend" role="dialog" aria-label="Amend rent">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Amend rent</div>
+        <div class="sheet-desc">Change what Daniel's lease charges from the date below. Earlier periods keep their rate.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label for="a-date">Takes effect <span class="req"></span></label><input class="input" type="date" value="2026-12-01" /></div>
+        <div class="field"><label for="a-rent">New rent (KES) <span class="req"></span></label><input class="input tabular" value="30000.00" /></div>
+        <div class="field"><label for="a-pct">Yearly increase % (optional)</label><input class="input tabular" type="number" step="0.1" max="100" value="5" /></div>
+        <div class="field"><label for="a-inc">Increase takes effect</label><input class="input" type="date" />
+          <span class="hint">Empty the percent to remove the scheduled increase.</span></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Rent amended — history kept">Amend rent</button>
+    </div>
+  </aside>
+
+  <!-- End lease (password) -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-end" role="alertdialog" aria-label="End lease">
+    <h2>End lease for Daniel Otieno?</h2>
+    <p class="desc">This ends the lease on unit B-03 today and keeps rental history. Please enter your password to confirm.</p>
+    <div class="field mt-4"><label for="e-pass">Your password <span class="req"></span></label>
+      <input class="input" id="e-pass" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Lease ended" data-toast-kind="danger">End lease</button>
+    </div>
+  </div>
+
+  <!-- Renewal suggestion -->
+  <div class="dialog" id="dialog-renew" role="dialog" aria-label="Renewal suggestion">
+    <h2>Renewal suggestion — Fatuma Ali</h2>
+    <p class="desc">Unit D-08, ends 11 Mar 2027. Current rent: KES 22,000. Scheduled increment: rent becomes KES 23,100 from 01 Mar 2027.</p>
+    <div class="card card--flat mt-4" style="background:var(--bg-base)">
+      <div class="text-xs muted font-semibold" style="text-transform:uppercase;letter-spacing:.05em">Suggested renewal rent</div>
+      <div class="money-big mt-1"><span class="kes">KES</span>25,500 <span class="muted" style="font-size:15px;font-weight:400">/ month</span></div>
+      <p class="text-sm muted mt-2">Comparable D-block 2-bedrooms let at KES 24–27k over the last quarter; area rent grew ~8% year on year. A 16% step keeps you under market while covering the uplift.</p>
+      <div class="flex gap-2 mt-3">
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Opening drafting with type=lease_expiry_notice">Draft renewal letter with this rent</button>
+      </div>
+    </div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Close</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/leases/index.tsx</code> — <code>tenant.leases.index</code> (<code>/{property:slug}/leases</code>), <code>sub-permission:lease.manage</code>. Row click → view sheet.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> hide the Total column and the Draft-renewal / Suggest-rent row actions; reminders + agreement + end-lease stay (daily jobs).</li>
+      <li><b>Pro:</b> Total column, "+ Add charge" on the selection bar, renewal tooling (Sparkles row action → renewal dialog → drafting deep-link with <code>type=lease_expiry_notice</code>).</li>
+    </ul>
+    <h3>Gates & states</h3>
+    <ul>
+      <li>Row checkbox disabled unless the lease is overdue (selection is for reminders).</li>
+      <li>End lease → password dialog (<code>lease.delete</code>); single-delete never bypasses it.</li>
+      <li>View sheet blocks: move-out notice (Acknowledge), deposit-refund prompt when a lease ended holding a deposit, total-payable breakdown, rent history, additional charges (edit/delete).</li>
+      <li>Bulk extra charge + edit-charge sheets share the charge form (kind fixed after creation).</li>
+      <li>Suggest-rent requires <code>auth.ai_enabled</code>.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>ActionIconButton</code>, <code>ResponsiveOverlay</code>, <code>Dialog</code>, <code>PasswordInput</code>, <code>CsvExportSheet</code>, <code>Collapsible</code> (accounting fields).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

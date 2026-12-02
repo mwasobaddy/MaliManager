@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI drafting — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/drafting — tenant.drafting.page (organisation/drafting.tsx)
+  Two-column inline form + draft preview. Deep-linkable via
+  ?type=…&tone=…&<field>=… (e.g. lease expiry letters from the lease page).
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="drafting"
+      data-crumbs="AI drafting" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <div>
+    <h1 style="font-size:17px">AI drafting</h1>
+    <p class="muted text-sm mt-1">Generate tenant letters and listing descriptions. Copy the result — nothing is sent automatically.</p>
+  </div>
+
+  <div class="grid cols-2 gap-4 mt-4" style="align-items:start">
+    <!-- Form -->
+    <div class="card">
+      <div class="card-head"><h2>What should we draft?</h2></div>
+      <div class="form-grid">
+        <div class="field"><label for="d-type">Type</label>
+          <select class="select" id="d-type">
+            <option selected>Rent reminder</option>
+            <option>Lease expiry notice</option>
+            <option>Move-out letter</option>
+            <option>Listing description</option>
+          </select></div>
+        <div class="field"><label for="d-tone">Tone</label>
+          <select class="select" id="d-tone"><option selected>Friendly</option><option>Formal</option></select></div>
+        <div class="field span-2"><label for="d-tenant">Tenant name</label><input class="input" id="d-tenant" value="Daniel Otieno" /></div>
+        <div class="field span-2"><label for="d-prop">Property name</label><input class="input" id="d-prop" value="Sunrise Apartments" /></div>
+        <div class="field"><label for="d-amount">Amount due</label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" id="d-amount" value="28,000" /></div></div>
+        <div class="field"><label for="d-due">Due date</label><input class="input" type="date" id="d-due" value="2026-12-05" /></div>
+      </div>
+      <p class="text-xs muted mt-3">Changing the type clears the fields and swaps them for that letter's inputs (expiry date, unit, features…).</p>
+      <button class="btn btn-primary mt-4" type="button" data-toast="Writing draft…">
+        <svg class="ic ic-sm"><use href="#i-wand-2"></use></svg>Generate draft
+      </button>
+    </div>
+
+    <!-- Draft -->
+    <div class="card" style="min-height:300px;display:flex;flex-direction:column">
+      <div class="card-head">
+        <h2>Draft</h2>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Copied!"><svg class="ic ic-sm"><use href="#i-copy"></use></svg>Copy</button>
+      </div>
+      <pre style="white-space:pre-wrap;font-family:var(--font-sans);font-size:13.5px;line-height:1.7;margin:0;color:var(--text)">Hi Daniel,
+
+Hope you're well. This is a gentle reminder that your rent of KES 28,000 for B-03 at Sunrise Apartments was due on 5 December 2026.
+
+If you've already paid, please ignore this message — and thank you. If not, you can pay via M-Pesa paybill 522522, account UNIT-B03, or reach out and we'll sort out a plan.
+
+Warm regards,
+Wanjiku Kamau
+Sunrise Properties</pre>
+      <p class="text-xs muted mt-auto" style="padding-top:12px;border-top:1px solid var(--border);margin-top:16px">Generated · nothing is sent automatically. Copy and send it yourself.</p>
+    </div>
+  </div>
+
+  <!-- States -->
+  <div class="grid cols-2 gap-4 mt-4">
+    <div class="card">
+      <div class="card-head"><h2>Empty draft</h2></div>
+      <div class="empty" style="padding:24px 12px">
+        <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-wand-2"></use></svg></span>
+        <h3>Your generated draft appears here.</h3>
+        <p>Pick a type, fill the fields and hit Generate draft.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>AI not configured</h2></div>
+      <div class="alert alert-warning"><svg class="ic"><use href="#i-alert-triangle"></use></svg>
+        <div><strong>Draft failed.</strong><div class="desc">AI is not configured yet. Add an API key under Organization → AI settings or Settings → AI.</div></div></div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/drafting.tsx</code> — <code>tenant.drafting.page</code> (<code>/drafting</code>), inside <code>sub-permission:lease.manage_templates</code> + <code>ai.use</code>. Inline two-column form; no sheets.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>P-lean:</b> both modes render the same two columns. Simple keeps the tone select visible (it changes the letter materially); no extra panel is added in Pro.</li>
+    </ul>
+    <h3>Field map per type</h3>
+    <ul>
+      <li>Rent reminder: Tenant name, Property name, Amount due, Due date.</li>
+      <li>Lease expiry notice: Tenant name, Property name, Expiry date, Monthly rent, Suggested rent.</li>
+      <li>Move-out letter: Tenant name, Unit name, Move out date.</li>
+      <li>Listing description: Property name, Bedrooms, Key features.</li>
+    </ul>
+    <h3>Deep links</h3>
+    <p>Supports <code>?type=lease_expiry_notice&amp;tone=formal</code> plus field keys; the lease page's "Draft renewal letter" uses this to prefill.</p>
+    <h3>States</h3>
+    <ul>
+      <li>Busy: "Writing…", button disabled. Error: <code>AlertError</code> "Draft failed." with the error as a bullet.</li>
+      <li>Copy → "Copied!" for 1.5s. Empty draft placeholder. Disabled page when AI is off.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DraftingController@generate</code> (JSON POST <code>tenant.drafting.generate</code>), <code>AlertError</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

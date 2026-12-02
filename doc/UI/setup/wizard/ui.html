@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Setup wizard — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  setup/first-asset + property + parcel + team + review — SetupLayout funnel.
+  The side panel is shown once; each screen notes its step number (the real
+  page highlights the current step per route).
+-->
+<body data-mode="simple">
+
+  <div class="setup-grid">
+    <aside class="setup-side">
+      <div class="setup-badge"><svg class="ic"><use href="#i-check-circle"></use></svg></div>
+      <h2 style="font-size:18px;margin-top:12px">Your organization is ready</h2>
+      <p class="text-sm muted mt-1">Add your first building or land parcel.</p>
+      <div class="setup-step done">
+        <span class="dot"><svg class="ic ic-sm"><use href="#i-check"></use></svg></span>
+        <div><div class="s-title">Set up organization</div><div class="s-desc">Name and currency</div></div>
+      </div>
+      <div class="setup-step active">
+        <span class="dot">2</span>
+        <div><div class="s-title">Add your first asset</div><div class="s-desc">A building or a land parcel</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">3</span>
+        <div><div class="s-title">Pick your plan</div><div class="s-desc">First month free</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">4</span>
+        <div><div class="s-title">Invite your team</div><div class="s-desc">Optional — skip anytime</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">5</span>
+        <div><div class="s-title">Review and launch</div><div class="s-desc">Confirm and open your dashboard</div></div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="setup-steps-mobile" aria-label="Setup progress">
+        <span class="m-dot done"><svg class="ic" style="width:12px;height:12px"><use href="#i-check"></use></svg></span><span class="m-line"></span>
+        <span class="m-dot active">2</span><span class="m-line"></span>
+        <span class="m-dot">3</span><span class="m-line"></span>
+        <span class="m-dot">4</span><span class="m-line"></span>
+        <span class="m-dot">5</span>
+      </div>
+
+      <!-- ============ SCREEN 1 — choose asset type ============ -->
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1 style="font-size:20px">Add your first asset to Sunrise Properties</h1>
+          <p class="muted text-sm mt-1">Most landlords start with a building — units and tenants live there. Only have land? There is a link for that below.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Back to organization setup"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Back</button>
+      </div>
+
+      <div class="card mt-4" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <span class="empty-icon" style="width:52px;height:52px"><svg class="ic ic-lg"><use href="#i-building-2"></use></svg></span>
+        <div style="flex:1;min-width:220px">
+          <h3 style="font-size:16px">Building</h3>
+          <p class="text-sm muted mt-1">A property with units, occupants and leases — apartments, offices, etc.</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-toast="Opening property setup form">Start with a building</button>
+      </div>
+      <p class="text-sm muted mt-4" style="text-align:center">Only have land? <a href="#" data-toast="Opening parcel setup form">Add a land parcel instead</a></p>
+
+      <!-- ============ SCREEN 2 — property form ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Screen 2:</b> <code>setup/property.tsx</code> (rendered by <code>tenant.properties.create?setup=1</code>) — step 2 of 5. Same <code>PropertyAssetForm</code> as Add property, with a funnel back button.</span>
+      </div>
+
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1 style="font-size:20px">Add your first building</h1>
+          <p class="muted text-sm mt-1">Add Sunrise Properties's first property and its units. You can add a land parcel later.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button">Back to choices</button>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Property details</h2><span class="hint">What the building is called and where it is.</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Property name <span class="req"></span></label><input class="input" placeholder="Sunset Apartments" /></div>
+          <div class="field"><label>City</label><input class="input" placeholder="Nairobi" /></div>
+          <div class="field span-2"><label>Address</label><input class="input" placeholder="123 Moi Avenue" /></div>
+          <div class="field span-2"><label>Location link</label><input class="input" type="url" placeholder="https://maps.app.goo.gl/..." />
+            <span class="hint">A Google Maps, Plus Code or OpenStreetMap link helps renters find you.</span></div>
+          <div class="field span-2"><label>Property type</label>
+            <select class="select"><option value="" selected>Choose a type (optional)</option>
+              <optgroup label="Residential"><option>Apartments</option><option>Bedsitters</option><option>Single family</option></optgroup>
+              <optgroup label="Commercial"><option>Shops</option><option>Offices</option></optgroup></select>
+            <span class="hint">Manage these on the property types page.</span></div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head">
+          <div><h2>Units</h2><span class="hint">Optional for now. Your plan allows up to 10 units per property.</span></div>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost btn-sm" type="button" data-collapse="#wiz-paste">Paste a list</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-toast="Unit row added">+ Add unit</button>
+          </div>
+        </div>
+        <div class="hidden mb-4" id="wiz-paste">
+          <label class="text-xs muted">One unit name per line</label>
+          <textarea class="textarea" rows="3">A1
+A2
+A3</textarea>
+          <div class="flex items-center gap-2 mt-2">
+            <button class="btn btn-primary btn-sm" type="button" data-toast="Added 3 units. 1 blank or duplicate line skipped.">Add units</button>
+            <span class="text-xs muted" role="status">Added 3 units. 1 blank or duplicate line skipped. Limit is 10 units — the rest were left out.</span>
+          </div>
+        </div>
+        <div class="unit-row" style="padding:12px 0;border-top:1px solid var(--border)">
+          <div class="field"><label class="text-xs">Unit name <span class="req"></span></label><input class="input" value="A1" /></div>
+          <div class="field"><label class="text-xs">Type</label><input class="input" placeholder="1 Bedroom" /></div>
+          <div class="field"><label class="text-xs">Billing frequency</label><select class="select"><option selected>Monthly</option><option>Weekly</option><option>Daily</option><option>Yearly</option></select></div>
+          <div class="field"><label class="text-xs">Rent amount</label><input class="input tabular" placeholder="25000" /></div>
+          <button class="icon-btn act-delete" type="button" aria-label="Remove unit" style="margin-top:22px"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+        <div class="mt-2"><label class="file-input" style="text-align:left">Photos (optional, up to 12) · JPG, PNG, WebP
+          <span class="hint" style="display:block">3 selected. Stored under this property and unit.</span></label></div>
+        <p class="text-sm muted mt-3">You can add units now or later from the property page.</p>
+      </div>
+
+      <div class="action-row mt-4">
+        <button class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-primary" type="button" data-toast="Property created — continue to plan">Create property</button>
+      </div>
+
+      <!-- ============ SCREEN 3 — parcel form ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Screen 3:</b> <code>setup/parcel.tsx</code> (rendered by <code>land-parcels.create?setup=1</code>) — step 2 of 5. Managers can be delegated inside the create form.</span>
+      </div>
+
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1 style="font-size:20px">Add your first land parcel</h1>
+          <p class="muted text-sm mt-1">Record a plot of land for Sunrise Properties. You can add a building later.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button">Back to choices</button>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Parcel details</h2><span class="hint">What the plot is and where it is.</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Name <span class="req"></span></label><input class="input" placeholder="Ruiru Plot A" /></div>
+          <div class="field"><label>Title deed no. (optional)</label><input class="input" placeholder="LR/12345" /></div>
+          <div class="field"><label>Acreage (optional)</label><input class="input tabular" type="number" step="0.01" placeholder="2.5" /></div>
+          <div class="field"><label>Zoning</label>
+            <select class="select"><option selected>Residential</option><option>Commercial</option><option>Agricultural</option><option>Mixed</option><option>Industrial</option></select></div>
+          <div class="field"><label>Address (optional)</label><input class="input" placeholder="Off Thika Road" /></div>
+          <div class="field"><label>City (optional)</label><input class="input" placeholder="Ruiru" /></div>
+          <div class="field"><label>Latitude (optional)</label><input class="input tabular" placeholder="-1.123456" /></div>
+          <div class="field"><label>Longitude (optional)</label><input class="input tabular" placeholder="36.123456" /></div>
+          <div class="field"><label>Status</label><select class="select"><option selected>Active</option><option>Inactive</option></select></div>
+          <div class="field" style="justify-content:flex-end">
+            <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Available for lease</label>
+            <span class="hint">List this parcel as available for lease.</span></div>
+          <div class="field span-2"><label>Notes (optional)</label><textarea class="textarea" rows="3" placeholder="Anything worth noting about this parcel."></textarea></div>
+          <div class="field span-2"><label class="file-input" style="text-align:left">Photos (optional) · multiple images</label></div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Managers</h2><span class="hint">Select the staff members who can manage this parcel.</span></div>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> James Kariuki <span class="muted text-xs" style="margin-left:6px">Caretaker</span></label>
+        <label class="checkbox-row mt-2"><input class="checkbox" type="checkbox" /> Grace Muthoni <span class="muted text-xs" style="margin-left:6px">Agent</span></label>
+        <p class="text-sm muted mt-3" style="display:none">No staff members yet. Add staff before delegating management.</p>
+      </div>
+
+      <div class="action-row mt-4">
+        <button class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-primary" type="button" data-toast="Land parcel added — continue to plan">Add land parcel</button>
+      </div>
+
+      <!-- ============ SCREEN 4 — team ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Screen 4:</b> <code>setup/team.tsx</code> — <code>tenant.setup.team</code>, step 4 of 5, the only skippable step (owner-only, org.active).</span>
+      </div>
+
+      <div>
+        <h1 style="font-size:20px">Invite your team</h1>
+        <p class="muted text-sm mt-1">Give Sunrise Properties someone to help run it — or skip this step and do it later.</p>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Team member</h2><span class="hint">They will receive their own login. You can assign properties later.</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Full name <span class="req"></span></label><input class="input" placeholder="Jane Wanjiru" /></div>
+          <div class="field"><label>Email address <span class="req"></span></label><input class="input" type="email" placeholder="jane@example.com" /></div>
+          <div class="field"><label>Phone (optional)</label><input class="input" type="tel" placeholder="+254 700 000 000" /></div>
+          <div class="field"><label>Role</label><select class="select"><option value="" selected>Select a role</option><option>Caretaker</option><option>Agent</option><option>Auditor</option></select></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-primary" type="button" data-toast="Invitation sent">Invite team member</button>
+        <button class="btn btn-ghost" type="button" data-toast="Skipped to review">Skip for now</button>
+      </div>
+
+      <!-- ============ SCREEN 5 — review ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Screen 5:</b> <code>setup/review.tsx</code> — <code>tenant.setup.review</code>, step 5 of 5. Read-only summary, single terminal CTA.</span>
+      </div>
+
+      <div>
+        <h1 style="font-size:20px">Review and launch</h1>
+        <p class="muted text-sm mt-1">Confirm everything looks right, then open your dashboard.</p>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Organization</h2></div>
+        <dl class="dl dl--bordered">
+          <dt>Name</dt><dd>Sunrise Properties</dd>
+          <dt>Plan</dt><dd>Growth</dd>
+          <dt>Currency</dt><dd class="tabular">KES</dd>
+        </dl>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Properties</h2><span class="hint">1 property ready to manage.</span></div>
+        <div class="list-card-row">
+          <svg class="ic"><use href="#i-building-2"></use></svg>
+          <div class="row-main"><div class="t">Sunrise Apartments</div></div>
+          <span class="badge badge-neutral">50 units</span>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Team</h2><span class="hint">Just you so far — invite people any time from the Staff page.</span></div>
+        <div class="list-card-row">
+          <svg class="ic"><use href="#i-users"></use></svg>
+          <div class="row-main"><div class="t">Wanjiku Kamau</div></div>
+          <span class="badge badge-primary">Landlord</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-lg w-full mt-4" type="button" data-toast="Opening /overview">
+        Open your dashboard <svg class="ic"><use href="#i-arrow-right"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>setup/first-asset.tsx</code> — <code>onboarding.first-asset</code>, step 2: building card + land link.</li>
+      <li><code>setup/property.tsx</code> — <code>tenant.properties.create?setup=1</code>: shared <code>PropertyAssetForm</code> (units inline, paste list, photos).</li>
+      <li><code>setup/parcel.tsx</code> — <code>land-parcels.create?setup=1</code>: parcel details + manager delegation.</li>
+      <li><code>setup/team.tsx</code> — <code>tenant.setup.team</code>, step 4, skippable.</li>
+      <li><code>setup/review.tsx</code> — <code>tenant.setup.review</code>, step 5, terminal CTA to <code>/overview</code>.</li>
+    </ul>
+    <h3>Layout</h3>
+    <p>SetupLayout: sticky gradient side panel (5 steps, connectors) on desktop; horizontal numbered stepper on mobile. No app sidebar. Each real route highlights its own current step — this mock shows step 2 active and labels each screen.</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>Units copy adapts to <code>units_limit</code>; presence of "Paste a list" is the fast path.</li>
+      <li>Parcel: zoning options residential/commercial/agricultural/mixed/industrial; status active/inactive; available-for-lease checkbox.</li>
+      <li>Review shows empty variants: "No properties yet…" and "Just you so far…".</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

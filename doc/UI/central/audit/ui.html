@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Platform audit — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/audit — platform.audit.index (can:viewAnyAudit), export can:exportAudit.
+  Read-only; filters auto-apply on change; event colours are the only chroma.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-audit"
+      data-crumbs="Audit log" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Audit log</h1>
+      <p class="muted text-sm mt-1">Every action across all organizations.</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" data-toast="Export sheet"> <svg class="ic ic-sm"><use href="#i-download"></use></svg>Export CSV</button>
+  </div>
+
+  <!-- Filters (auto-apply) -->
+  <div class="card mt-4">
+    <div class="form-grid">
+      <div class="field"><label>Search</label><input class="input" placeholder="Description…" /></div>
+      <div class="field"><label>Actor</label><input class="input" placeholder="Name or email" /></div>
+      <div class="field"><label>Action</label><select class="select"><option value="" selected>Any action</option><option>created</option><option>updated</option><option>deleted</option></select></div>
+      <div class="field"><label>Resource</label><select class="select"><option value="" selected>Any resource</option><option>Organization</option><option>User</option><option>Plan</option><option>Subscription payment</option></select></div>
+      <div class="field"><label>Organization</label><select class="select"><option value="" selected>All organizations</option><option>Sunrise Properties</option><option>Kilimani Heights Ltd</option></select></div>
+      <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label>From</label><input class="input" type="date" /></div>
+        <div><label>To</label><input class="input" type="date" /></div>
+      </div>
+    </div>
+    <p class="text-xs muted mt-2">Filters apply on change — no Apply button.</p>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <table class="table table--compact" data-stack>
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th><th>Description</th><th>IP</th></tr></thead>
+      <tbody>
+        <tr>
+          <td data-label="Time" class="muted tabular">01 Dec 2026 09:14</td>
+          <td data-label="Actor"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-user-round"></use></svg><div><div style="font-size:13px">Wanjiku Kamau</div><div class="row-sub">wanjiku@sunrise.co.ke</div></div></div></td>
+          <td data-label="Action"><span class="badge badge-warning">Updated</span></td>
+          <td data-label="Resource" class="mono muted">Lease #104</td>
+          <td data-label="Description">Amended rent from KES 26,000 to KES 28,000.</td>
+          <td data-label="IP" class="muted mono">197.232.10.4</td>
+        </tr>
+        <tr>
+          <td data-label="Time" class="muted tabular">30 Nov 2026 16:02</td>
+          <td data-label="Actor"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-shield"></use></svg><div style="font-size:13px">System</div></div></td>
+          <td data-label="Action"><span class="badge badge-success">Created</span></td>
+          <td data-label="Resource" class="mono muted">Subscription payment #512</td>
+          <td data-label="Description">Recorded KES 7,500 from Sunrise Properties.</td>
+          <td data-label="IP" class="muted mono">—</td>
+        </tr>
+        <tr>
+          <td data-label="Time" class="muted tabular">29 Nov 2026 11:47</td>
+          <td data-label="Actor"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-user-round"></use></svg><div><div style="font-size:13px">Platform Admin</div><div class="row-sub">admin@malimanager.test</div></div></div></td>
+          <td data-label="Action"><span class="badge badge-danger">Deleted</span></td>
+          <td data-label="Resource" class="mono muted">User #63</td>
+          <td data-label="Description">Soft-deleted a duplicate account.</td>
+          <td data-label="IP" class="muted mono">41.90.64.12</td>
+        </tr>
+        <tr>
+          <td data-label="Time" class="muted tabular">28 Nov 2026 08:40</td>
+          <td data-label="Actor"><div class="flex items-center gap-2"><svg class="ic ic-sm"><use href="#i-user-round"></use></svg><div><div style="font-size:13px">Platform Admin</div><div class="row-sub">admin@malimanager.test</div></div></div></td>
+          <td data-label="Action"><span class="badge badge-neutral">Impersonated</span></td>
+          <td data-label="Resource" class="mono muted">Organization #12</td>
+          <td data-label="Description">Signed in as the owner of Kisumu Homes.</td>
+          <td data-label="IP" class="muted mono">41.90.64.12</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 40 (596 entries)</span>
+      <div class="pager"><button class="pg" type="button">‹</button><button class="pg current" type="button">1</button><button class="pg" type="button">2</button><button class="pg" type="button">3</button><button class="pg" type="button">›</button></div>
+    </div>
+  </div>
+
+  <!-- View sheet -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Audit entry">
+    <div class="sheet-head">
+      <div><div class="sheet-title">updated</div><div class="sheet-desc">The full record for this action.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-center gap-2 text-sm muted"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>01 Dec 2026 09:14 <span class="badge badge-warning">Updated</span></div>
+      <dl class="dl dl--bordered mt-4">
+        <dt>Actor</dt><dd>Wanjiku Kamau (wanjiku@sunrise.co.ke)</dd>
+        <dt>Resource</dt><dd>Lease #104</dd>
+        <dt>Category</dt><dd>lease</dd>
+        <dt>IP address</dt><dd class="mono">197.232.10.4</dd>
+      </dl>
+      <div class="section-h"><h3>Description</h3></div>
+      <p class="text-sm" style="white-space:pre-wrap">Amended rent from KES 26,000 to KES 28,000 effective 01 Aug 2026.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+    </div>
+  </aside>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/audit/index.tsx</code> — <code>platform.audit.index</code> (<code>can:viewAnyAudit</code>); export separately gated by <code>can:exportAudit</code>. Read-only; no page CTA beyond export.</p>
+    <h3>Mode</h3>
+    <p>Single mode — governance; identical in both lenses.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Event chips: created success, updated warning, deleted danger, else neutral.</li>
+      <li>Filters: search, actor, action, resource, organization, date window — auto-apply on change.</li>
+      <li>Export sheet: "All matching entries … ignores pagination — {n} entries in total."</li>
+      <li>View sheet: timestamp + event chip, dl Actor/Resource/Category/IP, description (whitespace-pre-wrap, "No description." fallback).</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

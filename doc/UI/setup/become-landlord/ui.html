@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Become a landlord — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  setup/become-landlord — guest.become-landlord.show / store
+  SetupLayout funnel, step 1 of 5. This is where the org is created and the
+  Simple/Pro starting view is chosen.
+-->
+<body data-mode="simple">
+
+  <div class="setup-grid">
+    <!-- Side panel -->
+    <aside class="setup-side">
+      <div class="setup-badge"><svg class="ic"><use href="#i-check-circle"></use></svg></div>
+      <h2 style="font-size:18px;margin-top:12px">Welcome aboard!</h2>
+      <p class="text-sm muted mt-1">Let's get your rental business set up.</p>
+      <p class="text-xs muted">Free up to 10 units · No card required</p>
+      <div class="setup-step active">
+        <span class="dot">1</span>
+        <div><div class="s-title">Set up organization</div><div class="s-desc">Name and currency</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">2</span>
+        <div><div class="s-title">Add your first asset</div><div class="s-desc">A building or a land parcel</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">3</span>
+        <div><div class="s-title">Pick your plan</div><div class="s-desc">First month free</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">4</span>
+        <div><div class="s-title">Invite your team</div><div class="s-desc">Optional — skip anytime</div></div>
+      </div>
+      <div class="setup-step">
+        <span class="dot">5</span>
+        <div><div class="s-title">Review and launch</div><div class="s-desc">Confirm and open your dashboard</div></div>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <div>
+      <div class="setup-steps-mobile" aria-label="Setup progress">
+        <span class="m-dot active">1</span><span class="m-line"></span>
+        <span class="m-dot">2</span><span class="m-line"></span>
+        <span class="m-dot">3</span><span class="m-line"></span>
+        <span class="m-dot">4</span><span class="m-line"></span>
+        <span class="m-dot">5</span>
+      </div>
+
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1 style="font-size:20px">Become a landlord</h1>
+          <p class="muted text-sm mt-1">Set up your organization. You can add properties right after.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Button: browser back (fallback guest home)">
+          <svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Back</button>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Organization</h2><span class="hint">The business tenants will see.</span></div>
+        <div class="form-grid">
+          <div class="field"><label for="b-name">Organization name <span class="req"></span></label>
+            <input class="input" id="b-name" placeholder="Sunrise Properties" /></div>
+          <div class="field"><label for="b-cur">Currency</label>
+            <select class="select" id="b-cur"><option selected>KES</option><option>USD</option><option>UGX</option><option>TZS</option><option>RWF</option><option>NGN</option><option>GBP</option><option>EUR</option></select></div>
+          <div class="field span-2">
+            <label class="radio-row" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;justify-content:space-between">
+              <span><b style="font-size:13.5px">List vacant units publicly</b>
+                <span class="hint">Guests can discover them on the home page. Individual units can still be held back.</span></span>
+              <input class="checkbox" type="checkbox" checked />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>How will you use MaliManager?</h2>
+          <span class="hint">This sets the starting view. You can switch any time from the Staff roles page.</span></div>
+        <div class="flex flex-col gap-2">
+          <label class="option-card selected">
+            <input class="checkbox" type="radio" name="mode" checked style="margin-right:8px" />
+            <b>Just my own rentals</b>
+            <span class="oc-hint">A simple view: record rent, tenants, issues and balances.</span>
+          </label>
+          <label class="option-card">
+            <input class="checkbox" type="radio" name="mode" style="margin-right:8px" />
+            <b>A company or agency</b>
+            <span class="oc-hint">The full view: teams, branches, reports and advanced tools.</span>
+          </label>
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-full mt-4" type="button" data-toast="Organization created — next: add your first asset">Create my organization</button>
+      <p class="text-xs muted mt-2">Starts on the Free plan. Plan choice comes at step 3.</p>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>setup/become-landlord.tsx</code> — <code>guest.become-landlord.show|store</code> (auth + verified). SetupLayout step 1 of 5. <b>This is where <code>organization.mode</code> is chosen</b> — the Simple/Pro radio cards are the root of the whole lens.</p>
+    <h3>Mode</h3>
+    <p>Single layout (funnel); the radio choice sets the org's starting mode, switchable later on Staff roles → Interface view. The mock's Simple/Pro toolbar flips this page's own density but does not change the radio selection.</p>
+    <h3>Details</h3>
+    <ul>
+      <li>Currency options: KES, USD, UGX, TZS, RWF, NGN, GBP, EUR (posted via hidden input).</li>
+      <li>"List vacant units publicly" defaults on; public listing is per-unit overridable.</li>
+      <li>Org starts on Free; plan is step 3. Submit label "Create my organization".</li>
+      <li>Side panel is sticky on desktop, replaced by the mobile top stepper below lg. Steps 1/2/3/5 are mandatory; 4 (team) is skippable.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>SetupLayout</code>, <code>SetupSidePanel</code>, <code>SetupStepsTopCard</code>, <code>TenantService::createOrganization()</code> (also provisions the {slug}.malimanager.test subdomain and default sub-roles).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

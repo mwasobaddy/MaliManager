@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign in — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  auth/login — login, otp, two-factor-challenge (auth split-card layout).
+  Passwordless: one identifier field, Google first, OTP next.
+  Screen switcher is MOCK CHROME; the real app has three separate routes.
+-->
+<body data-mode="simple">
+
+  <div class="auth-shell">
+    <!-- Form column -->
+    <div class="auth-col">
+      <div class="auth-top">
+        <span class="sb-logo-mark" style="background:linear-gradient(150deg,var(--brand-primary),var(--brand-primary-700))"><svg class="ic"><use href="#i-home"></use></svg></span>
+        <span class="sb-wordmark" style="color:var(--text)"><span class="mali" style="color:var(--brand-primary-600)">Mali</span><span class="manager" style="color:var(--brand-accent)">Manager</span></span>
+      </div>
+
+      <div class="auth-inner">
+        <!-- mock screen switcher -->
+        <div class="flex justify-between items-center mb-4">
+          <span class="text-xs muted">Screens:</span>
+          <div class="seg" data-tabs="auth" role="group" aria-label="Auth screens">
+            <button class="seg-btn active" type="button" data-tab="login">Login</button>
+            <button class="seg-btn" type="button" data-tab="otp">OTP</button>
+            <button class="seg-btn" type="button" data-tab="2fa">2FA</button>
+          </div>
+        </div>
+
+        <!-- LOGIN -->
+        <div data-tab-panel="login" data-tabs-panel="auth">
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="auth-desc">Sign in to manage your properties, tenants and rent.</p>
+
+          <div class="mt-4">
+            <button class="btn btn-secondary w-full" type="button" data-toast="Redirecting to Google…">
+              <span style="width:16px;height:16px;border-radius:50%;background:var(--bg-base);border:1px solid var(--border-strong);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">G</span>
+              Continue with Google
+            </button>
+          </div>
+          <div class="auth-sep">Or continue with email or phone</div>
+
+          <div class="field">
+            <label for="a-id">Email address or phone number</label>
+            <input class="input" id="a-id" type="text" placeholder="email@example.com or 0712 000 000" autofocus />
+          </div>
+          <button class="btn btn-primary w-full mt-4" type="button" data-toast="One-time code sent">Continue</button>
+
+          <label class="checkbox-row mt-4" style="align-items:flex-start">
+            <input class="checkbox" type="checkbox" style="margin-top:2px" />
+            <span><span style="font-size:13.5px">Stay signed in on this phone</span>
+              <span class="hint" style="display:block;font-size:12px;color:var(--text-muted)">Keeps you signed in for 30 days on this device. Don't use this on a shared phone.</span></span>
+          </label>
+
+          <p class="text-xs muted mt-4" style="text-align:center">We'll send you a one-time code to sign in.</p>
+        </div>
+
+        <!-- OTP -->
+        <div data-tab-panel="otp" data-tabs-panel="auth" class="hidden">
+          <h1 class="auth-title">Enter your code</h1>
+          <p class="auth-desc">Verify your login to continue</p>
+
+          <div class="mt-4">
+            <h2 style="font-size:17px">Check your email</h2>
+            <p class="text-sm muted mt-1">We sent a one-time code to <b>w•••••@sunrise.co.ke</b>.</p>
+          </div>
+
+          <fieldset style="border:none;margin:18px 0 0;padding:0">
+            <legend class="text-sm font-medium mb-2">One-time code</legend>
+            <div class="flex gap-2" role="group" aria-label="One-time code">
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" value="4" aria-label="Digit 1 of 6" />
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" value="8" aria-label="Digit 2 of 6" />
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" value="2" aria-label="Digit 3 of 6" />
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 4 of 6" />
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 5 of 6" />
+              <input class="input" style="width:48px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 6 of 6" />
+            </div>
+          </fieldset>
+
+          <button class="btn btn-primary w-full mt-4" type="button" data-toast="Code verified — signing in">Verify</button>
+          <div class="flex justify-between items-center mt-4 text-sm">
+            <button class="btn-link" type="button" data-toast="Code resent">Resend code in 1:23</button>
+            <a href="#" data-toast="Back to login">Use a different login</a>
+          </div>
+        </div>
+
+        <!-- 2FA -->
+        <div data-tab-panel="2fa" data-tabs-panel="auth" class="hidden">
+          <h1 class="auth-title">Authentication code</h1>
+          <p class="auth-desc">Enter the authentication code provided by your authenticator application.</p>
+
+          <div class="flex gap-2 justify-center mt-6" role="group" aria-label="Authentication code">
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 1 of 6" />
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 2 of 6" />
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 3 of 6" />
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 4 of 6" />
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 5 of 6" />
+            <input class="input" style="width:46px;height:52px;text-align:center;font-size:18px;font-weight:600" maxlength="1" aria-label="Digit 6 of 6" />
+          </div>
+
+          <button class="btn btn-primary w-full mt-5" type="button" data-toast="Code accepted">Continue</button>
+          <p class="text-sm muted mt-4" style="text-align:center">or you can <a href="#" data-toast="Recovery code mode">login using a recovery code</a></p>
+
+          <div class="field mt-6 hidden" aria-hidden="true">
+            <label>Recovery code</label>
+            <input class="input" placeholder="Enter recovery code" />
+          </div>
+        </div>
+
+        <p class="auth-foot">© 2026 MaliManager. All rights reserved.</p>
+      </div>
+    </div>
+
+    <!-- Brand column (slide 1 of 3) -->
+    <aside class="auth-brand" aria-hidden="true">
+      <div class="brand-art">
+        <div class="card">
+          <div class="brand-lbl">Occupancy</div>
+          <div class="brand-kpi">88%</div>
+          <div class="meter mt-2"><div class="fill" style="width:88%;background:var(--accent-on-inverse)"></div></div>
+          <div class="text-xs mt-2" style="color:var(--on-secondary-muted)">Occupied 66 · Notice 22 · Vacant 12</div>
+        </div>
+        <div class="card">
+          <div class="brand-lbl">Rent collected · Oct</div>
+          <div class="brand-kpi">KES 1.24M</div>
+          <div class="text-xs mt-1" style="color:var(--on-secondary-muted)">of 1.35M · 91%</div>
+          <div class="flex items-end gap-1 mt-2" style="height:26px">
+            <span style="width:8px;height:30%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:55%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:45%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:70%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:60%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:85%;background:var(--accent-on-inverse);border-radius:2px"></span>
+            <span style="width:8px;height:100%;background:var(--accent-on-inverse);border-radius:2px"></span>
+          </div>
+        </div>
+      </div>
+      <div class="brand-slide">
+        <h2>Every property. Every tenant. One dashboard.</h2>
+        <p>A single, real-time view across every unit — rent through M-Pesa, leases and maintenance in one place.</p>
+        <div class="brand-dots"><span class="active"></span><span></span><span></span></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>auth/login.tsx</code> — <code>login</code> / <code>login.store</code> (Fortify, <code>RedirectIfAuthenticated</code>). Passwordless identifier.</li>
+      <li><code>auth/otp.tsx</code> — <code>login.otp</code> / <code>login.otp.verify</code> / <code>login.otp.resend</code> (throttle 5/min, 90s cooldown).</li>
+      <li><code>auth/two-factor-challenge.tsx</code> — <code>two-factor.login</code>, code or recovery-code mode.</li>
+    </ul>
+    <h3>Layout</h3>
+    <p>AuthLayout split-card: form column + espresso brand panel with a 6.5s auto-rotating 3-slide carousel (paused on hover/focus, reduced-motion safe). The mock shows slide 1 and static dots; the other two slides are "Rent that collects itself" and "Fixes before they become vacancies".</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>Login has <b>no</b> "Forgot password" link; passkeys are deliberately disabled. Google OAuth is first.</li>
+      <li>Submit stays disabled until the identifier is a valid email or phone; inline blur validation "Enter a valid email address or phone number."</li>
+      <li>OTP: 6 boxes, paste-fills all, arrow/backspace navigation; resend lockout persists in localStorage.</li>
+      <li>2FA: toggling to recovery codes swaps the layout title/description via <code>setLayoutProps</code>.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>auth-simple-layout.tsx</code>, <code>GoogleIcon</code>, <code>InputOTP</code>, <code>PasswordInput</code> (not used here), <code>InputError</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

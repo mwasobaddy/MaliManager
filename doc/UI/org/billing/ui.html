@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Billing — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/billing — tenant.billing.show (organisation/billing/show.tsx)
+  Stacked cards, no tables. Simple = subscription + pay (landlord's only
+  need); Pro = full "How tenants pay you" form (paybill/till/notes).
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="billing"
+      data-crumbs="Billing" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <div>
+    <h1 style="font-size:17px">Billing</h1>
+    <p class="muted text-sm mt-1">Manage Sunrise Properties's subscription.</p>
+  </div>
+
+  <!-- Subscription -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Subscription</h2>
+      <span class="hint">You are on the Growth plan.</span>
+    </div>
+    <dl class="dl dl--bordered">
+      <dt>Price</dt><dd class="tabular">KES 7,500.00 / month</dd>
+      <dt>Free trial</dt><dd>Ended 01 Nov 2026</dd>
+      <dt>Subscription</dt><dd>Active until 01 Jan 2027</dd>
+    </dl>
+  </div>
+
+  <!-- How tenants pay you (owner) -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>How tenants pay you</h2>
+      <span class="hint">Shown on the tenant rentals page and appended to rent reminders. Everything optional.</span>
+    </div>
+    <!-- Simple: compact summary -->
+    <div data-col="simple">
+      <dl class="dl">
+        <dt>M-Pesa paybill</dt><dd class="mono">522522 · account UNIT-A1</dd>
+        <dt>Till number</dt><dd class="mono">555666</dd>
+        <dt>Notes for tenants</dt><dd>Rent due on the 5th.</dd>
+      </dl>
+      <button class="btn btn-secondary btn-sm mt-3" type="button">Edit payment details</button>
+    </div>
+    <!-- Pro: full form -->
+    <div data-col="pro">
+      <div class="form-grid">
+        <div class="field"><label>M-Pesa paybill number</label><input class="input mono" placeholder="522522" value="522522" /></div>
+        <div class="field"><label>Account reference</label><input class="input mono" placeholder="UNIT-A1" value="UNIT-A1" /></div>
+        <div class="field"><label>M-Pesa till number</label><input class="input mono" placeholder="555666" value="555666" /></div>
+        <div class="field"><label>Notes for tenants</label><input class="input" placeholder="Rent due on the 5th" value="Rent due on the 5th" /></div>
+      </div>
+      <button class="btn btn-primary btn-sm mt-3" type="button" data-toast="Payment details saved">Save payment details</button>
+    </div>
+  </div>
+
+  <!-- Failed attempt -->
+  <div class="alert alert-danger mt-4">
+    <svg class="ic"><use href="#i-alert-triangle"></use></svg>
+    <div><strong>Last payment did not go through</strong>
+      <div class="desc">The M-Pesa request timed out before it was authorised. Try again below, or contact support if it keeps failing — every attempt is recorded.</div></div>
+  </div>
+
+  <!-- Pay with M-Pesa -->
+  <div class="card mt-4">
+    <div class="card-head"><h2>Pay with M-Pesa</h2></div>
+    <p class="text-sm muted mb-3">An STK push is sent to your phone — enter your M-Pesa PIN to complete payment.</p>
+    <div class="flex gap-2 items-end wrap">
+      <div class="field" style="min-width:220px"><label>M-Pesa phone number <span class="req"></span></label>
+        <input class="input" type="tel" placeholder="0712 345 678" value="0712 345 678" /></div>
+      <button class="btn btn-primary" type="button" data-toast="STK push sent — check your phone">Pay KES 7,500</button>
+    </div>
+  </div>
+
+  <!-- Pay with card -->
+  <div class="card mt-4">
+    <div class="card-head"><h2>Pay with card</h2></div>
+    <p class="text-sm muted mb-3">Visa, Mastercard and other cards via a secure hosted checkout.</p>
+    <button class="btn btn-secondary" type="button" data-toast="Opening secure card checkout">Pay KES 7,500 with card</button>
+  </div>
+
+  <!-- Free plan note (renders when payable=false):
+  <div class="card mt-4"><p class="text-sm muted">You are on the Free plan — there is nothing to pay. An owner can move you to a paid plan from the platform side.</p></div>
+  -->
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/billing/show.tsx</code> — <code>tenant.billing.show</code> (<code>/billing</code>). Owner-only actions; <code>BillingView</code> (auditor) can see this page. Kept outside <code>has-property</code> so a lapsed org can always pay.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> subscription + how-tenants-pay summary + the two pay options. One clear path.</li>
+      <li><b>Pro:</b> the full paybill/account/till/notes form inline (4 fields), for agencies configuring collections precisely.</li>
+    </ul>
+    <h3>Rules & states</h3>
+    <ul>
+      <li>Payment attempts are mutually exclusive: an M-Pesa attempt pending hides the card CTA with "A payment request is already on its way…"; a card checkout open shows the checkout note.</li>
+      <li>Failure card appears only after a failed attempt with no pending one; "every attempt is recorded".</li>
+      <li>Non-owners: "You can view billing, but only an owner can change payment details or pay."</li>
+      <li>Free plan (price 0): muted "nothing to pay" card instead of the pay cards.</li>
+      <li>Switch/card callbacks: <code>billing.mpesa.callback</code> (session-less, CSRF-exempt) and <code>billing.card.callback</code>.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>BillingController</code>, <code>SubscriptionPayment</code> model. Plans seeded: Free 0 · Starter 2,500 · Growth 7,500 · Enterprise 25,000.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

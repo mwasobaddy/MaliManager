@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Platform roles — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/roles — platform.roles.index (breadcrumb parent is Settings).
+  Permission checkboxes are the entire body of create/edit; built-ins are
+  protected; deactivating moves holders to searcher.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="platform-roles"
+      data-crumbs="Settings | Roles" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Roles</h1>
+      <p class="muted text-sm mt-1">Platform-wide roles and the central permissions assigned to them.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-role">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New role</span>
+    </button>
+  </div>
+
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search role names…" aria-label="Search roles" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Import from CSV" aria-label="Import" data-toast="Import sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-upload"></use></svg></button>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="Export sheet" style="color:var(--accent-text)"><svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <input class="checkbox" type="checkbox" aria-label="Select all rows" style="filter:invert(1)" />
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 role moved to trash" data-toast-kind="danger">Delete 1</button>
+      </div>
+    </div>
+
+<table class="table" data-stack>
+      <thead><tr><th><input class="checkbox" type="checkbox" aria-label="Select all rows" /></th><th>Role</th><th>Central permissions</th><th class="num">Users</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--primary-text)"><use href="#i-shield"></use></svg>
+            <b>admin</b> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Central permissions" class="muted">12 permissions</td><td data-label="Users" class="num">2</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit admin" data-sheet-open="#sheet-role"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <b>organization-owner</b> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Central permissions" class="muted">3 permissions</td><td data-label="Users" class="num">142</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit organization-owner"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <b>searcher</b> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Central permissions" class="muted">2 permissions</td><td data-label="Users" class="num">61</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit searcher"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <b>occupant</b> <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Built-in</span></div></td>
+          <td data-label="Central permissions" class="muted">2 permissions</td><td data-label="Users" class="num">37</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit occupant"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Role"><div class="flex items-center gap-2"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-shield"></use></svg>
+            <b>billing-manager</b> <span class="badge badge-accent" style="height:18px;font-size:10.5px">Custom</span> <span class="badge badge-warning" style="height:18px;font-size:10.5px">Inactive</span></div></td>
+          <td data-label="Central permissions" class="muted" data-tooltip="user.manage, plan.manage, subscription.manage">3 permissions</td><td data-label="Users" class="num">0</td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Inactive</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit billing-manager" data-sheet-open="#sheet-role"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn" type="button" data-tooltip="Activate billing-manager" aria-label="Activate billing-manager" data-dialog-open="#dialog-status"><svg class="ic"><use href="#i-refresh"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete billing-manager" data-dialog-open="#dialog-delete"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 1 (5 roles)</span>
+      <div class="pager"><button class="pg current" type="button">1</button></div>
+    </div>
+  </div>
+
+  <p class="text-sm muted mt-3 flex items-center gap-2">
+    <svg class="ic ic-sm"><use href="#i-users"></use></svg>
+    Assign a role from the users page. Deleting moves it to trash with holders kept; deactivating moves holders to <b>searcher</b> right away.
+  </p>
+
+  <!-- Sheets -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-role" role="dialog" aria-label="Role">
+    <div class="sheet-head">
+      <div><div class="sheet-title">billing-manager</div><div class="sheet-desc">Assign or revoke the platform-wide permissions granted to this role.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="grid cols-2 gap-4">
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Users &amp; organizations</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> user.manage</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> organization.manage</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> organization.impersonate</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Billing</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> plan.manage</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> subscription.manage</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> platform-expense.manage</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Governance</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> role.manage</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> audit.view</label>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> audit.export</label>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend class="text-sm font-semibold mb-1">Catalog</legend>
+          <label class="checkbox-row"><input class="checkbox" type="checkbox" /> property-type.manage</label>
+        </fieldset>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Permissions saved">Save permissions</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of roles.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-st" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-st" /> Active</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-st" /> Inactive</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Type</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-type" checked /> Built-in and custom</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-type" /> Built-in only</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="r-type" /> Custom only</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-status" role="alertdialog" aria-label="Deactivate role">
+    <h2>Deactivate billing-manager?</h2>
+    <p class="desc">Deactivating revokes its permissions from 0 user(s), who move to searcher.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Role deactivated">Deactivate</button>
+    </div>
+  </div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete role">
+    <h2>Delete billing-manager?</h2>
+    <p class="desc">Deleting moves it to trash with its holders kept — they lose its permissions until it is restored or permanently deleted, which moves them to searcher.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Role moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/platform/roles/index.tsx</code> — <code>platform.roles.index</code>, <code>can:manageRoles</code>; edit update also requires password confirmation server-side. Breadcrumb parent is <b>Settings</b>.</p>
+    <h3>Mode</h3>
+    <p>Single mode — central admin.</p>
+    <h3>Rules</h3>
+    <ul>
+      <li>Permission checkboxes are the whole body of create/edit. Built-in roles cannot be deactivated or deleted.</li>
+      <li>Deactivating moves holders to <b>searcher</b> immediately; deleting keeps holders but revokes until restored; permanent delete moves them to searcher.</li>
+      <li>Create name hint: "Lowercase words separated by hyphens…". Import: Name required; Permissions (pipe-separated) optional.</li>
+      <li>Export columns: Name, Permissions, Status, Users, Protected.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>RolesController</code>, <code>PlatformPermissionKey</code>, <code>DataTable</code>, <code>ConfirmDialog</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

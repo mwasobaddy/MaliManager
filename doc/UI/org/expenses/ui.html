@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Expenses — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/expenses — tenant.expenses.index + expenses/form.tsx
+  Simple: table only — the three settings cards (threshold, recurring,
+  budgets) are Pro surfaces for managers; caretakers just record.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="expenses"
+      data-crumbs="Expenses" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- ============ SCREEN 1 — expenses index ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Expenses</h1>
+      <p class="muted text-sm mt-1">Maintenance, renovation and other costs across your assets.</p>
+    </div>
+    <div class="flex gap-2 items-center wrap">
+      <button class="page-action" type="button" data-sheet-open="#sheet-record">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Record expense</span>
+    </button>
+    </div>
+  </div>
+
+  <!-- Pro management cards -->
+  <div class="card mt-4" data-col="pro">
+    <div class="flex items-center gap-4 wrap">
+      <div class="flex-1" style="min-width:240px">
+        <h3>Approval threshold</h3>
+        <p class="text-sm muted">Receipts above KES wait for approval.</p>
+      </div>
+      <div class="flex gap-2 items-center">
+        <div class="input-group"><span class="addon">KES</span><input class="input tabular" style="width:140px" value="50,000" aria-label="Approval threshold" /></div>
+        <button class="btn btn-secondary" type="button" data-toast="Threshold saved">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-4" data-col="pro">
+    <div class="card-head">
+      <div><h3>Recurring costs</h3><p class="text-sm muted mt-1">2 of 4 active. Generated rows land approved.</p></div>
+      <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-recurring"><svg class="ic ic-sm"><use href="#i-plus"></use></svg>New recurring</button>
+    </div>
+    <div class="list-card-row">
+      <span class="badge badge-success" style="height:18px;font-size:10.5px">Day 1</span>
+      <div class="row-main"><div class="t">Caretaker salary</div><div class="row-sub">KES 25,000 · Sunrise Apartments · posted 01 Dec</div></div>
+      <div class="row-end"><div class="row-actions">
+        <button class="icon-btn act-edit" type="button" aria-label="Edit template" data-sheet-open="#sheet-recurring"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+        <button class="btn btn-ghost btn-sm" type="button" data-toast="Template paused">Pause</button>
+        <button class="icon-btn act-delete" type="button" aria-label="Delete template"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div></div>
+    </div>
+    <div class="list-card-row">
+      <span class="badge badge-neutral" style="height:18px;font-size:10.5px">Paused</span>
+      <div class="row-main"><div class="t">Security retainer</div><div class="row-sub">KES 15,000 · All assets · not posted yet</div></div>
+      <div class="row-end"><div class="row-actions">
+        <button class="icon-btn act-edit" type="button" aria-label="Edit template" data-sheet-open="#sheet-recurring"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+        <button class="btn btn-ghost btn-sm" type="button" data-toast="Template resumed">Resume</button>
+        <button class="icon-btn act-delete" type="button" aria-label="Delete template"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="card mt-4" data-col="pro">
+    <div class="card-head">
+      <div><h3>Monthly budgets</h3><p class="text-sm muted mt-1">Spent counts approved and paid rows this month — pending stays out until it is released.</p></div>
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="Budgets saved">Save budgets</button>
+    </div>
+    <div class="list-card-row">
+      <div class="row-main"><div class="t">Sunrise Apartments</div><div class="row-sub">KES 210,000 spent</div></div>
+      <div class="row-end"><span class="badge badge-danger"><svg class="ic"><use href="#i-alert-triangle"></use></svg>Over budget</span>
+        <div class="input-group"><span class="addon">KES</span><input class="input tabular" style="width:130px" value="180,000" aria-label="Monthly budget for Sunrise Apartments" /></div></div>
+    </div>
+    <div class="list-card-row">
+      <div class="row-main"><div class="t">Kilimani Heights</div><div class="row-sub">KES 96,000 spent</div></div>
+      <div class="row-end">
+        <div class="input-group"><span class="addon">KES</span><input class="input tabular" style="width:130px" value="90,000" aria-label="Monthly budget for Kilimani Heights" /></div></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card card--table mt-4">
+    <div class="table-toolbar">
+      <input class="input" placeholder="Search asset, vendor or notes…" aria-label="Search expenses" />
+      <button class="filter-btn" type="button" aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg></button>
+    </div>
+        <div class="bulk-bar">
+      <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+      <a class="clear" href="#">Clear</a>
+      <div class="actions">
+        <button class="btn btn-sm btn-danger" type="button" data-toast="1 expense moved to trash" data-toast-kind="danger">Delete expense</button>
+      </div>
+    </div>
+
+<table class="table table--compact" data-stack>
+      <thead>
+        <tr>
+          <th><input class="checkbox" type="checkbox" aria-label="Select all expenses" /></th>
+          <th>Asset</th><th>Unit</th><th>Category</th><th>Status</th><th class="num">Amount</th><th>Date</th>
+          <th style="text-align:right">Receipt</th><th style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Asset"><div style="font-weight:500">Sunrise Apartments</div></td>
+          <td data-label="Unit" class="muted">Block B</td>
+          <td data-label="Category"><span class="badge badge-neutral"><svg class="ic"><use href="#i-wrench"></use></svg>Maintenance</span></td>
+          <td data-label="Status"><span class="badge badge-warning"><svg class="ic"><use href="#i-clock"></use></svg>Pending</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>32,000</td>
+          <td data-label="Date">28 Nov 2026</td>
+          <td data-label="Receipt" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt"><svg class="ic"><use href="#i-receipt"></use></svg></button></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Approve" aria-label="Approve expense" style="color:var(--status-success)"><svg class="ic"><use href="#i-check"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View expense" aria-label="View expense" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-tooltip="Edit" aria-label="Edit expense" data-sheet-open="#sheet-record"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete expense"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Asset"><div style="font-weight:500">Sunrise Apartments</div></td>
+          <td data-label="Unit" class="muted">A-12</td>
+          <td data-label="Category"><span class="badge badge-neutral"><svg class="ic"><use href="#i-wrench"></use></svg>Maintenance</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Approved</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>4,500</td>
+          <td data-label="Date">25 Nov 2026</td>
+          <td data-label="Receipt" style="text-align:right"><span class="muted">—</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Mark paid" aria-label="Mark expense paid" style="color:var(--status-success)"><svg class="ic"><use href="#i-check-circle"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View expense" aria-label="View expense" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-tooltip="Edit" aria-label="Edit expense" data-sheet-open="#sheet-record"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete expense"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Asset"><div style="font-weight:500">Kiambu Land Holdings</div></td>
+          <td data-label="Unit" class="muted">Plot B</td>
+          <td data-label="Category"><span class="badge badge-neutral"><svg class="ic"><use href="#i-shield"></use></svg>Security</span></td>
+          <td data-label="Status"><span class="badge badge-neutral"><svg class="ic"><use href="#i-check"></use></svg>Paid</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>15,000</td>
+          <td data-label="Date">20 Nov 2026</td>
+          <td data-label="Receipt" style="text-align:right"><button class="icon-btn act-view" type="button" data-tooltip="View receipt" aria-label="View receipt"><svg class="ic"><use href="#i-receipt"></use></svg></button></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-view" type="button" data-tooltip="View expense" aria-label="View expense" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-tooltip="Edit" aria-label="Edit expense" data-sheet-open="#sheet-record"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete expense"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Asset"><div style="font-weight:500">Kilimani Heights</div></td>
+          <td data-label="Unit" class="muted">Whole property</td>
+          <td data-label="Category"><span class="badge badge-neutral"><svg class="ic"><use href="#i-sparkles"></use></svg>Cleaning</span></td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Approved</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>9,800</td>
+          <td data-label="Date">18 Nov 2026</td>
+          <td data-label="Receipt" style="text-align:right"><span class="muted">—</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn" type="button" data-tooltip="Mark paid" aria-label="Mark expense paid" style="color:var(--status-success)"><svg class="ic"><use href="#i-check-circle"></use></svg></button>
+            <button class="icon-btn act-view" type="button" data-tooltip="View expense" aria-label="View expense" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+            <button class="icon-btn act-edit" type="button" data-tooltip="Edit" aria-label="Edit expense" data-sheet-open="#sheet-record"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" data-dialog-open="#dialog-delete" aria-label="Delete expense"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 3 (42 expenses)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button">3</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record / edit expense — sheet, not a page -->
+  <aside class="sheet" id="sheet-record" role="dialog" aria-label="Record expense">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Record expense</div>
+        <div class="sheet-desc">Costs against a property or land parcel — repairs, renovation, cleaning and more.</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Asset type</label>
+          <select class="select"><option selected>Property</option><option>Land parcel</option></select></div>
+        <div class="field"><label>Property / Land parcel</label>
+          <select class="select"><option value="" selected>Pick one…</option><option>Sunrise Apartments</option><option>Kilimani Heights</option></select></div>
+        <div class="field"><label>Category</label>
+          <select class="select"><option>Maintenance</option><option>Renovation</option><option>Cleaning</option><option>Utilities</option><option>Security</option><option>Other</option></select></div>
+        <div class="field" data-col="pro"><label>Unit (optional)</label>
+          <select class="select"><option selected>Whole property</option><option>A-12</option><option>B-03</option></select></div>
+        <div class="field"><label>Amount <span class="req"></span></label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" value="4,500" /></div></div>
+        <div class="field"><label>Date</label><input class="input" type="date" value="2026-11-25" /></div>
+        <div class="field"><label>Currency</label><input class="input" maxlength="3" value="KES" style="text-transform:uppercase" /></div>
+        <div class="field span-2" data-col="pro"><label>Notes</label><textarea class="textarea" rows="3"></textarea></div>
+        <div class="field span-2" data-col="pro">
+          <label>Receipt (PDF/Image, optional, max 10MB)</label>
+          <label class="file-input" style="text-align:left"><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-image"></use></svg> Choose file — PDF, JPG, PNG, WebP</label>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Expense recorded — pending approval">Record expense</button>
+    </div>
+  </aside>
+
+  <!-- View expense -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Expense details">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Expense · Repainting A-12</div>
+        <div class="sheet-desc">Sunrise Apartments · Maintenance · 25 Nov 2026</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-baseline gap-3 mb-4">
+        <div class="money-big" style="font-size:28px"><span class="kes">KES</span>4,500</div>
+        <span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Pending</span>
+      </div>
+      <dl class="dl dl--bordered">
+        <dt>Property</dt><dd>Sunrise Apartments</dd>
+        <dt>Unit</dt><dd>A-12</dd>
+        <dt>Category</dt><dd>Maintenance</dd>
+        <dt>Date</dt><dd>25 Nov 2026</dd>
+        <dt>Currency</dt><dd>KES</dd>
+        <dt>Recorded by</dt><dd>Wanjiku Kamau · 25 Nov 2026 10:22</dd>
+        <dt>Approval</dt><dd>Awaiting manager approval</dd>
+      </dl>
+      <div class="section-h"><h3>Notes</h3></div>
+      <p class="text-sm muted">Painter hired to repaint the living room after the tenant moved out. Receipt attached.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-open="#sheet-record">Edit expense</button>
+    </div>
+  </aside>
+
+  <!-- Recurring sheet -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of expenses.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Category</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" checked /> All categories</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Maintenance</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Renovation</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Cleaning</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Utilities</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Security</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-cat" /> Other</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-st" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-st" /> Pending</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-st" /> Approved</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="exp-st" /> Paid</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+  <aside class="sheet" id="sheet-recurring" role="dialog" aria-label="New recurring cost">
+    <div class="sheet-head">
+      <div><div class="sheet-title">New recurring cost</div>
+        <div class="sheet-desc">Posts one approved expense every month, on the chosen day. Pause instead of deleting to keep the history.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Asset <span class="req"></span></label>
+          <select class="select"><option selected>Property</option><option>Land parcel</option></select></div>
+        <div class="field"><label>Property / Land parcel</label>
+          <select class="select"><option value="" selected>Pick one…</option><option>Sunrise Apartments</option></select></div>
+        <div class="field" data-col="pro"><label>Unit (optional)</label>
+          <select class="select"><option selected>Whole property</option><option>A-12</option></select></div>
+        <div class="field"><label>Name <span class="req"></span></label><input class="input" value="Caretaker salary" /></div>
+        <div class="field"><label>Category</label>
+          <select class="select"><option>Maintenance</option><option>Security</option><option>Other</option></select></div>
+        <div class="field"><label>Amount</label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" value="25,000" /></div></div>
+        <div class="field"><label>Currency</label>
+          <select class="select"><option selected>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+        <div class="field"><label>Day of month</label><input class="input tabular" type="number" min="1" max="28" value="1" /></div>
+        <div class="field span-2"><label>Notes</label><textarea class="textarea" rows="3"></textarea></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Template created — posts on day 1">Create template</button>
+    </div>
+  </aside>
+
+  <!-- Delete dialog -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete expense">
+    <h2>Delete expense for Sunrise Apartments?</h2>
+    <p class="desc">This expense moves to trash, where it can be restored or permanently deleted.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Expense moved to trash" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/expenses/index.tsx</code> — <code>tenant.expenses.index</code> (<code>/expenses</code>), <code>sub-permission:expense.manage</code>. Recording = <code>expense.record</code> (caretaker-held).</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> table only — a caretaker records, an owner approves. Everything management-grade (threshold, recurring, budgets) is Pro.</li>
+      <li><b>Pro:</b> the three settings cards stack above the table (<code>expense.manage</code>-gated; recurring sheet included here, delete dialog "Its template goes away. Already-posted expenses stay on the books.").</li>
+    </ul>
+    <h3>Workflow (maker-checker)</h3>
+    <ul>
+      <li>Pending → Approve (<code>expense.approve</code>) → Mark paid (<code>expense.manage</code>). Rows above the threshold wait for approval; below release on log.</li>
+      <li>Budgets count approved + paid rows this month only.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>BulkDeleteBar</code>, <code>ConfirmDeleteOverlay</code>, <code>ResponsiveOverlay</code>, <code>OverlayFooter</code>, <code>ActionIconButton</code>, <code>LabelledIconButton</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

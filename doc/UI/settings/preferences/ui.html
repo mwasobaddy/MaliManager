@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings — appearance, notifications, AI — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  settings/appearance + settings/notifications + settings/personal-ai
+  Three single-mode screens inside SettingsLayout.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="Appearance settings" data-user="WK" data-username="Wanjiku Kamau" data-bell="3">
+
+  <div>
+    <h1 style="font-size:20px">Settings</h1>
+    <p class="muted text-sm mt-1">Manage your profile and account settings</p>
+  </div>
+
+  <div class="settings-frame">
+    <nav class="settings-nav" aria-label="Settings">
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Profile">Profile</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Security">Security</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to AI">AI</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Notifications">Notifications</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;background:var(--muted);font-weight:600" type="button">Appearance</button>
+    </nav>
+
+    <div class="settings-content">
+
+      <!-- ============ SCREEN 1 — Appearance ============ -->
+      <div>
+        <h2 style="font-size:17px">Appearance settings</h2>
+        <p class="muted text-sm mt-1">Update the appearance settings for your account</p>
+      </div>
+
+      <div class="toggle-group mt-4" role="group" aria-label="Theme">
+        <button class="tg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm" style="vertical-align:-3px"><use href="#i-sun"></use></svg> Light</button>
+        <button class="tg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm" style="vertical-align:-3px"><use href="#i-moon"></use></svg> Dark</button>
+        <button class="tg-btn active" type="button" data-toast="Using system theme"><svg class="ic ic-sm" style="vertical-align:-3px"><use href="#i-monitor"></use></svg> System</button>
+      </div>
+      <p class="text-xs muted mt-2">Applies immediately — no save button. System follows your OS preference.</p>
+
+      <!-- ============ SCREEN 2 — Notifications ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Second screen:</b> <code>settings/notifications.tsx</code> — per-event channel routing. "Automatic" follows your reminder channel from Profile.</span>
+      </div>
+
+      <div>
+        <h2 style="font-size:17px">Notifications</h2>
+        <p class="muted text-sm mt-1">Choose how each kind of message reaches you. Automatic follows your default channel.</p>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Channels per event</h2></div>
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between gap-3 settings-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <span class="text-sm" style="font-weight:500">Rent Reminder</span>
+            <select class="select settings-select" aria-label="Rent Reminder channel"><option selected>Automatic (my default channel)</option><option>Email</option><option>SMS</option></select>
+          </div>
+          <div class="flex items-center justify-between gap-3 settings-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <span class="text-sm" style="font-weight:500">Billing Reminder</span>
+            <select class="select settings-select" aria-label="Billing Reminder channel"><option selected>Automatic (my default channel)</option><option>Email</option><option>SMS</option></select>
+          </div>
+          <div class="flex items-center justify-between gap-3 settings-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <span class="text-sm" style="font-weight:500">Weekly Digest</span>
+            <select class="select settings-select" aria-label="Weekly Digest channel"><option>Automatic (my default channel)</option><option selected>Email</option><option>SMS</option></select>
+          </div>
+          <div class="flex items-center justify-between gap-3 settings-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <span class="text-sm" style="font-weight:500">Board Pack</span>
+            <select class="select settings-select" aria-label="Board Pack channel"><option selected>Automatic (my default channel)</option><option>Email</option><option>SMS</option></select>
+          </div>
+          <div class="flex items-center justify-between gap-3 settings-row" style="padding:10px 0">
+            <span class="text-sm" style="font-weight:500">Operational Notice</span>
+            <select class="select settings-select" aria-label="Operational Notice channel"><option>Automatic (my default channel)</option><option>Email</option><option selected>SMS</option></select>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm mt-3" type="button" data-toast="Preferences saved">Save preferences</button>
+      </div>
+
+      <!-- ============ SCREEN 3 — Personal AI ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Third screen:</b> <code>settings/personal-ai.tsx</code> — your own key, used only for you and taking precedence over the organization's key. No breadcrumb item in the real app.</span>
+      </div>
+
+      <div>
+        <h1 style="font-size:20px">Personal AI settings</h1>
+        <p class="muted text-sm mt-1">Your own LLM API key. It takes precedence over your organization's key and is used only for you.</p>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Credential</h2></div>
+        <div class="form-grid">
+          <div class="field"><label>Provider</label>
+            <select class="select"><option selected>Anthropic</option><option>OpenAI</option><option>DeepSeek</option><option>OpenRouter</option><option>Google Gemini</option><option>Groq</option><option>Ollama (self-hosted)</option></select></div>
+          <div class="field"><label>Model</label>
+            <select class="select"><option selected>claude-sonnet-4 ✓ tested</option><option>claude-haiku-4 ✓ tested</option></select>
+            <span class="hint" style="color:var(--status-success)">✓ Tested &amp; working with this assistant: claude-sonnet-4, claude-haiku-4</span></div>
+          <div class="field span-2"><label>API key (current: ••••wxyz)</label>
+            <input class="input" type="password" placeholder="Leave empty to keep current key" /></div>
+          <div class="field span-2"><label>Base URL (optional)</label>
+            <input class="input" type="url" placeholder="https://integrate.api.nvidia.com/v1" /></div>
+          <div class="field"><label>Monthly token cap</label>
+            <input class="input tabular" type="number" placeholder="No limit" value="200000" />
+            <span class="hint">0 or empty means unlimited.</span></div>
+          <div class="field" style="justify-content:flex-end">
+            <span class="text-sm muted">Your usage this month: <b>37 call(s) · 84,120 tokens</b></span>
+          </div>
+          <div class="field span-2">
+            <button class="btn btn-danger-ghost btn-sm" type="button" style="align-self:flex-start" data-toast="Personal API key removed" data-toast-kind="danger">Remove personal key</button>
+          </div>
+          <div class="field span-2"><label>Use my key for</label>
+            <div class="grid cols-2 gap-2">
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Ask-your-data assistant</label>
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Maintenance triage</label>
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Content drafting</label>
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" /> Predictive flags</label>
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Inspection reports</label>
+              <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> Rent reminders</label>
+            </div></div>
+        </div>
+        <button class="btn btn-primary mt-4" type="button" data-toast="Personal AI settings saved">Save AI settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>settings/appearance.tsx</code> — <code>appearance.edit</code>: three-way Light/Dark/System segmented control; applies immediately, no submit. This is the user's theme, separate from the org's Simple/Pro mode.</li>
+      <li><code>settings/notifications.tsx</code> — <code>settings.notifications.edit</code>: per-event Automatic/Email/SMS. Events: Rent Reminder, Billing Reminder, Weekly Digest, Board Pack, Operational Notice.</li>
+      <li><code>settings/personal-ai.tsx</code> — <code>settings.personal-ai.edit</code>: personal key overrides the org key; usage line inline; no breadcrumb item in the real app.</li>
+    </ul>
+    <h3>Mode</h3>
+    <p>Single mode — these are user-level settings; the org lens does not change them. SettingsLayout nav active item changes per screen.</p>
+    <h3>Files</h3>
+    <p><code>AppearanceTabs</code>, <code>NotificationPreferenceController</code>, <code>PersonalAiController</code>. Provider/model lists mirror the AI settings page.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

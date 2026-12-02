@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Inspections — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/inspections — tenant.inspections.{index,create,show}
+  Three screens in one file. Property-scoped: crumbs Properties | Inspections.
+-->
+<body data-mode="simple" data-shell-context="property" data-active-nav="inspections"
+      data-crumbs="Properties | Sunrise Apartments | Inspections" data-user="WK"
+      data-username="Wanjiku Kamau" data-property="Sunrise Apartments" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- ============ SCREEN 1 — index ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Inspections</h1>
+      <p class="muted text-sm mt-1">Unit walkthroughs with photo-based AI condition reports.</p>
+    </div>
+    <button class="page-action" type="button" data-sheet-open="#sheet-create">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">New inspection</span>
+    </button>
+  </div>
+
+  <!-- Bulk bar -->
+  <div class="bulk-bar">
+    <input class="checkbox" type="checkbox" aria-label="Select all inspections" style="filter:invert(1)" />
+    <svg class="ic"><use href="#i-check"></use></svg> 1 selected
+    <a class="clear" href="#">Clear</a>
+    <div class="actions">
+      <button class="btn btn-sm btn-danger" type="button" data-dialog-open="#dialog-bulk" data-toast-kind="danger">Delete 1</button>
+    </div>
+  </div>
+
+  <!-- Raw table -->
+  <div class="card card--table mt-4">
+    <table class="table" data-stack>
+      <thead>
+        <tr><th><input class="checkbox" type="checkbox" aria-label="Select all inspections" /></th>
+          <th>Title</th><th>Unit</th><th>Date</th><th class="num">Photos</th><th>Report</th><th style="text-align:right">Open</th></tr>
+      </thead>
+      <tbody>
+        <tr class="selected">
+          <td data-label="Select"><input class="checkbox" type="checkbox" checked /></td>
+          <td data-label="Title"><div style="font-weight:500">Move-out walkthrough</div></td>
+          <td data-label="Unit">B-03</td>
+          <td data-label="Date">28 Nov 2026</td>
+          <td data-label="Photos" class="num">6</td>
+          <td data-label="Report"><span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Generated</span></td>
+          <td data-label="Open" style="text-align:right"><button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-search"></use></svg>Open</button></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Title"><div style="font-weight:500">Move-in condition</div></td>
+          <td data-label="Unit">A-12</td>
+          <td data-label="Date">01 Nov 2026</td>
+          <td data-label="Photos" class="num">4</td>
+          <td data-label="Report"><span class="badge badge-neutral"><svg class="ic"><use href="#i-clock"></use></svg>Pending</span></td>
+          <td data-label="Open" style="text-align:right"><button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-search"></use></svg>Open</button></td>
+        </tr>
+        <tr>
+          <td data-label="Select"><input class="checkbox" type="checkbox" /></td>
+          <td data-label="Title"><div style="font-weight:500">Quarterly walkthrough</div></td>
+          <td data-label="Unit">C-07</td>
+          <td data-label="Date">15 Oct 2026</td>
+          <td data-label="Photos" class="num">8</td>
+          <td data-label="Report"><span class="badge badge-success"><svg class="ic"><use href="#i-file-check"></use></svg>Generated</span></td>
+          <td data-label="Open" style="text-align:right"><button class="btn btn-ghost btn-sm" type="button" data-sheet-open="#sheet-view"><svg class="ic ic-sm"><use href="#i-search"></use></svg>Open</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Empty state (renders instead of the table):
+  <div class="card"><div class="empty">
+    <span class="empty-icon"><svg class="ic ic-lg"><use href="#i-search"></use></svg></span>
+    <h3>No inspections yet</h3>
+    <p>Start a walkthrough to generate a photo-based condition report.</p>
+  </div></div>
+  -->
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <aside class="sheet" id="sheet-create" role="dialog" aria-label="New inspection">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">New inspection</div>
+        <div class="sheet-desc">Upload walkthrough photos — AI generates the condition report.</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label for="i-title">Title</label>
+          <input class="input" id="i-title" placeholder="Move-out walkthrough" /></div>
+        <div class="field"><label for="i-unit">Unit</label>
+          <select class="select" id="i-unit"><option value="" selected>Pick a unit…</option><option>A-12</option><option>B-03</option><option>C-07</option></select></div>
+        <div class="field"><label for="i-date">Date</label>
+          <input class="input" id="i-date" type="date" value="2026-12-01" /></div>
+        <div class="field span-2" data-col="pro"><label for="i-notes">Notes (helps the AI report)</label>
+          <textarea class="textarea" id="i-notes" rows="3" placeholder="Anything you noticed during the walkthrough."></textarea></div>
+        <div class="field span-2"><label>Photos (up to 10)</label>
+          <label class="file-input">Choose photos — JPG, PNG, WebP</label></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Inspection created — generating report…">Create inspection</button>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Inspection report">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">B-03 inspection</div>
+        <div class="sheet-desc">28 Nov 2026 · 6 photos · report generated</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex items-center justify-between gap-2 wrap">
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Overall condition: Good</span>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Printing / saving as PDF"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Print / PDF</button>
+      </div>
+      <div class="section-h"><h3>Photos</h3></div>
+      <div class="grid cols-3 gap-2">
+        <div class="thumb" style="width:100%;height:90px;border-radius:10px"><svg class="ic"><use href="#i-image"></use></svg></div>
+        <div class="thumb" style="width:100%;height:90px;border-radius:10px"><svg class="ic"><use href="#i-image"></use></svg></div>
+        <div class="thumb" style="width:100%;height:90px;border-radius:10px"><svg class="ic"><use href="#i-image"></use></svg></div>
+      </div>
+      <div class="section-h"><h3>AI report</h3></div>
+      <div class="flex flex-col gap-2">
+        <div class="card card--flat" style="background:var(--bg-base);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2"><b style="font-size:13.5px">Kitchen</b>
+            <span class="badge badge-warning"><svg class="ic"><use href="#i-circle-half"></use></svg>Fair</span></div>
+          <p class="text-sm muted mt-1">Minor water staining under the sink; tap washer needs replacing.</p>
+        </div>
+        <div class="card card--flat" style="background:var(--bg-base);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2"><b style="font-size:13.5px">Bedroom</b>
+            <span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Poor</span></div>
+          <p class="text-sm muted mt-1">Cracked window pane — replace before the next tenancy.</p>
+        </div>
+        <div class="card card--flat" style="background:var(--bg-base);padding:12px 14px">
+          <div class="flex items-center justify-between gap-2"><b style="font-size:13.5px">Bathroom</b>
+            <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Good</span></div>
+          <p class="text-sm muted mt-1">Fixtures intact, no leaks observed.</p>
+        </div>
+      </div>
+      <div class="section-h"><h3>Recommendations</h3></div>
+      <ul class="text-sm" style="padding-left:20px;margin:0">
+        <li>Replace the bedroom window pane (deduct from deposit if caused by the tenant).</li>
+        <li>Service the kitchen tap and check the cabinet for water damage.</li>
+        <li>Re-paint the bathroom ceiling before re-letting.</li>
+      </ul>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-danger-ghost" type="button" data-dialog-open="#dialog-delete"><svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete</button>
+    </div>
+  </aside>
+
+  <!-- Dialogs -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-bulk" role="alertdialog" aria-label="Delete inspections">
+    <h2>Delete this inspection?</h2>
+    <p class="desc">They move to trash, where they can be restored or permanently deleted.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Inspection moved to trash" data-toast-kind="danger">Delete inspection</button>
+    </div>
+  </div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete inspection">
+    <h2>Delete “B-03 inspection”?</h2>
+    <p class="desc">The inspection, its photos and any generated report are removed. This cannot be undone from the interface.</p>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Inspection deleted" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>organisation/inspections/index.tsx</code> — <code>tenant.inspections.index</code> (<code>/{property}/inspections</code>), <code>inspection.manage</code>. Raw table (no search/paginate); bulk bar only with delete permission.</li>
+      <li><code>create.tsx</code> — <code>tenant.inspections.create</code>: now a sheet (title, unit, date, AI-hint notes, up to 10 photos). The route opens <code>?sheet=sheet-create</code>.</li>
+      <li><code>show.tsx</code> — <code>tenant.inspections.show</code>: print-aware document with photos, overall condition, per-area cards and recommendations. Delete dialog copy says password but the component is passed <code>requirePassword=false</code> — keep that as-is (do not invent a password gate).</li>
+    </ul>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> list + create + report summary; "Generate AI report" is the only AI action visible.</li>
+      <li><b>Pro:</b> unchanged structurally, but the report section expands condition chips + per-area cards inline (same content as today); more photos per grid row.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>BulkDeleteBar</code>, <code>ConfirmDeleteOverlay</code>, <code>LabelledIconButton</code>. Reports are generated via <code>tenant.inspections.report</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Platform assistant — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/assistant — platform.assistant.page|history|conversation
+  Cross-organization, platform-admin scoped. Three screens in one file.
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <!-- ============ SCREEN 1 — chat ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1 style="font-size:17px">Platform assistant</h1>
+      <p class="muted text-sm mt-1">Analyse data across every organization on the platform. The assistant retrieves live data for you.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening history"><svg class="ic ic-sm"><use href="#i-history"></use></svg>History</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="New chat started"><svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+    </div>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">How many organizations are active on the platform?</div>
+      <div class="bubble bubble-ai"><p><b>162 active organizations</b> — 148 paying and 14 on trial. 23 signed up this month.</p><p>6 are past due (KES 84,000 exposed).</p></div>
+      <div class="chart-artifact" data-col="pro">
+        <div class="ca-title">Organizations by plan</div>
+        <svg viewBox="0 0 260 70" role="img" aria-label="Organizations by plan" style="width:100%;height:auto">
+          <g fill="var(--chart-1)"><rect x="10" y="46" width="46" height="18" rx="2"/><rect x="72" y="36" width="46" height="28" rx="2"/><rect x="134" y="18" width="46" height="46" rx="2"/><rect x="196" y="30" width="46" height="34" rx="2"/></g>
+          <g fill="var(--text-muted)" font-size="9" font-family="inherit"><text x="16" y="14">Free</text><text x="78" y="14">Starter</text><text x="140" y="14">Growth</text><text x="202" y="14">Ent.</text></g>
+        </svg>
+      </div>
+      <div class="bubble bubble-user">Which organizations have the most open maintenance requests?</div>
+      <div class="bubble bubble-ai">Sunrise Properties leads with 7 open (2 overdue), followed by Kilimani Heights Ltd with 3. The rest have 0–2 each.</div>
+      <div class="muted text-xs">Thinking…</div>
+    </div>
+    <div class="composer">
+      <input class="input" placeholder="Ask about the platform…" aria-label="Ask the platform assistant" />
+      <button class="btn btn-primary" type="button" aria-label="Send message" data-toast="Assistant is thinking…"><svg class="ic"><use href="#i-send"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 2 — history ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Second screen:</b> <code>platform/assistant/history.tsx</code> — same shared history component; delete uses a native confirm.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to platform assistant"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Assistant</button>
+      <div><h1 style="font-size:17px">Conversation history</h1><p class="muted text-sm mt-1">3 conversations</p></div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" data-toast="New chat started"><svg class="ic ic-sm"><use href="#i-square-pen"></use></svg>New chat</button>
+  </div>
+
+  <div class="flex flex-col gap-2 mt-4">
+    <div class="card" style="padding:14px 16px">
+      <div class="flex items-center gap-3"><div class="row-main">
+        <div class="t">Organizations and plan mix</div>
+        <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Today · 4 messages</div>
+      </div>
+      <div class="flex gap-1">
+        <button class="btn btn-ghost btn-sm" type="button" data-toast="Floating assistant resumed">Resume</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-toast="Opening transcript">View</button>
+        <button class="icon-btn act-delete" type="button" aria-label="Delete conversation" data-toast="Deleted" data-toast-kind="danger"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div></div>
+    </div>
+    <div class="card" style="padding:14px 16px">
+      <div class="flex items-center gap-3"><div class="row-main">
+        <div class="t">Maintenance load by organization</div>
+        <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>Yesterday · 2 messages</div>
+      </div>
+      <div class="flex gap-1">
+        <button class="btn btn-ghost btn-sm" type="button">Resume</button>
+        <button class="btn btn-ghost btn-sm" type="button">View</button>
+        <button class="icon-btn act-delete" type="button" aria-label="Delete conversation"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div></div>
+    </div>
+    <div class="card" style="padding:14px 16px">
+      <div class="flex items-center gap-3"><div class="row-main">
+        <div class="t">Expiring leases platform-wide</div>
+        <div class="row-sub flex items-center gap-1 mt-1"><svg class="ic ic-sm"><use href="#i-clock"></use></svg>3 days ago · 6 messages</div>
+      </div>
+      <div class="flex gap-1">
+        <button class="btn btn-ghost btn-sm" type="button">Resume</button>
+        <button class="btn btn-ghost btn-sm" type="button">View</button>
+        <button class="icon-btn act-delete" type="button" aria-label="Delete conversation"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- ============ SCREEN 3 — conversation ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Third screen:</b> <code>platform/assistant/conversation.tsx</code> — read-only transcript; "Continue chatting" opens the floating widget.</span>
+  </div>
+
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div class="flex items-center gap-3">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast="Back to history"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>History</button>
+      <div><h1 style="font-size:17px">Organizations and plan mix</h1><p class="muted text-sm mt-1">December 1, 2026</p></div>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="button" data-toast="Floating assistant opened">Continue chatting</button>
+  </div>
+
+  <div class="chat-panel mt-4">
+    <div class="chat-log">
+      <div class="bubble bubble-user">How many organizations are active on the platform?</div>
+      <div class="bubble bubble-ai">162 active — 148 paying, 14 on trial. 6 past due (KES 84,000).</div>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <p><code>platform/assistant/index.tsx</code> — <code>platform.assistant.page</code> (<code>admin</code> + <code>can:aiUse</code>); history and conversation mirror the shared components. Cross-organization scope; no breadcrumbs.</p>
+    <h3>Mode</h3>
+    <p>Single mode — platform admin surface.</p>
+    <h3>Key details</h3>
+    <ul>
+      <li>Prompts: active organizations, occupied vs vacant units, most open maintenance, rent potential vs outstanding, leases expiring in 60 days.</li>
+      <li>Disabled: "The platform assistant is not configured. Add a personal API key in Settings → AI, or configure a platform-wide key."</li>
+      <li>Chart artifacts render in bordered cards under a reply; error bubble "Something went wrong."</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

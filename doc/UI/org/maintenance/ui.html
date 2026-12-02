@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Maintenance — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/maintenance — tenant.maintenance.index + maintenance/notes.tsx
+  Card-list feed (not a table). Inline transition selects per card are the
+  Pro workflow; Simple keeps Acknowledge + Delete and the log-issue sheet.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="maintenance"
+      data-crumbs="Maintenance" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- ============ SCREEN 1 — maintenance feed ============ -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Maintenance</h1>
+      <p class="muted text-sm mt-1">Requests raised by occupants and staff across your properties.</p>
+    </div>
+    <div class="flex gap-2 items-center wrap">
+      <button class="btn btn-secondary" type="button" aria-pressed="true" data-col="pro">
+        Breaches · 2</button>
+      <button class="page-action" type="button" data-sheet-open="#sheet-create">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Log issue</span>
+    </button>
+    </div>
+  </div>
+
+  <!-- Search + filters -->
+  <div class="card card--flat mt-4" style="padding:0">
+    <div class="table-toolbar" style="border-bottom:none">
+      <input class="input" placeholder="Search requests, units or people…" aria-label="Search maintenance" />
+      <button class="filter-btn" type="button" aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg></button>
+    </div>
+  </div>
+
+  <!-- Cards -->
+  <div class="flex flex-col gap-3 mt-4">
+    <div class="card" style="padding:16px 20px">
+      <div class="flex items-start gap-3">
+        <input class="checkbox" type="checkbox" aria-label="Select request" style="margin-top:4px" />
+        <div style="flex:1;min-width:0">
+          <div class="flex items-center gap-2 wrap">
+            <div class="font-semibold">Kitchen tap leaking</div>
+            <span class="pill pill-danger">Urgent</span>
+            <span class="badge badge-info"><svg class="ic"><use href="#i-circle-dot"></use></svg>Open</span>
+            <span class="pill pill-warning">Escalated L1</span>
+            <span class="pill pill-danger">Overdue</span>
+            <span class="muted text-xs">2 photo(s)</span>
+          </div>
+          <p class="text-sm muted mt-1" style="max-width:640px">Water pools under the sink whenever the tap runs — ceiling below is staining. Reported by the occupant with photos.</p>
+          <div class="flex items-center gap-2 wrap mt-2 text-xs muted">
+            <span>Raised by Daniel Otieno · Sunrise Apartments · B-03 · assigned to James Kariuki · due 30 Nov 2026</span>
+          </div>
+          <div class="alert alert-tip mt-2" style="padding:8px 12px;font-size:12.5px">
+            <svg class="ic ic-sm"><use href="#i-sparkles"></use></svg><div>Suggested priority: High — plumbing on an occupied unit, water damage risk.</div></div>
+        </div>
+        <div class="flex items-center gap-2 wrap" style="flex:none">
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Request acknowledged">Acknowledge</button>
+          <select class="select" style="width:150px;height:32px" aria-label="Assign to" data-col="pro">
+            <option selected>Assigned to James</option><option>Unassigned</option><option>Grace Muthoni</option>
+          </select>
+          <select class="select" style="width:150px;height:32px" aria-label="Move to" data-col="pro">
+            <option selected>Move to…</option><option>Start work</option><option>Resolved</option><option>Closed</option>
+          </select>
+          <button class="icon-btn act-view" type="button" data-tooltip="View request and notes" aria-label="View request and notes" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+          <button class="icon-btn act-delete" type="button" data-tooltip="Delete request" aria-label="Delete request" data-dialog-open="#dialog-delete">
+            <svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 20px">
+      <div class="flex items-start gap-3">
+        <input class="checkbox" type="checkbox" aria-label="Select request" style="margin-top:4px" />
+        <div style="flex:1;min-width:0">
+          <div class="flex items-center gap-2 wrap">
+            <div class="font-semibold">Flickering corridor light</div>
+            <span class="pill pill-info">Medium</span>
+            <span class="badge badge-neutral"><svg class="ic"><use href="#i-refresh"></use></svg>In progress</span>
+            <span class="muted text-xs">0 photo(s)</span>
+          </div>
+          <p class="text-sm muted mt-1" style="max-width:640px">The Block B corridor light flickers at night — ballast likely failing.</p>
+          <div class="flex items-center gap-2 wrap mt-2 text-xs muted">
+            <span>Raised by staff · Sunrise Apartments · Block B · assigned to Grace Muthoni · due 05 Dec 2026</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 wrap" style="flex:none">
+          <select class="select" style="width:150px;height:32px" aria-label="Assign to" data-col="pro">
+            <option selected>Assigned to Grace</option><option>Unassigned</option><option>James Kariuki</option>
+          </select>
+          <select class="select" style="width:150px;height:32px" aria-label="Move to" data-col="pro">
+            <option selected>Move to…</option><option>Resolved</option><option>Closed</option>
+          </select>
+          <button class="icon-btn act-view" type="button" data-tooltip="View request and notes" aria-label="View request and notes" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+          <button class="icon-btn act-delete" type="button" data-tooltip="Delete request" aria-label="Delete request" data-dialog-open="#dialog-delete">
+            <svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 20px">
+      <div class="flex items-start gap-3">
+        <input class="checkbox" type="checkbox" aria-label="Select request" style="margin-top:4px" />
+        <div style="flex:1;min-width:0">
+          <div class="flex items-center gap-2 wrap">
+            <div class="font-semibold">Fence repair</div>
+            <span class="pill pill-neutral">Low</span>
+            <span class="badge badge-success badge--quiet"><svg class="ic"><use href="#i-check"></use></svg>Resolved</span>
+            <span class="muted text-xs">1 photo(s)</span>
+          </div>
+          <p class="text-sm muted mt-1" style="max-width:640px">Western fence panel loose after the storm.</p>
+          <div class="flex items-center gap-2 wrap mt-2 text-xs muted">
+            <span>Raised by staff · Kiambu Land Holdings · due 02 Dec 2026</span>
+          </div>
+          <!-- Inline resolve form (shown after choosing "Resolved") -->
+          <div class="mt-2" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;background:var(--bg-base)">
+            <div class="field"><label class="text-xs">Resolution notes</label>
+              <input class="input" placeholder="What was done to fix it?" /></div>
+            <div class="flex gap-2 mt-2">
+              <button class="btn btn-secondary btn-sm" type="button">Cancel</button>
+              <button class="btn btn-primary btn-sm" type="button" data-toast="Request resolved">Resolve</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 wrap" style="flex:none">
+          <select class="select" style="width:150px;height:32px" aria-label="Move to" data-col="pro">
+            <option selected>Move to…</option><option>Reopen</option><option>Closed</option>
+          </select>
+          <button class="icon-btn act-view" type="button" data-tooltip="View request and notes" aria-label="View request and notes" data-sheet-open="#sheet-view"><svg class="ic"><use href="#i-eye"></use></svg></button>
+          <button class="icon-btn act-delete" type="button" data-tooltip="Delete request" aria-label="Delete request" data-dialog-open="#dialog-delete">
+            <svg class="ic"><use href="#i-trash-2"></use></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- View request + notes — sheet, not a page -->
+  <aside class="sheet" id="sheet-view" role="dialog" aria-label="Maintenance request">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Kitchen tap leaking</div>
+        <div class="sheet-desc">Unit B-03 · Sunrise Apartments · raised 28 Nov 2026</div>
+      </div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="flex gap-2 flex-wrap">
+        <span class="badge badge-info"><svg class="ic"><use href="#i-circle-dot"></use></svg>Open</span>
+        <span class="badge badge-danger"><svg class="ic"><use href="#i-alert-triangle"></use></svg>Urgent</span>
+        <span class="badge badge-neutral"><svg class="ic"><use href="#i-user-round"></use></svg>Assigned to James</span>
+      </div>
+      <div class="section-h"><h3>Add a note</h3>
+        <span class="hint">Internal notes are staff-only.</span></div>
+      <div class="field"><label for="n-text">Note</label>
+        <textarea class="textarea" id="n-text" rows="3" maxlength="5000" placeholder="What happened, and what is next?"></textarea></div>
+      <div class="flex gap-2 items-end mt-2">
+        <div class="field"><label for="n-vis" class="text-xs">Visibility</label>
+          <select class="select" id="n-vis" style="width:200px"><option>Staff only (internal)</option><option>Shared with occupant</option></select></div>
+        <button class="btn btn-primary" type="button" data-toast="Note added">Add note</button>
+      </div>
+      <div class="section-h"><h3>History</h3><span class="hint">3 notes</span></div>
+      <div class="list-card-row">
+        <div class="row-main">
+          <div class="flex items-center gap-2"><span class="t">James Kariuki</span><span class="badge badge-accent" style="height:18px;font-size:10.5px">Shared</span></div>
+          <div class="row-sub mt-1">30 Nov 2026 · 09:14</div>
+          <p class="text-sm mt-1">Plumber booked for Monday morning. I've asked them to replace the washer first — parts arrive same day.</p>
+        </div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main">
+          <div class="flex items-center gap-2"><span class="t">Grace Muthoni</span><span class="badge badge-neutral" style="height:18px;font-size:10.5px">Internal</span></div>
+          <div class="row-sub mt-1">29 Nov 2026 · 16:02</div>
+          <p class="text-sm mt-1">Escalated to L1 — SLA was about to breach. Landlord informed.</p>
+        </div>
+      </div>
+      <div class="list-card-row">
+        <div class="row-main">
+          <div class="flex items-center gap-2"><span class="t">Daniel Otieno</span><span class="badge badge-accent" style="height:18px;font-size:10.5px">Shared</span></div>
+          <div class="row-sub mt-1">28 Nov 2026 · 08:47</div>
+          <p class="text-sm mt-1">Water now collecting in the basin — added photos.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Close</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Request resolved">Resolve request</button>
+    </div>
+  </aside>
+
+  <!-- Log issue sheet -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of maintenance requests.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Status</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-status" checked /> Any status</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-status" /> Open</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-status" /> In progress</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-status" /> Resolved</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-status" /> Closed</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Priority</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-priority" checked /> Any priority</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-priority" /> Low</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-priority" /> Medium</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-priority" /> High</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-priority" /> Urgent</label>
+      </fieldset>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Branch</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-branch" checked /> All branches</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-branch" /> Kilimani</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="mt-branch" /> Kiambu</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+  <aside class="sheet" id="sheet-create" role="dialog" aria-label="Log an issue">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Log an issue</div>
+        <div class="sheet-desc">A photo and a unit is enough — the rest fills itself in.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Property <span class="req"></span></label>
+          <select class="select"><option value="" selected>Pick a property…</option><option>Sunrise Apartments</option><option>Kilimani Heights</option></select></div>
+        <div class="field"><label>Unit <span class="req"></span></label>
+          <select class="select"><option value="" selected>Whole property</option><option>B-03</option><option>A-12</option></select></div>
+        <div class="field span-2"><label>What is it? (optional — guessed from the description)</label>
+          <input class="input" value="Leaking kitchen tap" /></div>
+        <div class="field span-2"><label>Details <span class="req"></span></label>
+          <textarea class="textarea" rows="4" placeholder="What is broken, and where exactly?"></textarea></div>
+        <div class="field"><label>Priority</label>
+          <select class="select"><option>Low</option><option>Medium</option><option>High</option><option selected>Urgent</option></select></div>
+        <div class="field"><label class="file-input" style="text-align:left">+ Photos (up to 3) · JPG, PNG, WebP</label></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Issue logged — occupant notified">Log issue</button>
+    </div>
+  </aside>
+
+  <!-- Delete (password required) -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete request">
+    <h2>Delete “Kitchen tap leaking”?</h2>
+    <p class="desc">The request and its notes are removed. Confirm with your password — this cannot be undone from the interface.</p>
+    <div class="field mt-4"><label>Your password <span class="req"></span></label>
+      <input class="input" type="password" placeholder="••••••••" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Request deleted" data-toast-kind="danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/maintenance/index.tsx</code> — <code>tenant.maintenance.index</code> (<code>/maintenance</code>), <code>sub-permission:maintenance.manage</code>. Quick-log from the field = <code>maintenance.create</code>. Card feed, not a table.</p>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> cards with priority/status pills, photos count, meta line + Acknowledge and Delete. The Breaches toggle and the assign/move-to inline selects are Pro workflow (delegation + SLA).</li>
+      <li><b>Pro:</b> Assign to… / Move to… inline per card; choosing "Resolved" opens the inline resolution-notes form; AI priority hint ("Suggested priority: … — reason") shows when it disagrees.</li>
+    </ul>
+    <h3>Gates & states</h3>
+    <ul>
+      <li>Acknowledge: <code>maintenance.edit</code> + escalated + unacknowledged + not resolved/closed.</li>
+      <li>Delete (single): password required — "The request and its notes are removed." Bulk → trash, no password.</li>
+      <li>Empty: "No maintenance requests found — occupants and staff can raise requests from their maintenance pages."</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>BulkDeleteBar</code> (showSelectAll), <code>ConfirmDeleteOverlay</code>, <code>ResponsiveOverlay</code>, <code>OverlayFooter</code>. Notes page: <code>Empty</code> with "No notes yet".</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reports — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/reports — tenant.reports.index + reports/print
+  Simple: occupancy / collection / arrears answers + Print.
+  Pro: all eight datasets, CSV export, branch filter, board pack.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="reports"
+      data-crumbs="Reports" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Reports</h1>
+      <p class="muted text-sm mt-1">Portfolio datasets with date filtering and exports.</p>
+    </div>
+    <div class="flex gap-2 items-center wrap">
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="Opening printable report"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Print / PDF</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-toast="CSV export started"><svg class="ic ic-sm"><use href="#i-download"></use></svg>Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Dataset tabs (scroll horizontally on phones instead of squeezing a select) -->
+  <div class="tabs report-tabs mt-4" role="tablist" aria-label="Report dataset">
+    <button class="tab active" type="button" role="tab" aria-selected="true">Rent collection</button>
+    <button class="tab" type="button" role="tab" aria-selected="false">Occupancy</button>
+    <button class="tab" type="button" role="tab" aria-selected="false">Arrears ageing</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-col="pro">Lease pipeline</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-col="pro">Expenses</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-col="pro">Maintenance</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-col="pro">Market analysis</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-col="pro">Property P&amp;L</button>
+  </div>
+
+  <!-- Period + branch: one control each, no cramped date row -->
+  <div class="flex items-center justify-between gap-3 wrap mt-4">
+    <button class="period-control" type="button" data-sheet-open="#sheet-period" aria-haspopup="dialog">
+      <svg class="ic ic-sm"><use href="#i-calendar-clock"></use></svg>
+      <span>01 Sep – 30 Nov 2026</span>
+      <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#i-chevron-down"></use></svg>
+    </button>
+    <select class="select" style="width:170px" aria-label="Filter by branch" data-col="pro">
+      <option selected>All branches</option><option>Kilimani</option><option>Kiambu</option>
+    </select>
+  </div>
+
+  <!-- Board pack (Pro) -->
+  <div class="card mt-4" data-col="pro">
+    <div class="flex items-center gap-4 wrap">
+      <div style="flex:1;min-width:260px">
+        <div class="text-sm"><b>Board pack</b> — <span class="muted">A PDF of collection, arrears, and property P&amp;L emailed to owners and managers.</span></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <select class="select" style="width:130px" aria-label="Board pack frequency"><option>Off</option><option selected>Weekly</option><option>Monthly</option></select>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Board pack schedule saved">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Headline numbers as cards (same anatomy as Payments and Overview) -->
+  <div class="grid cols-3 gap-4 mt-4">
+    <div class="card kpi">
+      <div class="kpi-label">Expected</div>
+      <div class="kpi-value" style="font-size:22px"><span class="kes">KES</span>1,246,000</div>
+      <div class="kpi-sub">Rent due across 12 units · 3 properties</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Collected</div>
+      <div class="kpi-value" style="font-size:22px"><span class="kes">KES</span>1,158,300</div>
+      <div class="kpi-sub">93% of expected · <span style="color:var(--status-success-fg)">▲ 4.2% vs previous period</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Match rate</div>
+      <div class="kpi-value" style="font-size:22px">93%</div>
+      <div class="kpi-sub">4 of 12 units fully paid · gap <span class="kes">KES</span>87,700</div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Rent collection</h2>
+      <span class="hint">01 Sep 2026 → 30 Nov 2026 · 3 properties</span>
+    </div>
+    <div class="table-wrap" style="border:none">
+      <table class="table" data-stack>
+        <thead><tr><th>Occupant</th><th>Unit</th><th>Property</th><th>Currency</th><th class="num">Expected</th><th class="num">Collected</th><th class="num">Match rate</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Occupant">Wanjiku Kamau</td><td data-label="Unit">A-12</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">135,000</td><td data-label="Collected" class="num">135,000</td><td data-label="Match rate" class="num">100%</td></tr>
+          <tr><td data-label="Occupant">Daniel Otieno</td><td data-label="Unit">B-03</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">84,000</td><td data-label="Collected" class="num">56,000</td><td data-label="Match rate" class="num">67%</td></tr>
+          <tr><td data-label="Occupant">Amina Hassan</td><td data-label="Unit">C-07</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">54,000</td><td data-label="Collected" class="num">45,000</td><td data-label="Match rate" class="num">83%</td></tr>
+          <tr><td data-label="Occupant">Fatuma Ali</td><td data-label="Unit">D-08</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">66,000</td><td data-label="Collected" class="num">66,000</td><td data-label="Match rate" class="num">100%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Dataset notes (Pro) -->
+  <div class="grid cols-3 gap-4 mt-4" data-col="pro">
+    <div class="card"><div class="text-sm font-semibold">Occupancy</div><p class="text-xs muted mt-1">Asset · Type · Units · Vacant · Occupied</p></div>
+    <div class="card"><div class="text-sm font-semibold">Arrears ageing</div><p class="text-xs muted mt-1">Bucket · Currency · Leases · Outstanding · ≈ KES</p></div>
+    <div class="card"><div class="text-sm font-semibold">Property P&amp;L</div><p class="text-xs muted mt-1">Property · Branch · Currency · Rent in · Utility in · Fees in · Expenses · Net</p></div>
+    <div class="card"><div class="text-sm font-semibold">Lease pipeline</div><p class="text-xs muted mt-1">Unit · Occupant · Rent · Status · Start · End</p></div>
+    <div class="card"><div class="text-sm font-semibold">Expenses</div><p class="text-xs muted mt-1">Date · Asset · Unit · Category · Amount · Notes</p></div>
+    <div class="card"><div class="text-sm font-semibold">Maintenance</div><p class="text-xs muted mt-1">Raised · Request · Unit · Priority · Status · Assigned to · Days to resolve</p></div>
+  </div>
+
+  <!-- ============ SCREEN 2 — print ============ -->
+  <div class="mock-banner mt-6">
+    <svg class="ic"><use href="#i-info"></use></svg>
+    <span><b>Second screen:</b> <code>organisation/reports/print.tsx</code> — <code>tenant.reports.print</code>. Chrome-free printable board pack, opened in a new tab.</span>
+  </div>
+
+  <div class="paper">
+    <div class="flex items-start justify-between gap-4 wrap">
+      <div>
+        <div class="paper-eyebrow">Report</div>
+        <div class="paper-title mt-1" style="border-bottom:none;margin-bottom:0">Rent collection</div>
+        <div class="paper-sub">Sunrise Properties · 2026-09-01 → 2026-11-30</div>
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" data-toast="window.print()"><svg class="ic ic-sm"><use href="#i-printer"></use></svg>Print / Save as PDF</button>
+    </div>
+    <div class="flex gap-8 wrap mt-4" style="font-size:13px">
+      <div><div class="paper-sub" style="text-transform:uppercase;font-size:10.5px">Expected</div><div style="font-weight:600">KES 1,246,000</div></div>
+      <div><div class="paper-sub" style="text-transform:uppercase;font-size:10.5px">Collected</div><div style="font-weight:600">KES 1,158,300</div></div>
+      <div><div class="paper-sub" style="text-transform:uppercase;font-size:10.5px">Match rate</div><div style="font-weight:600">93%</div></div>
+    </div>
+    <table class="table table--doc mt-4" data-stack style="font-size:12.5px">
+      <thead><tr><th>Occupant</th><th>Unit</th><th>Property</th><th>Currency</th><th class="num">Expected</th><th class="num">Collected</th><th class="num">Match rate</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Occupant">Wanjiku Kamau</td><td data-label="Unit">A-12</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">135,000</td><td data-label="Collected" class="num">135,000</td><td data-label="Match rate" class="num">100%</td></tr>
+        <tr><td data-label="Occupant">Daniel Otieno</td><td data-label="Unit">B-03</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">84,000</td><td data-label="Collected" class="num">56,000</td><td data-label="Match rate" class="num">67%</td></tr>
+        <tr><td data-label="Occupant">Amina Hassan</td><td data-label="Unit">C-07</td><td data-label="Property">Sunrise Apartments</td><td data-label="Currency">KES</td><td data-label="Expected" class="num">54,000</td><td data-label="Collected" class="num">45,000</td><td data-label="Match rate" class="num">83%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+  <aside class="sheet" id="sheet-period" role="dialog" aria-label="Report period">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Report period</div><div class="sheet-desc">Presets set From and To together — adjust either date for a custom range.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <fieldset style="border:none;margin:0;padding:0">
+        <legend class="text-sm font-semibold mb-2">Preset</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="rp" /> Last 30 days</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="rp" checked /> Last 90 days</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="rp" /> Last 365 days</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="rp" /> All time</label>
+      </fieldset>
+      <div class="form-grid mt-4">
+        <div class="field"><label for="rp-from">From</label><input class="input" id="rp-from" type="date" value="2026-09-01" /></div>
+        <div class="field"><label for="rp-to">To</label><input class="input" id="rp-to" type="date" value="2026-11-30" /></div>
+      </div>
+      <p class="text-xs muted mt-3">Reports use the organization timezone (Africa/Nairobi). “Last 90 days” is inclusive of today.</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Report period applied">Apply period</button>
+    </div>
+  </aside>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>organisation/reports/index.tsx</code> — <code>tenant.reports.index</code> (<code>/reports</code>), gate <code>lease.manage_templates | audit.view</code> (auditors read). Datasets: Occupancy, Lease pipeline, Expenses, Maintenance, Internal market analysis, Rent collection, Arrears ageing, Property P&amp;L.</li>
+      <li><code>print.tsx</code> — <code>tenant.reports.print</code>: chrome-free board pack.</li>
+    </ul>
+    <h3>Mode differences (renovation)</h3>
+    <ul>
+      <li><b>Simple:</b> three answer datasets (Occupancy, Rent collection, Arrears ageing) + Print. No CSV, no branch filter, no board pack.</li>
+      <li><b>Pro:</b> all eight datasets, CSV export, branch filter, board-pack schedule. Matches "three answers" (reimagined/13) vs full analytics.</li>
+    </ul>
+    <h3>States</h3>
+    <ul>
+      <li>Loading: three skeleton bars. Empty: "No data for this range — Try widening the date range, clearing the branch filter, or picking another dataset."</li>
+      <li>Summary row appears only for datasets that define one; tables are dynamic from the report payload.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>ReportController</code> datasets; CSV in <code>reports/csv</code>; board-pack settings <code>reports/settings.update</code> (owner-or-manager).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

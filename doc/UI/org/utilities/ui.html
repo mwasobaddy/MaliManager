@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Utilities — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  org/utilities — tenant.utilities.index (organisation/utilities/index.tsx)
+  The page already splits metered vs no-meters (per property setting);
+  the mode lens adds: Simple = bill-with-rent card + checklist first,
+  no bulk/export; Pro = full metered engine (Record many, Export, Kind col).
+  BOTH setup states are shown here for completeness — the real page shows
+  the bill card only when no property has meters, and the checklist only
+  while setup is incomplete.
+-->
+<body data-mode="simple" data-shell-context="organization" data-active-nav="utilities"
+      data-crumbs="Utilities" data-user="WK" data-username="Wanjiku Kamau" data-bell="3"
+      data-pro-suggest="on">
+
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 wrap">
+    <div>
+      <h1>Utilities</h1>
+      <p class="muted text-sm mt-1">Record utility consumption for a unit. Consumption is calculated from the previous reading.</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn btn-secondary" type="button" data-col="pro" data-sheet-open="#sheet-bulk">
+        <svg class="ic ic-sm"><use href="#i-clipboard-check"></use></svg>Record many
+      </button>
+      <button class="page-action" type="button" data-sheet-open="#sheet-reading">
+      <span class="pa-icon"><svg class="ic ic-sm"><use href="#i-plus"></use></svg></span>
+      <span class="pa-label">Record reading</span>
+    </button>
+    </div>
+  </div>
+
+  <!-- No-meters path (shown when no property has meters) -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Bill utilities with rent</h2>
+    </div>
+    <p class="text-sm muted mb-2">Post a bill straight to each occupied lease — no rates to learn. Vacant units bill nobody. Turn on meters below for the full engine.</p>
+    <div class="list-card-row">
+      <div class="row-main"><div class="t">Sunrise Apartments</div></div>
+      <div class="row-end"><button class="btn btn-secondary btn-sm" type="button" data-toast="Leases page with ?utilityBill=new">Add bill</button></div>
+    </div>
+    <div class="list-card-row">
+      <div class="row-main"><div class="t">Kilimani Heights</div></div>
+      <div class="row-end"><button class="btn btn-secondary btn-sm" type="button" data-toast="Leases page with ?utilityBill=new">Add bill</button></div>
+    </div>
+  </div>
+
+  <!-- Setup checklist (shown while incomplete) -->
+  <div class="card mt-4">
+    <div class="card-head">
+      <h2>Finish setting up billing</h2>
+      <span class="hint">A few steps per property. Once everything ticks, this card goes away.</span>
+    </div>
+
+    <div class="check-item">
+      <svg class="ic" style="color:var(--status-success);margin-top:2px"><use href="#i-check-circle"></use></svg>
+      <div class="ci-body"><b>Sunrise Apartments</b>
+        <div class="flex items-center gap-3 wrap mt-1 text-sm">
+          <span class="muted">Metered — readings, rates and the bulk grid are on</span>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Meters removed for Sunrise Apartments">Remove meters</button>
+        </div>
+      </div>
+    </div>
+    <div class="check-item">
+      <svg class="ic" style="color:var(--status-success);margin-top:2px"><use href="#i-check-circle"></use></svg>
+      <div class="ci-body"><b>Kilimani Heights</b>
+        <div class="flex items-center gap-3 wrap mt-1 text-sm">
+          <span class="muted">No meters — bills post straight to rent</span>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Meters enabled for Kilimani Heights">I have meters</button>
+        </div>
+      </div>
+    </div>
+    <div class="check-item">
+      <svg class="ic" style="color:var(--text-muted);margin-top:2px"><use href="#i-circle"></use></svg>
+      <div class="ci-body"><b>Kilimani Heights</b>
+        <div class="flex items-center gap-3 wrap mt-1 text-sm">
+          <span class="muted">Set rent on 27 of 30 units</span>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Units page with filter applied">Set rents</button>
+        </div>
+      </div>
+    </div>
+    <div class="check-item">
+      <svg class="ic" style="color:var(--status-success);margin-top:2px"><use href="#i-check-circle"></use></svg>
+      <div class="ci-body"><b>Sunrise Apartments</b>
+        <div class="flex items-center gap-3 wrap mt-1 text-sm">
+          <span class="muted">2 active charges</span>
+          <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-charge">Add charge</button>
+        </div>
+      </div>
+    </div>
+    <div class="check-item">
+      <svg class="ic" style="color:var(--text-muted);margin-top:2px"><use href="#i-circle"></use></svg>
+      <div class="ci-body"><b>Kilimani Heights</b>
+        <div class="flex items-center gap-3 wrap mt-1 text-sm">
+          <span class="muted">No readings recorded yet</span>
+          <button class="btn btn-secondary btn-sm" type="button" data-sheet-open="#sheet-reading">Record reading</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Readings table -->
+  <div class="card card--table mt-4">
+    <div class="card-head" style="padding:16px 16px 0"><h2>Readings</h2></div>
+    <div class="table-toolbar" style="border-bottom:1px solid var(--border)">
+      <input class="input" placeholder="Search units…" aria-label="Search utilities" />
+      <button class="filter-btn" type="button"  aria-label="Filters" data-sheet-open="#sheet-filters"><svg class="ic"><use href="#i-filter"></use></svg><span class="filter-label">Filters</span></button>
+      <span class="ml-auto"></span>
+      <button class="icon-btn" type="button" data-tooltip="Export" aria-label="Export" data-toast="CSV export sheet would open here" style="color:var(--accent-text)">
+        <svg class="ic"><use href="#i-download"></use></svg></button>
+    </div>
+    <table class="table" data-stack>
+      <thead>
+        <tr><th>Unit</th><th>Utility</th><th class="num">Reading</th><th class="num">Consumption</th><th>Read on</th><th>Recorded by</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Unit"><div style="font-weight:500">A-12</div></td>
+          <td data-label="Utility"><span class="badge badge-info"><svg class="ic"><use href="#i-gauge"></use></svg>Water</span></td>
+          <td data-label="Reading" class="num">1,245 <span class="muted">m³</span></td>
+          <td data-label="Consumption" class="num">12</td>
+          <td data-label="Read on">28 Nov 2026</td>
+          <td data-label="Recorded by" class="muted">Wanjiku Kamau</td>
+        </tr>
+        <tr>
+          <td data-label="Unit"><div style="font-weight:500">B-03</div></td>
+          <td data-label="Utility"><span class="badge badge-info"><svg class="ic"><use href="#i-gauge"></use></svg>Water</span></td>
+          <td data-label="Reading" class="num">4,210 <span class="muted">m³</span></td>
+          <td data-label="Consumption" class="num">18</td>
+          <td data-label="Read on">28 Nov 2026</td>
+          <td data-label="Recorded by" class="muted">Wanjiku Kamau</td>
+        </tr>
+        <tr>
+          <td data-label="Unit"><div style="font-weight:500">C-07</div></td>
+          <td data-label="Utility"><span class="badge badge-warning"><svg class="ic"><use href="#i-gauge"></use></svg>Electricity</span></td>
+          <td data-label="Reading" class="num">8,902 <span class="muted">kWh</span></td>
+          <td data-label="Consumption" class="num">—</td>
+          <td data-label="Read on">27 Nov 2026</td>
+          <td data-label="Recorded by" class="muted">James Kariuki</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <span>Page 1 of 2 (184 readings)</span>
+      <div class="pager">
+        <button class="pg" type="button" aria-label="Previous">‹</button>
+        <button class="pg current" type="button">1</button>
+        <button class="pg" type="button">2</button>
+        <button class="pg" type="button" aria-label="Next">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Utility charges table -->
+  <div class="card card--table mt-4">
+    <div class="card-head" style="padding:16px 16px 0">
+      <div><h2>Utility charges</h2>
+        <p class="text-sm muted mt-1">Metered rates, fixed and shared bills — and which units pay them. Single fees live on each lease instead.</p></div>
+      <button class="btn btn-sm btn-primary" type="button" data-sheet-open="#sheet-charge">
+        <svg class="ic ic-sm"><use href="#i-plus"></use></svg>Add charge</button>
+    </div>
+    <table class="table" data-stack>
+      <thead>
+        <tr><th>Charge</th><th>Property</th><th data-col="pro">Kind</th><th class="num">Amount</th><th>Units</th><th>Status</th><th style="text-align:right">Actions</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Charge"><div style="font-weight:500">Water</div></td>
+          <td data-label="Property" class="muted">Sunrise Apartments</td>
+          <td data-label="Kind" data-col="pro"><span class="badge badge-info">Metered</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>120.50 <span class="muted">per m³</span></td>
+          <td data-label="Units">47 units: A-01, A-02, A-03…</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit charge"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete charge"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Charge"><div style="font-weight:500">Garbage</div></td>
+          <td data-label="Property" class="muted">Sunrise Apartments</td>
+          <td data-label="Kind" data-col="pro"><span class="badge badge-neutral">Every period</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>500 <span class="muted">× 47 units</span></td>
+          <td data-label="Units">47 units: A-01, A-02, A-03…</td>
+          <td data-label="Status"><span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit charge"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete charge"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Charge"><div style="font-weight:500">Block water bill</div></td>
+          <td data-label="Property" class="muted">Kilimani Heights</td>
+          <td data-label="Kind" data-col="pro"><span class="badge badge-warning">Shared bill</span></td>
+          <td data-label="Amount" class="num"><span class="kes">KES</span>15,000 <span class="muted">÷ 27 units · landlord absorbs empty slices</span></td>
+          <td data-label="Units">27 units: F-01, F-02, F-03…</td>
+          <td data-label="Status"><span class="badge badge-neutral"><svg class="ic"><use href="#i-circle"></use></svg>Inactive</span></td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="icon-btn act-edit" type="button" aria-label="Edit charge"><svg class="ic"><use href="#i-pencil"></use></svg></button>
+            <button class="icon-btn act-delete" type="button" aria-label="Delete charge"><svg class="ic"><use href="#i-trash-2"></use></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="backdrop" data-sheet-scrim></div>
+
+  <!-- Filters -->
+  <aside class="sheet" id="sheet-filters" role="dialog" aria-label="Filters">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Filters</div><div class="sheet-desc">Narrow the list of readings.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field"><label>Unit</label>
+        <select class="select"><option selected>All units</option><option>A-12</option><option>B-03</option></select></div>
+      <fieldset style="border:none;margin:0;padding:0" class="mt-4">
+        <legend class="text-sm font-semibold mb-2">Utility</legend>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-util" checked /> Any utility</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-util" /> Water (m³)</label>
+        <label class="radio-row"><input class="checkbox" type="radio" name="u-util" /> Electricity (kWh)</label>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" data-toast="Filters cleared" style="margin-right:auto">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Filters applied">Apply filters</button>
+    </div>
+  </aside>
+
+  <!-- Record a reading -->
+  <aside class="sheet" id="sheet-reading" role="dialog" aria-label="Record a reading">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Record a reading</div>
+        <div class="sheet-desc">One reading per unit, utility and day.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Unit <span class="req"></span></label>
+          <select class="select"><option value="" selected>Choose a unit</option><option>A-12</option><option>B-03</option></select></div>
+        <div class="field span-2"><label>Utility <span class="req"></span></label>
+          <select class="select"><option value="" selected>Choose a utility</option><option>Water (m³)</option><option>Electricity (kWh)</option></select></div>
+        <div class="field"><label>Reading <span class="req"></span></label><input class="input tabular" /></div>
+        <div class="field"><label>Read on</label><input class="input" type="date" value="2026-12-01" /></div>
+        <div class="field span-2"><label>Notes (optional)</label><textarea class="textarea" rows="3"></textarea></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Reading saved">Save reading</button>
+    </div>
+  </aside>
+
+  <!-- Record many (walked route) -->
+  <aside class="sheet" id="sheet-bulk" role="dialog" aria-label="Record many readings">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Record many readings</div>
+        <div class="sheet-desc">One walked route: fill every meter you read, leave the rest blank. Only filled rows are saved.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field"><label>Property</label>
+          <select class="select"><option selected>Sunrise Apartments</option><option>Kilimani Heights</option></select></div>
+        <div class="field"><label>Read on</label><input class="input" type="date" value="2026-12-01" /></div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:14px">
+        <div class="flex justify-between gap-3"><b style="font-size:13.5px">A-12 · Water</b>
+          <span class="muted text-xs">KES 120.50 per m³</span></div>
+        <div class="row-sub">Last: 1,233 m³ on 28 Nov</div>
+        <input class="input tabular mt-2" style="width:180px" type="number" step="0.001" placeholder="New reading" aria-label="New reading for A-12 water" />
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:10px">
+        <div class="flex justify-between gap-3"><b style="font-size:13.5px">B-03 · Water</b>
+          <span class="muted text-xs">KES 120.50 per m³</span></div>
+        <div class="row-sub">Last: 4,192 m³ on 28 Nov</div>
+        <input class="input tabular mt-2" style="width:180px" type="number" step="0.001" placeholder="New reading" aria-label="New reading for B-03 water" />
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:10px">
+        <div class="flex justify-between gap-3"><b style="font-size:13.5px">C-07 · Electricity</b>
+          <span class="muted text-xs">No rate set</span></div>
+        <div class="row-sub">Last: 8,902 kWh on 27 Nov</div>
+        <input class="input tabular mt-2" style="width:180px" type="number" step="0.001" placeholder="New reading" aria-label="New reading for C-07 electricity" />
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="2 readings saved">Save 2 readings</button>
+    </div>
+  </aside>
+
+  <!-- Add utility charge -->
+  <aside class="sheet" id="sheet-charge" role="dialog" aria-label="Add a utility charge">
+    <div class="sheet-head">
+      <div><div class="sheet-title">Add a utility charge</div>
+        <div class="sheet-desc">Metered rates, fixed and shared bills charged to the units that pay them. Single fees live on each lease instead.</div></div>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Close"><svg class="ic"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field span-2"><label>Property <span class="req"></span></label>
+          <select class="select"><option value="" selected>Choose a property…</option><option>Sunrise Apartments</option></select></div>
+        <div class="field span-2"><label>Charge name <span class="req"></span></label>
+          <input class="input" value="Water" /></div>
+      </div>
+      <div class="section-h"><h3>Start from a preset (optional)</h3>
+        <span class="hint">Fills in the name and billing type — you still set the rate below.</span></div>
+      <div class="flex gap-2 wrap">
+        <button class="chip chip-toggle" type="button" aria-pressed="false">Water</button>
+        <button class="chip chip-toggle" type="button" aria-pressed="false">Electricity</button>
+        <button class="chip chip-toggle" type="button" aria-pressed="false">Gas</button>
+        <button class="chip chip-toggle" type="button" aria-pressed="false">Garbage</button>
+        <button class="chip chip-toggle" type="button" aria-pressed="false">Security</button>
+      </div>
+      <div class="section-h"><h3>Billing type</h3></div>
+      <label class="option-card"><input class="checkbox" type="radio" name="ch-kind" checked style="margin-right:8px" />Metered
+        <span class="oc-hint">Billed per unit used, at the rate below.</span></label>
+      <label class="option-card mt-2"><input class="checkbox" type="radio" name="ch-kind" style="margin-right:8px" />Every period
+        <span class="oc-hint">A flat amount per unit, every period.</span></label>
+      <label class="option-card mt-2"><input class="checkbox" type="radio" name="ch-kind" style="margin-right:8px" />Shared bill
+        <span class="oc-hint">One master bill (e.g. the block's water bill) split across the units below.</span></label>
+      <div class="form-grid mt-4">
+        <div class="field"><label>Utility</label>
+          <select class="select"><option selected>Water</option><option>Electricity</option><option>Gas</option></select></div>
+        <div class="field"><label>Rate per unit</label>
+          <div class="input-group"><span class="addon">KES</span><input class="input tabular" value="120.50" /></div></div>
+        <div class="field"><label>Currency</label>
+          <select class="select"><option selected>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+        <div class="field"><label>Accounting code</label><input class="input" placeholder="4100-utilities" /></div>
+      </div>
+      <div class="section-h"><h3>Units that pay</h3></div>
+      <div class="grid cols-2 gap-2">
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> A-12</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> B-03</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" checked /> C-07</label>
+        <label class="checkbox-row"><input class="checkbox" type="checkbox" /> D-14</label>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-secondary" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-sheet-close data-toast="Charge added">Add charge</button>
+    </div>
+  </aside>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/organisation/utilities/index.tsx</code> — <code>tenant.utilities.index</code> (<code>/utilities</code>), <code>sub-permission:unit.manage</code> (caretaker walks the route); charges are <code>utility.manage</code>. One shared date per bulk post.</p>
+    <h3>Two splits, don't conflate them</h3>
+    <ul>
+      <li><b>hasMetered</b> (per property, data): no meters → "Bill utilities with rent" card; meters → readings table + Record many + Export.</li>
+      <li><b>Mode lens</b> (org): Simple leads with the bill card + setup checklist and hides Record many/Export/Kind column; Pro is the full metered engine. Both states are rendered here for review; the real page shows one at a time.</li>
+    </ul>
+    <h3>Key details</h3>
+    <ul>
+      <li>Bulk grid: one row per unit×utility; blank rows are skipped; "No metered charges assigned in this building yet…" when empty.</li>
+      <li>Charge sheet: presets (Water/Electricity/Gas/Garbage/Security), billing type radio (metered / every period / shared bill), shared adds Split basis + Empty units + Master bill total; edit-only "Active" checkbox.</li>
+      <li>View sheet (reading): "First reading — consumption starts from the next one" fallback.</li>
+      <li>Delete charge: "This removes the charge and its unit assignments. Readings are kept…"</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>DataTable</code>, <code>CsvExportSheet</code>, <code>ResponsiveOverlay</code>, <code>SearchableSelect</code>, <code>ActionIconButton</code>, <code>Collapsible</code> (accounting).</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

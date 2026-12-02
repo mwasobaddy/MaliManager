@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings — profile & security — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  settings/profile + settings/security — inside SettingsLayout.
+  Single mode (personal settings). Two screens: Profile, then Security/2FA.
+-->
+<body data-hide-platform="1" data-mode="simple" data-shell-context="central" data-active-nav=""
+      data-crumbs="Profile settings" data-user="WK" data-username="Wanjiku Kamau" data-bell="3">
+
+  <!-- Settings frame -->
+  <div>
+    <h1 style="font-size:20px">Settings</h1>
+    <p class="muted text-sm mt-1">Manage your profile and account settings</p>
+  </div>
+
+  <div class="settings-frame">
+    <nav class="settings-nav" aria-label="Settings">
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;background:var(--muted);font-weight:600" type="button">Profile</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Security">Security</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to AI">AI</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Notifications">Notifications</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:flex-start" type="button" data-toast="Switching to Appearance">Appearance</button>
+    </nav>
+
+    <div class="settings-content">
+
+      <!-- ============ SCREEN 1 — Profile ============ -->
+      <div>
+        <h2 style="font-size:17px">Profile</h2>
+        <p class="muted text-sm mt-1">Update your name, email address and reminder channel</p>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-4" style="max-width:480px">
+        <div class="field"><label for="p-name">Name <span class="req"></span></label>
+          <input class="input" id="p-name" value="Wanjiku Kamau" placeholder="Full name" /></div>
+        <div class="field"><label for="p-email">Email address <span class="req"></span></label>
+          <input class="input" id="p-email" type="email" value="wanjiku@sunrise.co.ke" placeholder="Email address" /></div>
+        <div class="alert alert-warning"><svg class="ic"><use href="#i-alert-circle"></use></svg>
+          <div>Your email address is unverified. <a href="#" data-toast="Verification link sent">Click here to re-send the verification email.</a></div></div>
+        <div class="field"><label for="p-channel">Reminder channel</label>
+          <select class="select" id="p-channel"><option selected>Email</option><option>SMS</option></select>
+          <span class="hint">Billing and rent reminders arrive on this channel.</span></div>
+        <div><button class="btn btn-primary" type="button" data-toast="Profile saved">Save</button></div>
+      </div>
+
+      <!-- Danger panel -->
+      <div class="card mt-6" style="border-color:color-mix(in srgb, var(--status-danger) 30%, transparent);background:color-mix(in srgb, var(--status-danger) 6%, var(--bg-surface))">
+        <div class="card-head"><h2>Warning</h2></div>
+        <p class="text-sm muted mb-3">Please proceed with caution, this cannot be undone.</p>
+        <button class="btn btn-danger" type="button" data-dialog-open="#dialog-delete">
+          <svg class="ic ic-sm"><use href="#i-trash-2"></use></svg>Delete account</button>
+      </div>
+
+      <!-- ============ SCREEN 2 — Security ============ -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Second screen:</b> <code>settings/security.tsx</code> — <code>security.edit</code> (auth + verified + <code>RequirePassword</code>). Passkeys are deliberately disabled.</span>
+      </div>
+
+      <div>
+        <h2 style="font-size:17px">Update password</h2>
+        <p class="muted text-sm mt-1">Ensure your account is using a long, random password to stay secure</p>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-4" style="max-width:480px">
+        <div class="field"><label for="s-current">Current password</label><input class="input" id="s-current" type="password" placeholder="Current password" /></div>
+        <div class="field"><label for="s-new">New password</label><input class="input" id="s-new" type="password" placeholder="New password" /></div>
+        <div class="field"><label for="s-conf">Confirm password</label><input class="input" id="s-conf" type="password" placeholder="Confirm password" /></div>
+        <div><button class="btn btn-primary" type="button" data-toast="Password updated">Save</button></div>
+      </div>
+
+      <div class="section-h"><h3>Two-factor authentication</h3></div>
+      <p class="text-sm muted">You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.</p>
+      <button class="btn btn-danger-ghost mt-3" type="button" data-toast="2FA disabled" data-toast-kind="danger">Disable 2FA</button>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2><svg class="ic ic-sm" style="vertical-align:-2px"><use href="#i-lock"></use></svg> 2FA recovery codes</h2></div>
+        <p class="text-sm muted">Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.</p>
+        <div class="flex gap-2 mt-3">
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Recovery codes generated">View recovery codes</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Recovery codes regenerated">Regenerate codes</button>
+        </div>
+        <div class="mono mt-3" style="background:var(--bg-base);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;line-height:1.8;font-size:12.5px">
+          4F2K-9QLM · 8VX3-2ZTR · 6HBN-1WPD · 3JKC-7YSE<br>
+          A9UR-5MTX · 2DLW-8QFC · 7PNV-4BGH · 5RSZ-6KJE
+        </div>
+        <p class="text-xs muted mt-2">Each recovery code can be used once to access your account and will be removed after use.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete account dialog -->
+  <div class="backdrop" data-dialog-scrim></div>
+  <div class="dialog" id="dialog-delete" role="alertdialog" aria-label="Delete account">
+    <h2>Are you sure you want to delete your account?</h2>
+    <p class="desc">Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.</p>
+    <div class="field mt-4"><label for="d-pass" style="position:absolute;width:1px;height:1px;overflow:hidden">Password</label>
+      <input class="input" id="d-pass" type="password" placeholder="Password" /></div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-danger" type="button" data-dialog-close data-toast="Account deleted" data-toast-kind="danger">Delete account</button>
+    </div>
+  </div>
+
+  <!-- 2FA setup dialog -->
+  <div class="dialog" id="dialog-2fa" role="dialog" aria-label="Enable two-factor authentication">
+    <h2>Enable two-factor authentication</h2>
+    <p class="desc">To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app.</p>
+    <div class="flex justify-center mt-4">
+      <div aria-label="QR code placeholder" style="width:150px;height:150px;background:repeating-conic-gradient(#2a2621 0% 25%, #ffffff 0% 50%) 50% / 16px 16px;border:8px solid #ffffff;box-shadow:0 0 0 1px var(--border)"></div>
+    </div>
+    <div class="text-center text-xs muted mt-3">or, enter the code manually</div>
+    <div class="mono text-center mt-1" style="background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:8px">JBSW Y3DP EHPK 3PXP</div>
+    <div class="action-row mt-4">
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="btn btn-primary" type="button" data-dialog-close data-toast="2FA enabled — recovery codes ready">Continue</button>
+    </div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Pages</h3>
+    <ul>
+      <li><code>settings/profile.tsx</code> — <code>profile.edit</code>; PATCH <code>profile.update</code>. Reminder channel defaults feed notifications.</li>
+      <li><code>settings/security.tsx</code> — <code>security.edit</code> (<code>RequirePassword</code>); password PUT throttled 6/min. 2FA setup dialog (QR → OTP), recovery codes regenerate. Passkeys are commented out in routes.</li>
+    </ul>
+    <h3>Mode</h3>
+    <p>Single mode — personal settings. The SettingsLayout frame (left nav + content column) is shared by all five settings pages; active nav item changes per page (Profile active on screen 1, Security on screen 2).</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>Delete account is the only destructive panel in settings; dialog requires the password.</li>
+      <li>Profile verification notice only when the email is unverified and verification is required; success line "A new verification link has been sent…" after resend.</li>
+    </ul>
+    <h3>Files</h3>
+    <p><code>SettingsLayout</code>, <code>DeleteUser</code>, <code>ManageTwoFactor</code>, <code>TwoFactorSetupModal</code>, <code>TwoFactorRecoveryCodes</code>, <code>PasswordInput</code>, <code>OverlayFooter</code>.</p>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

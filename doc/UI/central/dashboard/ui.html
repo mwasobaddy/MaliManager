@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard — platform — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  central/dashboard — dashboard.tsx (central /dashboard) hosting the platform
+  tabs; legacy platform/dashboard.tsx is route-less. Single mode (admin).
+-->
+<body data-mode="simple" data-shell-context="central" data-active-nav="central-dashboard"
+      data-crumbs="Dashboard" data-user="AD" data-username="Platform Admin" data-bell="5">
+
+  <!-- Home / Dashboard -->
+  <div class="tabs" style="margin-bottom:12px">
+    <button class="tab" type="button" data-toast="Switching to Home">Home</button>
+    <button class="tab active" type="button">Dashboard</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="page-hero">
+    <div>
+      <div class="hero-title">Dashboard</div>
+      <div class="hero-sub">Portfolio, platform and home views — pick a tab to dive in.</div>
+    </div>
+  </div>
+
+  <!-- Tabs + filters -->
+  <div class="flex items-center justify-between gap-3 wrap mt-4">
+    <div class="tabs" style="margin:0;border-bottom:none">
+      <button class="tab active" type="button">Platform</button>
+      <button class="tab" type="button">Growth</button>
+      <button class="tab" type="button">Payments</button>
+      <button class="tab" type="button">Adoption</button>
+      <button class="tab" type="button">Operations</button>
+      <button class="tab" type="button">Organization</button>
+      <button class="tab" type="button">My rentals</button>
+      <button class="tab" type="button">My home</button>
+    </div>
+    <div class="flex gap-2">
+      <select class="select" style="width:120px" aria-label="Filter by year"><option selected>All years</option><option>2027</option><option>2026</option></select>
+      <select class="select" style="width:140px" aria-label="Filter by month"><option selected>All months</option><option>December</option><option>November</option></select>
+    </div>
+  </div>
+
+  <!-- Platform finances pills -->
+  <div class="card mt-4">
+    <div class="card-head"><h2>Platform finances</h2></div>
+    <div class="flex gap-2 wrap">
+      <span class="badge badge-primary" style="height:30px;padding:0 14px;font-size:13px">Subscription income <b class="tabular">&nbsp;KES 412,000</b></span>
+      <span class="badge badge-accent" style="height:30px;padding:0 14px;font-size:13px">Platform expenses <b class="tabular">&nbsp;KES 96,000</b></span>
+      <span class="badge badge-primary" style="height:30px;padding:0 14px;font-size:13px">Net <b class="tabular">&nbsp;KES 316,000</b></span>
+    </div>
+  </div>
+
+  <!-- KPI wall -->
+  <div class="grid cols-3 gap-4 mt-4">
+    <div class="card kpi"><div class="kpi-label">MRR</div><div class="kpi-value"><span class="kes">KES</span>1,284,000</div><div class="kpi-sub">148 paying organizations</div></div>
+    <div class="card kpi"><div class="kpi-label">Active organizations</div><div class="kpi-value">162</div><div class="kpi-sub">14 on trial</div></div>
+    <div class="card kpi"><div class="kpi-label">New signups this month</div><div class="kpi-value">23</div><div class="kpi-sub"><span class="delta up-good">+9</span> vs last month</div></div>
+    <div class="card kpi"><div class="kpi-label">Past-due subscriptions</div><div class="kpi-value" style="color:var(--status-danger)">KES 84,000</div><div class="kpi-sub">6 organizations exposed</div></div>
+    <div class="card kpi"><div class="kpi-label">Collected this month</div><div class="kpi-value"><span class="kes">KES</span>412,000</div><div class="kpi-sub"><span class="delta up-good">+4.8%</span> vs last month</div></div>
+    <div class="card kpi"><div class="kpi-label">Trials ending soon</div><div class="kpi-value">9</div><div class="kpi-sub">within 7 days</div></div>
+  </div>
+
+  <!-- Chart + alerts -->
+  <div class="central-split mt-4">
+    <div class="card">
+      <div class="card-head"><h2>Subscription income — trailing 12 months</h2>
+        <div class="toggle-group" role="group" aria-label="Chart view"><button class="tg-btn active" type="button">View as chart</button><button class="tg-btn" type="button">View as table</button></div>
+      </div>
+      <svg viewBox="0 0 560 180" role="img" aria-label="Monthly subscription income" style="width:100%;height:auto">
+        <g stroke="var(--border)" stroke-width="1"><line x1="30" y1="150" x2="550" y2="150"/><line x1="30" y1="110" x2="550" y2="110"/><line x1="30" y1="70" x2="550" y2="70"/><line x1="30" y1="30" x2="550" y2="30"/></g>
+        <g fill="var(--chart-1)" opacity="0.85">
+          <rect x="45" y="118" width="30" height="32" rx="3"/><rect x="90" y="112" width="30" height="38" rx="3"/>
+          <rect x="135" y="104" width="30" height="46" rx="3"/><rect x="180" y="96" width="30" height="54" rx="3"/>
+          <rect x="225" y="100" width="30" height="50" rx="3"/><rect x="270" y="88" width="30" height="62" rx="3"/>
+          <rect x="315" y="80" width="30" height="70" rx="3"/><rect x="360" y="74" width="30" height="76" rx="3"/>
+          <rect x="405" y="66" width="30" height="84" rx="3"/><rect x="450" y="58" width="30" height="92" rx="3"/>
+          <rect x="495" y="50" width="30" height="100" rx="3"/>
+        </g>
+        <g fill="var(--text-muted)" font-size="9.5" font-family="inherit"><text x="42" y="164">Feb</text><text x="132" y="164">Apr</text><text x="222" y="164">Jun</text><text x="312" y="164">Aug</text><text x="402" y="164">Oct</text><text x="492" y="164">Dec</text></g>
+      </svg>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Needs attention</h2></div>
+      <div class="list-card-row">
+        <svg class="ic" style="color:var(--status-danger)"><use href="#i-alert-triangle"></use></svg>
+        <div class="row-main"><div class="t">6 organizations are past due</div><div class="row-sub">KES 84,000 exposed · oldest 18 days</div></div>
+        <button class="btn btn-accent-outline btn-sm" type="button">Review</button>
+      </div>
+      <div class="list-card-row">
+        <svg class="ic" style="color:var(--status-warning)"><use href="#i-clock"></use></svg>
+        <div class="row-main"><div class="t">9 trials end within 7 days</div><div class="row-sub">3 have no payment method</div></div>
+        <button class="btn btn-secondary btn-sm" type="button">View</button>
+      </div>
+      <div class="list-card-row">
+        <svg class="ic" style="color:var(--status-info)"><use href="#i-wrench"></use></svg>
+        <div class="row-main"><div class="t">2 failed queue jobs</div><div class="row-sub">notifications queue · retry available</div></div>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Retrying job">Retry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tenants to watch -->
+  <div class="card card--table mt-4">
+    <div class="card-head" style="padding:16px 16px 0"><h2>Tenants to watch</h2></div>
+    <table class="table" data-stack style="margin-top:10px">
+      <thead><tr><th>Organization</th><th>Reason</th><th>Plan</th><th>Last payment</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td data-label="Organization"><div style="font-weight:500">Riverpark Holdings</div><div class="row-sub">riverpark · 18d past due</div></td>
+          <td data-label="Reason"><span class="badge badge-danger"><svg class="ic"><use href="#i-alert-circle"></use></svg>Past due</span></td>
+          <td data-label="Plan">Growth</td><td data-label="Last payment" class="tabular">KES 7,500 · 12 Oct</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-secondary btn-sm" type="button" data-toast="Impersonating owner…">Impersonate</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-toast="→ organization">Manage</button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Organization"><div style="font-weight:500">Nyali Breeze</div><div class="row-sub">nyali-breeze · trial ends in 3d</div></td>
+          <td data-label="Reason"><span class="badge badge-warning"><svg class="ic"><use href="#i-hourglass"></use></svg>Trial ending</span></td>
+          <td data-label="Plan">Starter</td><td data-label="Last payment" class="tabular muted">Never paid</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-secondary btn-sm" type="button">Impersonate</button>
+            <button class="btn btn-ghost btn-sm" type="button">Manage</button>
+          </div></td>
+        </tr>
+        <tr>
+          <td data-label="Organization"><div style="font-weight:500">Kisumu Homes</div><div class="row-sub">kisumu-homes · suspended</div></td>
+          <td data-label="Reason"><span class="badge badge-neutral"><svg class="ic"><use href="#i-x-circle"></use></svg>Suspended</span></td>
+          <td data-label="Plan">Free</td><td data-label="Last payment" class="tabular muted">Never paid</td>
+          <td data-label="Actions" style="text-align:right"><div class="row-actions" style="justify-content:flex-end">
+            <button class="btn btn-secondary btn-sm" type="button">Impersonate</button>
+            <button class="btn btn-ghost btn-sm" type="button">Manage</button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- All organizations -->
+  <div class="flex items-center justify-between gap-3 mt-4">
+    <h2 style="font-size:18px">All organizations</h2>
+    <a href="#" data-toast="→ platform/organizations">Manage all →</a>
+  </div>
+
+  <div class="flex flex-col gap-3 mt-2">
+    <div class="card">
+      <div class="flex items-center gap-2 wrap">
+        <svg class="ic"><use href="#i-building-2"></use></svg>
+        <b>Sunrise Properties</b>
+        <span class="badge badge-primary">Growth</span>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+        <span class="ml-auto mono text-xs muted">sunrise</span>
+      </div>
+      <div style="border-top:1px solid var(--border);margin-top:10px">
+        <div class="list-card-row">
+          <div class="row-main"><div class="t">Wanjiku Kamau</div><div class="row-sub">wanjiku@sunrise.co.ke</div></div>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Impersonating Wanjiku…">Impersonate</button>
+        </div>
+        <div class="list-card-row">
+          <div class="row-main"><div class="t">James Kariuki</div><div class="row-sub">james@sunrise.co.ke</div></div>
+          <button class="btn btn-secondary btn-sm" type="button">Impersonate</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="flex items-center gap-2 wrap">
+        <svg class="ic"><use href="#i-building-2"></use></svg>
+        <b>Kilimani Heights Ltd</b>
+        <span class="badge badge-neutral">Starter</span>
+        <span class="badge badge-success"><svg class="ic"><use href="#i-check-circle"></use></svg>Active</span>
+        <span class="ml-auto mono text-xs muted">kilimani-heights</span>
+      </div>
+      <div style="border-top:1px solid var(--border);margin-top:10px">
+        <div class="list-card-row">
+          <div class="row-main"><div class="t">Peter Njoroge</div><div class="row-sub">peter@kilimaniheights.co.ke</div></div>
+          <button class="btn btn-secondary btn-sm" type="button">Impersonate</button>
+        </div>
+      </div>
+      <p class="text-xs muted mt-2">No other members.</p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-3 mt-3 text-sm muted">
+    <span>Page 1 of 9 · 162 total</span>
+    <div class="pager"><button class="pg" type="button">‹</button><button class="pg" type="button">Previous</button><button class="pg current" type="button">1</button><button class="pg" type="button">Next</button><button class="pg" type="button">›</button></div>
+  </div>
+
+  <!-- ============ MOCK CHROME ============ -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>resources/js/pages/dashboard.tsx</code> — central <code>dashboard</code> (<code>/dashboard</code>, auth + verified + onboarded). The platform tabs live here now; <code>platform/dashboard.tsx</code> is route-less legacy. Metrics gated by <code>PlatformPermissionKey::ViewAdvancedMetrics</code>.</p>
+    <h3>Mode</h3>
+    <p>Single mode — platform admin surface. The Simple/Pro toolbar only affects mock chrome.</p>
+    <h3>Tabs (each permission-conditional)</h3>
+    <p>Platform · Growth · Payments · Adoption · Operations · Organization · My rentals · My home. Platform is shown: finances pills, 6 KPIs, subscription-income chart, needs-attention, tenants-to-watch, all-organizations cards with per-member Impersonate.</p>
+    <h3>Notes</h3>
+    <ul>
+      <li>Impersonation is a direct POST (no confirm) → amber banner "Viewing as an owner of {org} — signed in by {admin}" with exit.</li>
+      <li>"All organizations" is stacked cards, not a table; pagination "Page X of Y · N total".</li>
+      <li>Deferred payments tab shows ChartSkeleton/SectionSkeleton until data arrives; MRR history empty card references <code>metrics:snapshot</code>.</li>
+      <li>KPI deltas follow polarity; past-due value is red when &gt; 0.</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>

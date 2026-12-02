@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pick your plan — MaliManager mock</title>
+<link rel="stylesheet" href="../../_shared/mock.css?v=34" />
+<link rel="icon" href="data:," />
+</head>
+<!--
+  setup/plan — onboarding.plan (setup/plan.tsx)
+  SetupLayout step 3 of 5. Free month framing; enterprise swaps the CTA for
+  a callback request.
+-->
+<body data-mode="simple">
+
+  <div class="setup-grid">
+    <aside class="setup-side">
+      <div class="setup-badge"><svg class="ic"><use href="#i-check-circle"></use></svg></div>
+      <h2 style="font-size:18px;margin-top:12px">Your asset is in place</h2>
+      <p class="text-sm muted mt-1">Pick a plan — the first month is free.</p>
+      <div class="setup-step done"><span class="dot"><svg class="ic ic-sm"><use href="#i-check"></use></svg></span>
+        <div><div class="s-title">Set up organization</div><div class="s-desc">Name and currency</div></div></div>
+      <div class="setup-step done"><span class="dot"><svg class="ic ic-sm"><use href="#i-check"></use></svg></span>
+        <div><div class="s-title">Add your first asset</div><div class="s-desc">A building or a land parcel</div></div></div>
+      <div class="setup-step active"><span class="dot">3</span>
+        <div><div class="s-title">Pick your plan</div><div class="s-desc">First month free</div></div></div>
+      <div class="setup-step"><span class="dot">4</span>
+        <div><div class="s-title">Invite your team</div><div class="s-desc">Optional — skip anytime</div></div></div>
+      <div class="setup-step"><span class="dot">5</span>
+        <div><div class="s-title">Review and launch</div><div class="s-desc">Confirm and open your dashboard</div></div></div>
+    </aside>
+
+    <div>
+      <div class="setup-steps-mobile" aria-label="Setup progress">
+        <span class="m-dot done"><svg class="ic" style="width:12px;height:12px"><use href="#i-check"></use></svg></span><span class="m-line"></span>
+        <span class="m-dot done"><svg class="ic" style="width:12px;height:12px"><use href="#i-check"></use></svg></span><span class="m-line"></span>
+        <span class="m-dot active">3</span><span class="m-line"></span>
+        <span class="m-dot">4</span><span class="m-line"></span>
+        <span class="m-dot">5</span>
+      </div>
+
+      <div class="flex items-start justify-between gap-4 wrap">
+        <div>
+          <h1 style="font-size:20px">Pick your plan</h1>
+          <p class="muted text-sm mt-1">Choose Sunrise Properties's plan. Paid plans start with a free month — nothing is charged today.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" data-toast="Back to first asset"><svg class="ic ic-sm"><use href="#i-arrow-left"></use></svg>Back</button>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Plan</h2><span class="hint">You can change this later from Billing.</span></div>
+        <div class="flex flex-col gap-2" role="radiogroup" aria-label="Plan">
+          <label class="option-card">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2"><input class="checkbox" type="radio" name="plan" /> <b>Free</b></span>
+              <span class="text-sm muted">Free forever</span>
+            </div>
+            <span class="oc-hint">10 properties · up to 100 units</span>
+          </label>
+          <label class="option-card">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2"><input class="checkbox" type="radio" name="plan" /> <b>Starter</b></span>
+              <span class="text-sm"><s class="muted">KES 2,500 /mo</s> <b>KES 0 first month</b></span>
+            </div>
+            <span class="oc-hint">1 property · up to 20 units</span>
+          </label>
+          <label class="option-card selected">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2"><input class="checkbox" type="radio" name="plan" checked /> <b>Growth</b></span>
+              <span class="text-sm"><s class="muted">KES 7,500 /mo</s> <b>KES 0 first month</b></span>
+            </div>
+            <span class="oc-hint">5 properties · up to 150 units</span>
+            <span class="text-xs muted" style="display:block;margin-top:6px">Then KES 7,500 a month from 1 Jan 2027.</span>
+          </label>
+          <label class="option-card">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2"><input class="checkbox" type="radio" name="plan" /> <b>Enterprise</b></span>
+              <span class="text-sm muted">Custom — talk to us</span>
+            </div>
+            <span class="oc-hint">Unlimited properties · unlimited units</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-head"><h2>Billing reminders</h2>
+          <span class="hint">Trial-expiry and payment reminders arrive on this channel — yours, and later your clients' own choices.</span></div>
+        <div class="flex flex-col gap-2">
+          <label class="option-card selected">
+            <input class="checkbox" type="radio" name="remind" checked style="margin-right:8px" /><b>Email</b>
+            <span class="oc-hint">Reminders land in your inbox.</span>
+          </label>
+          <label class="option-card">
+            <input class="checkbox" type="radio" name="remind" style="margin-right:8px" /><b>SMS</b>
+            <span class="oc-hint">Reminders arrive as texts on your phone.</span>
+          </label>
+        </div>
+        <div class="field mt-3"><label for="plan-phone">Phone number (optional)</label>
+          <input class="input" id="plan-phone" type="tel" placeholder="+254 712 345 678" /></div>
+      </div>
+
+      <button class="btn btn-primary w-full mt-4" type="button" data-toast="Plan confirmed — next: invite your team">Confirm plan</button>
+
+      <!-- Enterprise branch (selected plan = concierge) -->
+      <div class="mock-banner mt-6">
+        <svg class="ic"><use href="#i-info"></use></svg>
+        <span><b>Enterprise branch:</b> selecting the concierge plan replaces the submit with this callback card — "nothing is charged today".</span>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Talk to us</h2>
+          <span class="hint">Enterprise means an isolated database and your own domain, set up together on a call. Leave a number and we will ring you — nothing is charged today.</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Callback number</label><input class="input" type="tel" placeholder="+254 712 345 678" /></div>
+          <div class="field span-2"><label>Anything we should know (optional)</label>
+            <textarea class="textarea" rows="3" maxlength="1000" placeholder="Properties, timeline, must-haves…"></textarea></div>
+        </div>
+        <button class="btn btn-secondary mt-3" type="button" data-toast="Callback requested">Request a call</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mock chrome -->
+  <div class="mock-toolbar" role="toolbar" aria-label="Mock controls">
+    <span class="mt-label">mock</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button class="seg-btn" type="button" data-set-mode="simple">Simple</button>
+      <button class="seg-btn" type="button" data-set-mode="pro">Pro</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button class="seg-btn" type="button" data-set-theme="light"><svg class="ic ic-sm"><use href="#i-sun"></use></svg></button>
+      <button class="seg-btn" type="button" data-set-theme="dark"><svg class="ic ic-sm"><use href="#i-moon"></use></svg></button>
+    </div>
+    <button class="seg-btn" type="button" data-notes-open style="height:26px;padding:0 10px;border:none;border-radius:6px;background:var(--bg-base);border:1px solid var(--border);color:var(--text-muted);font-size:11.5px;font-weight:600">Notes</button>
+  </div>
+
+  <template id="mock-notes-tpl">
+    <h3>Page</h3>
+    <p><code>setup/plan.tsx</code> — <code>onboarding.plan.show|store</code> + <code>onboarding.enterprise-inquiry.store</code>. SetupLayout step 3 of 5. Plans come from the DB (Free, Starter, Growth, Enterprise); paid plans show "KES 0 first month" and a then-from date.</p>
+    <h3>Mode</h3>
+    <p>Single funnel screen; mode was chosen at step 1.</p>
+    <h3>Rules</h3>
+    <ul>
+      <li>Radio cards are custom buttons (not RadioGroup); selected = primary border + <code>bg-primary/5</code>.</li>
+      <li>Concierge plan → "Talk to us" card replaces "Confirm plan"; request a call, nothing charged.</li>
+      <li>Billing reminders: Email/SMS radio + phone (label drops "(optional)" for SMS).</li>
+    </ul>
+  </template>
+
+  <script src="../../_shared/mock.js?v=34"></script>
+</body>
+</html>
