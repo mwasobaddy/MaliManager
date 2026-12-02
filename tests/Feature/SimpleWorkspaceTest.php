@@ -99,6 +99,31 @@ function simpleTenancy(Organization $organization, Property $property, string $u
     return [$unit, $lease, $occupant];
 }
 
+function simpleCaretaker(Organization $organization, Property $property, User $owner): User
+{
+    $caretaker = User::factory()->create(['onboarded_at' => now()]);
+    $caretaker->organizations()->attach($organization->id, [
+        'is_owner' => false,
+        'sub_role_id' => $organization->subRoles()->where('slug', 'caretaker')->firstOrFail()->id,
+        'status' => 'active',
+    ]);
+
+    $membership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $caretaker->id)
+        ->firstOrFail();
+
+    Delegation::create([
+        'organization_id' => $organization->id,
+        'organization_user_id' => $membership->id,
+        'delegatable_type' => Property::class,
+        'delegatable_id' => $property->id,
+        'created_by' => $owner->id,
+    ]);
+
+    return $caretaker;
+}
+
 test('a simple organization lands on its own home, not the central dashboard', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simpleOrganization($owner);
@@ -167,25 +192,7 @@ test('a caretaker sees the unit grid but never the portfolio totals', function (
     $property = simpleProperty($organization, $owner);
     simpleTenancy($organization, $property, 'B-1', 20000, 'Amina');
 
-    $caretaker = User::factory()->create(['onboarded_at' => now()]);
-    $caretaker->organizations()->attach($organization->id, [
-        'is_owner' => false,
-        'sub_role_id' => $organization->subRoles()->where('slug', 'caretaker')->firstOrFail()->id,
-        'status' => 'active',
-    ]);
-
-    $membership = OrganizationUser::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $caretaker->id)
-        ->firstOrFail();
-
-    Delegation::create([
-        'organization_id' => $organization->id,
-        'organization_user_id' => $membership->id,
-        'delegatable_type' => Property::class,
-        'delegatable_id' => $property->id,
-        'created_by' => $owner->id,
-    ]);
+    $caretaker = simpleCaretaker($organization, $property, $owner);
 
     $this->actingAs($caretaker)
         ->get(simpleUrl($organization, '/overview'))
@@ -233,6 +240,33 @@ test('the tenant book search narrows by name', function () {
             ->where('tenants.0.name', 'Daniel Otieno'));
 });
 
+test('a caretaker can print the receipt for a payment they recorded', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease] = simpleTenancy($organization, $property, 'C-1', 18000);
+    $caretaker = simpleCaretaker($organization, $property, $owner);
+
+    $payment = Payment::create([
+        'organization_id' => $organization->id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '18000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $this->actingAs($caretaker)
+        ->get(simpleUrl($organization, '/payments/'.$payment->id.'/receipt'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('organisation/payments/receipt')
+            ->where('amount', '18000.00'));
+});
+
 test('disabling simple_v2 returns the organization to the existing dashboard', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simpleOrganization($owner);
@@ -248,4 +282,54 @@ test('disabling simple_v2 returns the organization to the existing dashboard', f
         ->get(simpleUrl($organization, '/overview'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('organisation/dashboard'));
+});
+
+test('the home exposes a payment sheet context for an occupied unit', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease] = simpleTenancy($organization, $property, 'A-1', 28000);
+
+    $this->actingAs($owner)
+        ->get(simpleUrl($organization, '/overview?pay='.$lease->id))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/home')
+            ->where('payment_context.lease_id', $lease->id)
+            ->where('payment_context.tenant_name', 'Daniel Otieno')
+            ->where('payment_context.amount', '28000.00')
+            ->where('payment_context.period_label', now()->format('F Y')));
+});
+
+test('recording a simple payment returns the receipt to the home sheet', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simpleOrganization($owner);
+    $property = simpleProperty($organization, $owner);
+    [, $lease] = simpleTenancy($organization, $property, 'A-1', 28000);
+
+    $response = $this->actingAs($owner)->post(simpleUrl($organization, '/payments'), [
+        'lease_id' => $lease->id,
+        'amount' => '14000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'period_start' => now()->startOfMonth()->toDateString(),
+        'period_end' => now()->endOfMonth()->toDateString(),
+        'method' => 'cash',
+        'status' => 'received',
+    ]);
+
+    $response->assertRedirect();
+    $location = (string) $response->headers->get('Location');
+
+    expect($location)->toContain('/overview?receipt=');
+
+    $this->actingAs($owner)
+        ->get($location)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/home')
+            ->where('receipt.tenant_name', 'Daniel Otieno')
+            ->where('receipt.amount', '14000.00')
+            ->where('receipt.unit_name', 'A-1')
+            ->where('receipt.status', 'received'));
 });

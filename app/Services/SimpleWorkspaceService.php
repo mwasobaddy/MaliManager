@@ -30,8 +30,14 @@ class SimpleWorkspaceService extends Service
      *
      * @return array<string, mixed>
      */
-    public function home(User $user, Organization $organization, ?int $year = null, ?int $month = null): array
-    {
+    public function home(
+        User $user,
+        Organization $organization,
+        ?int $year = null,
+        ?int $month = null,
+        ?int $payLeaseId = null,
+        ?int $receiptId = null,
+    ): array {
         $period = $this->period($year, $month);
         $propertyIds = $this->propertyIds($user, $organization);
         $leases = $this->activeLeases($propertyIds);
@@ -119,6 +125,13 @@ class SimpleWorkspaceService extends Service
                 );
         });
 
+        $paymentContext = $payLeaseId !== null
+            ? $this->paymentContext($payLeaseId, $propertyIds, $period, $currency)
+            : null;
+        $receipt = $receiptId !== null
+            ? $this->receipt($receiptId, $organization, $propertyIds)
+            : null;
+
         $totalUnits = count($rows);
         $percent = $showTotals && bccomp($expected, '0', 2) === 1
             ? min(100, (int) round((float) bcdiv($collected, $expected, 4) * 100))
@@ -146,6 +159,98 @@ class SimpleWorkspaceService extends Service
             ] : null,
             'units' => $rows,
             'properties_count' => count($propertyIds),
+            'payment_context' => $paymentContext,
+            'receipt' => $receipt,
+        ];
+    }
+
+    /**
+     * The sheet context for one accessible lease: who is paying, what is
+     * still owed, and which month the Home is showing.
+     *
+     * @param  list<int>  $propertyIds
+     * @param  array{year: int, month: int, start: CarbonImmutable, end: CarbonImmutable}  $period
+     * @return array<string, mixed>|null
+     */
+    private function paymentContext(int $leaseId, array $propertyIds, array $period, string $currency): ?array
+    {
+        if ($propertyIds === []) {
+            return null;
+        }
+
+        $lease = Lease::query()
+            ->whereIn('property_id', $propertyIds)
+            ->where('status', 'active')
+            ->with([
+                'person:id,first_name,last_name,phone',
+                'unit:id,name,property_id',
+                'property:id,name,slug',
+            ])
+            ->find($leaseId);
+
+        if ($lease === null) {
+            return null;
+        }
+
+        $balance = $this->arrears->balanceFor($lease);
+
+        return [
+            'lease_id' => $lease->id,
+            'tenant_name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+            'unit_name' => $lease->unit?->name,
+            'property_name' => $lease->property?->name,
+            'amount' => $this->monthlyRent($lease),
+            'outstanding' => $balance['outstanding'],
+            'currency' => (string) ($lease->currency ?? $currency),
+            'period_label' => $period['start']->format('F Y'),
+            'period_start' => $period['start']->toDateString(),
+            'period_end' => $period['end']->toDateString(),
+        ];
+    }
+
+    /**
+     * The receipt returned by the redirect after a Simple payment. Scoped to
+     * the same accessible properties, so a foreign id resolves to null and
+     * the sheet stays shut.
+     *
+     * @param  list<int>  $propertyIds
+     * @return array<string, mixed>|null
+     */
+    private function receipt(int $paymentId, Organization $organization, array $propertyIds): ?array
+    {
+        if ($propertyIds === []) {
+            return null;
+        }
+
+        $payment = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->whereHas('lease', fn ($query) => $query->whereIn('property_id', $propertyIds))
+            ->with([
+                'lease.person:id,first_name,last_name,phone',
+                'lease.unit:id,name',
+                'lease.property:id,name',
+            ])
+            ->find($paymentId);
+
+        if ($payment === null || $payment->lease === null) {
+            return null;
+        }
+
+        return [
+            'id' => $payment->id,
+            'tenant_name' => $payment->lease->person?->full_name ?: 'Tenant #'.$payment->lease->id,
+            'property_name' => $payment->lease->property?->name,
+            'unit_name' => $payment->lease->unit?->name,
+            'amount' => $payment->amount,
+            'currency' => $payment->currency,
+            'paid_on' => $payment->paid_on?->toDateString(),
+            'period_start' => $payment->period_start?->toDateString(),
+            'period_end' => $payment->period_end?->toDateString(),
+            'method' => $payment->method,
+            'reference' => $payment->reference,
+            'status' => $payment->status,
+            'notes' => $payment->notes,
+            'receipt_url' => route('tenant.payments.show', $payment),
         ];
     }
 

@@ -1,0 +1,208 @@
+import { useForm } from '@inertiajs/react';
+import { Banknote, CalendarDays } from 'lucide-react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { OverlayFooter } from '@/components/overlay-footer';
+import { ResponsiveOverlay } from '@/components/responsive-overlay';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatMoney } from '@/lib/format-money';
+import { cn } from '@/lib/utils';
+import { store as storePaymentRoute } from '@/routes/tenant/payments';
+
+export type SimplePaymentContext = {
+    lease_id: number;
+    tenant_name: string;
+    unit_name: string | null;
+    property_name: string | null;
+    amount: string;
+    outstanding: string;
+    currency: string;
+    period_label: string;
+    period_start: string;
+    period_end: string;
+};
+
+type Props = {
+    context: SimplePaymentContext;
+    open: boolean;
+    onClose: () => void;
+};
+
+const METHODS = [
+    { value: 'cash', label: 'Cash' },
+    { value: 'mpesa', label: 'M-Pesa' },
+    { value: 'bank', label: 'Bank' },
+    { value: 'other', label: 'Other' },
+];
+
+export function SimplePaymentSheet({ context, open, onClose }: Props) {
+    const form = useForm({
+        lease_id: String(context.lease_id),
+        amount: context.amount,
+        currency: context.currency,
+        paid_on: new Date().toISOString().slice(0, 10),
+        period_start: context.period_start,
+        period_end: context.period_end,
+        method: 'cash',
+        reference: '',
+        status: 'received',
+        notes: '',
+    });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+
+        form.post(storePaymentRoute().url, {
+            preserveScroll: true,
+        });
+    }
+
+    const showReference = form.data.method !== 'cash';
+
+    return (
+        <ResponsiveOverlay
+            open={open}
+            onOpenChange={(next) => {
+                if (!next) {
+                    onClose();
+                }
+            }}
+            title="Record payment"
+            description={`${context.tenant_name} · ${context.unit_name ?? context.property_name ?? 'Unit'}`}
+            footer={
+                <OverlayFooter
+                    onCancel={onClose}
+                    actions={[
+                        {
+                            label: form.processing
+                                ? 'Recording…'
+                                : 'Record payment',
+                            tone: 'primary',
+                            type: 'submit',
+                            form: 'simple-payment-form',
+                            disabled: form.processing,
+                        },
+                    ]}
+                />
+            }
+        >
+            <form
+                id="simple-payment-form"
+                onSubmit={submit}
+                className="space-y-4 pb-4"
+            >
+                <div className="rounded-xl border border-border bg-muted/40 p-4">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {context.period_label}
+                    </p>
+                    <div className="mt-1 flex items-end justify-between gap-3">
+                        <div>
+                            <p className="font-medium">{context.tenant_name}</p>
+                            <p className="text-sm text-muted-foreground">
+                                {context.unit_name}
+                                {context.property_name
+                                    ? ` · ${context.property_name}`
+                                    : ''}
+                            </p>
+                        </div>
+                        <p className="text-sm text-muted-foreground tabular-nums">
+                            {formatMoney(context.amount, context.currency)} due
+                        </p>
+                    </div>
+                </div>
+
+                <div className="grid gap-2">
+                    <Label htmlFor="simple-payment-amount">Amount</Label>
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                            {context.currency}
+                        </span>
+                        <Input
+                            id="simple-payment-amount"
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={form.data.amount}
+                            onChange={(event) =>
+                                form.setData('amount', event.target.value)
+                            }
+                            autoFocus
+                        />
+                    </div>
+                    <InputError message={form.errors.amount} />
+                </div>
+
+                <div className="grid gap-2">
+                    <Label>How did they pay?</Label>
+                    <div className="grid grid-cols-4 gap-2">
+                        {METHODS.map((method) => (
+                            <Button
+                                key={method.value}
+                                type="button"
+                                variant={
+                                    form.data.method === method.value
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                size="sm"
+                                aria-pressed={form.data.method === method.value}
+                                onClick={() =>
+                                    form.setData('method', method.value)
+                                }
+                                className={cn('w-full')}
+                            >
+                                {method.label}
+                            </Button>
+                        ))}
+                    </div>
+                    <InputError message={form.errors.method} />
+                </div>
+
+                {showReference && (
+                    <div className="grid gap-2">
+                        <Label htmlFor="simple-payment-reference">
+                            Reference (optional)
+                        </Label>
+                        <Input
+                            id="simple-payment-reference"
+                            value={form.data.reference}
+                            onChange={(event) =>
+                                form.setData('reference', event.target.value)
+                            }
+                            placeholder="M-Pesa code, bank reference…"
+                        />
+                        <InputError message={form.errors.reference} />
+                    </div>
+                )}
+
+                <div className="grid gap-2">
+                    <Label htmlFor="simple-payment-date">Paid on</Label>
+                    <div className="relative">
+                        <CalendarDays className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            id="simple-payment-date"
+                            type="date"
+                            value={form.data.paid_on}
+                            onChange={(event) =>
+                                form.setData('paid_on', event.target.value)
+                            }
+                            className="pl-9"
+                        />
+                    </div>
+                    <InputError message={form.errors.paid_on} />
+                </div>
+
+                <div className="flex items-start gap-2 rounded-lg border border-border p-3 text-xs text-muted-foreground">
+                    <Banknote className="mt-0.5 size-4 shrink-0" />
+                    <p>
+                        This records the payment against {context.tenant_name}
+                        &apos;s lease. The receipt appears next.
+                    </p>
+                </div>
+            </form>
+        </ResponsiveOverlay>
+    );
+}

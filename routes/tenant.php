@@ -619,6 +619,12 @@ Route::middleware([
             Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])
                 ->whereNumber('payment')
                 ->name('tenant.payments.destroy');
+        });
+
+        // Receipts are also part of the record-only grant: a caretaker must
+        // be able to print what they just receipted. The controller narrows
+        // the payment to their delegated properties.
+        Route::middleware('sub-permission:payment.manage,payment.record')->group(function () {
             Route::get('/payments/{payment}/receipt', [PaymentController::class, 'show'])
                 ->whereNumber('payment')
                 ->name('tenant.payments.show');

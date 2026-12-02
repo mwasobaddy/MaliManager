@@ -29,6 +29,21 @@ changed yet.**
 `tenant.payments.store`), then receipt. After that: houses create sheet,
 cross-property tenant add, move-out, charges.
 
+## 0b. Phase 1b — record payment + receipt (landed)
+
+- Unit cards expose **Record payment** when the actor may record; the link
+  opens `?pay={lease}` and the server returns a scoped `payment_context`.
+- `SimplePaymentSheet` prefills payer, current month, amount and method;
+  posts to the existing `tenant.payments.store` endpoint.
+- `PaymentController@store` redirects a Simple organization to
+  `?receipt={id}`; `SimpleReceiptSheet` renders amount, tenant, unit, period,
+  method and reference with Print and WhatsApp actions.
+- Caretakers can open the printable receipt for payments in their delegated
+  properties; the receipt route now accepts `payment.record` and checks the
+  payment's property, not just the organization.
+- Still no new money logic: the existing PaymentService and requests do the
+  write, and the receipt payload is scoped to accessible properties.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

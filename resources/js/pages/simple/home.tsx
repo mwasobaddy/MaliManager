@@ -9,9 +9,14 @@ import {
     Plus,
 } from 'lucide-react';
 import { useState } from 'react';
+import { SimplePaymentSheet } from '@/components/simple-payment-sheet';
+import type { SimplePaymentContext } from '@/components/simple-payment-sheet';
+import { SimpleReceiptSheet } from '@/components/simple-receipt-sheet';
+import type { SimpleReceipt } from '@/components/simple-receipt-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
 import { cn } from '@/lib/utils';
 import { overview as overviewIndex } from '@/routes/tenant';
@@ -54,6 +59,8 @@ type Props = {
     } | null;
     units: UnitRow[];
     properties_count: number;
+    payment_context: SimplePaymentContext | null;
+    receipt: SimpleReceipt | null;
 };
 
 const STATUS = {
@@ -92,13 +99,17 @@ export default function SimpleHome({
     currency,
     period,
     show_totals,
+    can_record_payments,
     counts,
     total_units,
     summary,
     units,
     properties_count,
+    payment_context,
+    receipt,
 }: Props) {
     const [filter, setFilter] = useState<Status | 'all'>('all');
+    const { setOverlayParam } = useOverlayParam();
     const visible =
         filter === 'all'
             ? units
@@ -182,9 +193,11 @@ export default function SimpleHome({
                             />
                         </div>
                         <p className="mt-2 text-sm text-white/80">
-                            {counts.paid} of {total_units} units paid ·{' '}
-                            {formatMoney(summary.outstanding, currency)}{' '}
-                            outstanding
+                            {counts.paid} paid · {counts.partial} partial ·{' '}
+                            {counts.not_paid} not paid · {counts.vacant} vacant
+                            {Number(summary.outstanding) > 0
+                                ? ` · ${formatMoney(summary.outstanding, currency)} outstanding`
+                                : ''}
                         </p>
                     </section>
                 ) : (
@@ -251,64 +264,113 @@ export default function SimpleHome({
                 ) : (
                     <div className="grid gap-3 sm:grid-cols-2">
                         {visible.map((unit) => (
-                            <UnitCard key={unit.unit_id} unit={unit} />
+                            <UnitCard
+                                key={unit.unit_id}
+                                unit={unit}
+                                canRecord={can_record_payments}
+                            />
                         ))}
                     </div>
+                )}
+
+                {!receipt && payment_context && (
+                    <SimplePaymentSheet
+                        context={payment_context}
+                        open
+                        onClose={() =>
+                            setOverlayParam('pay', null, {
+                                only: ['payment_context'],
+                            })
+                        }
+                    />
+                )}
+
+                {receipt && (
+                    <SimpleReceiptSheet
+                        receipt={receipt}
+                        open
+                        onClose={() =>
+                            setOverlayParam('receipt', null, {
+                                only: ['receipt'],
+                            })
+                        }
+                    />
                 )}
             </div>
         </>
     );
 }
 
-function UnitCard({ unit }: { unit: UnitRow }) {
+function UnitCard({ unit, canRecord }: { unit: UnitRow; canRecord: boolean }) {
     const status = STATUS[unit.status];
     const owes = Number(unit.outstanding) > 0;
 
     return (
-        <Link
-            href={unitsIndex({
-                query: { mode: 'view', unit: unit.unit_id },
-            })}
-            prefetch
-            className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="truncate font-semibold">{unit.unit_name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                        {unit.property_name}
-                    </p>
-                </div>
-                <Badge variant={status.variant}>
-                    <status.icon className="size-3" />
-                    {status.label}
-                </Badge>
-            </div>
-
-            <div className="mt-3 flex items-end justify-between gap-3">
-                <div className="min-w-0 text-sm">
-                    <p className="truncate text-muted-foreground">
-                        {unit.tenant_name ?? 'No tenant'}
-                    </p>
-                    {unit.tenant_phone && (
-                        <p className="truncate text-xs text-muted-foreground">
-                            {unit.tenant_phone}
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <Link
+                href={unitsIndex({
+                    query: { mode: 'view', unit: unit.unit_id },
+                })}
+                prefetch
+                className="block p-4 transition-colors hover:bg-muted/50"
+            >
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className="truncate font-semibold">
+                            {unit.unit_name}
                         </p>
-                    )}
+                        <p className="truncate text-xs text-muted-foreground">
+                            {unit.property_name}
+                        </p>
+                    </div>
+                    <Badge variant={status.variant}>
+                        <status.icon className="size-3" />
+                        {status.label}
+                    </Badge>
                 </div>
-                <p
-                    className={cn(
-                        'shrink-0 text-sm font-medium tabular-nums',
-                        owes ? 'text-status-danger' : 'text-muted-foreground',
-                    )}
-                >
-                    {unit.status === 'vacant'
-                        ? '—'
-                        : unit.status === 'paid'
-                          ? 'Paid up'
-                          : formatMoney(unit.outstanding, unit.currency)}
-                </p>
-            </div>
-        </Link>
+
+                <div className="mt-3 flex items-end justify-between gap-3">
+                    <div className="min-w-0 text-sm">
+                        <p className="truncate text-muted-foreground">
+                            {unit.tenant_name ?? 'No tenant'}
+                        </p>
+                        {unit.tenant_phone && (
+                            <p className="truncate text-xs text-muted-foreground">
+                                {unit.tenant_phone}
+                            </p>
+                        )}
+                    </div>
+                    <p
+                        className={cn(
+                            'shrink-0 text-sm font-medium tabular-nums',
+                            owes
+                                ? 'text-status-danger'
+                                : 'text-muted-foreground',
+                        )}
+                    >
+                        {unit.status === 'vacant'
+                            ? '—'
+                            : unit.status === 'paid'
+                              ? 'Paid up'
+                              : formatMoney(unit.outstanding, unit.currency)}
+                    </p>
+                </div>
+            </Link>
+
+            {canRecord &&
+                unit.status !== 'vacant' &&
+                unit.lease_id !== null && (
+                    <div className="flex justify-end border-t border-border bg-muted/20 px-4 py-2">
+                        <Link
+                            href={overviewIndex({
+                                query: { pay: unit.lease_id },
+                            })}
+                            className="text-sm font-medium text-primary-text hover:underline"
+                        >
+                            Record payment
+                        </Link>
+                    </div>
+                )}
+        </div>
     );
 }

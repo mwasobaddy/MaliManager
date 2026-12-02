@@ -31,6 +31,8 @@ class OrganizationDashboardController extends Controller
                 $organization,
                 $year,
                 $month,
+                $request->integer('pay') ?: null,
+                $request->integer('receipt') ?: null,
             ));
         }
 

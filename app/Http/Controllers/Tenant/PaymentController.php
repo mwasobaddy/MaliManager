@@ -19,6 +19,7 @@ use App\Support\PhoneNumber;
 use App\Support\TenancyContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -134,13 +135,19 @@ class PaymentController extends Controller
             $this->abortUnlessDelegated($actor, $organization, $staff, (int) $request->validated()['lease_id']);
         }
 
-        $service->create(
+        $payment = $service->create(
             $request->user(),
             TenancyContext::organization()?->id,
             $request->validated(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.']);
+
+        // The Simple workspace records from a sheet and shows the receipt
+        // in place, so the redirect carries the new payment back to Home.
+        if ($organization !== null && $organization->usesSimpleV2()) {
+            return redirect()->route('tenant.overview', ['receipt' => $payment->id]);
+        }
 
         // Record-only holders loop back into a blank form so a caretaker
         // can keep receipting a queue; managers land on the index.
@@ -203,9 +210,19 @@ class PaymentController extends Controller
         return redirect()->route('tenant.payments.index');
     }
 
-    public function show(Payment $payment): Response
+    public function show(Request $request, Payment $payment): Response
     {
-        abort_if($payment->organization_id !== TenancyContext::organization()?->id, 403);
+        $organization = TenancyContext::organization();
+
+        abort_if($payment->organization_id !== $organization?->id, 403);
+
+        $actor = $request->user();
+
+        if ($organization !== null && $actor !== null && ! $actor->hasSubPermission($organization, SubPermissionKey::PaymentManage)) {
+            abort_if($payment->lease_id === null, 403);
+
+            $this->abortUnlessDelegated($actor, $organization, app(StaffService::class), (int) $payment->lease_id);
+        }
 
         return Inertia::render('organisation/payments/receipt', [
             'tenantName' => $payment->lease?->occupant?->name ?? '—',
