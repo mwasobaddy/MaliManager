@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ReceiptText, Smartphone } from 'lucide-react';
+import { ShareDocumentButton } from '@/components/share-document-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format-money';
@@ -32,6 +33,7 @@ type Receipt = {
     unit_name: string | null;
     property_name: string | null;
     receipt_url: string;
+    share_url: string;
 };
 
 type Props = {
@@ -242,6 +244,10 @@ export default function SearcherPayments({ leases, receipts }: Props) {
                                             {t('tenant.view_receipt')}
                                         </Link>
                                     </Button>
+                                    <ShareDocumentButton
+                                        url={receipt.share_url}
+                                        label={`${t('share.receipt')} · ${receipt.unit_name ?? ''} · ${receipt.paid_on ?? ''}`}
+                                    />
                                 </div>
                             ))}
                         </div>

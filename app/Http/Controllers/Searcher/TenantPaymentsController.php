@@ -7,6 +7,7 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Services\RentArrearsService;
+use App\Support\DocumentLinks;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,6 +69,7 @@ class TenantPaymentsController extends Controller
                     'unit_name' => $payment->lease?->unit?->name,
                     'property_name' => $payment->lease?->property?->name,
                     'receipt_url' => route('searcher.receipts.show', $payment),
+                    'share_url' => DocumentLinks::receipt($payment),
                 ])
                 ->all()
             : [];

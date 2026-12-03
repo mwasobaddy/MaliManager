@@ -19,6 +19,7 @@ createInertiaApp({
             case name === 'organisation/reports/print':
             case name === 'organisation/inspections/show':
             case name === 'organisation/payments/receipt':
+            case name.startsWith('shared/'):
             case name.startsWith('errors/'):
                 return null;
             case name.startsWith('setup/'):

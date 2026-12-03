@@ -6,6 +6,7 @@ import {
     ClipboardCheck,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { ShareDocumentButton } from '@/components/share-document-button';
 import { SimplePaymentSheet } from '@/components/simple-payment-sheet';
 import type { SimplePaymentContext } from '@/components/simple-payment-sheet';
 import { SimpleReceiptSheet } from '@/components/simple-receipt-sheet';
@@ -46,6 +47,7 @@ type TodayPayment = {
     reference: string | null;
     recorded_offline_at: string | null;
     synced_at: string | null;
+    share_url: string;
 };
 
 type Handover = {
@@ -344,13 +346,17 @@ export default function SimpleToday({
                                                 : ''}
                                         </p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-2">
+                                    <div className="flex shrink-0 items-center gap-1">
                                         <span className="font-medium tabular-nums">
                                             {formatMoney(
                                                 payment.amount,
                                                 payment.currency,
                                             )}
                                         </span>
+                                        <ShareDocumentButton
+                                            url={payment.share_url}
+                                            label={`${t('share.receipt')} · ${payment.tenant_name ?? ''}`}
+                                        />
                                         <Badge
                                             variant={
                                                 payment.status === 'received'

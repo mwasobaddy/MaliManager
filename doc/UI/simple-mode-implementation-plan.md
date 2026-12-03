@@ -214,6 +214,16 @@ cross-property tenant add, move-out, charges.
   late-synced offline payments and move-out submissions now use each owner's
   language instead of a single English body.
 
+## 0o. Phase 1o — signed document share links (landed)
+
+- Receipts and lease agreements now have **7-day signed public links**.
+  Opening one needs no account; the URL signature is the grant.
+- Owner Money, caretaker Today, the tenant Payments page and the tenant
+  agreement card carry a **Copy link / Share on WhatsApp** menu.
+- The shared agreement page renders the merged agreement with its terms and
+  stays printable; the shared receipt reuses the chrome-free receipt view.
+- Expired or tampered links are refused.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

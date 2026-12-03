@@ -19,6 +19,7 @@ use App\Http\Controllers\Searcher\ProfileController as SearcherProfileController
 use App\Http\Controllers\Searcher\RentPaymentController;
 use App\Http\Controllers\Searcher\SearcherAssistantController;
 use App\Http\Controllers\Searcher\TenantPaymentsController;
+use App\Http\Controllers\SharedDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -62,6 +63,17 @@ Route::middleware(['auth', 'verified', 'can:managePlans'])->group(function () {
     Route::patch('plans/{plan}', [PlanController::class, 'update'])->name('plans.update')->middleware('can:editPlans');
     Route::delete('plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy')->middleware('can:deletePlans');
 });
+
+// Signed document links a landlord can send over WhatsApp. The signature
+// is the authorization; these routes never read tenancy context.
+Route::get('share/receipts/{payment}', [SharedDocumentController::class, 'receipt'])
+    ->middleware('signed')
+    ->whereNumber('payment')
+    ->name('shared.receipts.show');
+Route::get('share/agreements/{lease}', [SharedDocumentController::class, 'agreement'])
+    ->middleware('signed')
+    ->whereNumber('lease')
+    ->name('shared.agreements.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])

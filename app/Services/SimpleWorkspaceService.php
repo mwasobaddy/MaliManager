@@ -15,6 +15,7 @@ use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\DocumentLinks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -277,6 +278,7 @@ class SimpleWorkspaceService extends Service
                 'reference' => $payment->reference,
                 'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
                 'synced_at' => $payment->created_at?->toDateTimeString(),
+                'share_url' => DocumentLinks::receipt($payment),
             ])->values()->all(),
             'handover' => $handover !== null ? $this->handoverRow($handover) : null,
             'payment_context' => $payLeaseId !== null
@@ -480,6 +482,7 @@ class SimpleWorkspaceService extends Service
                 'reference' => $payment->reference,
                 'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
                 'synced_at' => $payment->created_at?->toDateTimeString(),
+                'share_url' => DocumentLinks::receipt($payment),
             ])
             ->all();
 

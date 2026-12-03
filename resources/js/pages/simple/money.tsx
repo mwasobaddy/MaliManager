@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { AlertTriangle, Banknote, Settings2 } from 'lucide-react';
+import { ShareDocumentButton } from '@/components/share-document-button';
 import { SimpleAllocatePaymentSheet } from '@/components/simple-allocate-payment-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ type PaymentRow = {
     reference: string | null;
     recorded_offline_at?: string | null;
     synced_at?: string | null;
+    share_url: string;
 };
 
 type UnmatchedRow = {
@@ -397,13 +399,17 @@ export default function SimpleMoney({
                                                 : ''}
                                         </p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-2">
+                                    <div className="flex shrink-0 items-center gap-1">
                                         <span className="font-medium tabular-nums">
                                             {formatMoney(
                                                 payment.amount,
                                                 payment.currency,
                                             )}
                                         </span>
+                                        <ShareDocumentButton
+                                            url={payment.share_url}
+                                            label={`${t('share.receipt')} · ${payment.tenant_name ?? ''} · ${payment.paid_on ?? ''}`}
+                                        />
                                         <Badge
                                             variant={
                                                 STATUS[payment.status] ??

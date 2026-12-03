@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ShareDocumentButton } from '@/components/share-document-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,6 +44,7 @@ type Lease = {
     currency: string | null;
     deposit: number | null;
     agreement_text: string | null;
+    agreement_share_url: string | null;
     status: string;
     duration_in_days: number | null;
     total_cost: number | null;
@@ -74,6 +76,7 @@ type Receipt = {
     unit_name: string | null;
     property_name: string | null;
     receipt_url: string;
+    share_url: string;
 };
 
 type Props = {
@@ -426,9 +429,19 @@ export default function SearcherRentals({ leases, receipts }: Props) {
                                         <>
                                             <Separator />
                                             <div>
-                                                <p className="mb-1 text-muted-foreground">
-                                                    {t('tenant.agreement')}
-                                                </p>
+                                                <div className="mb-1 flex items-center justify-between gap-2">
+                                                    <p className="text-muted-foreground">
+                                                        {t('tenant.agreement')}
+                                                    </p>
+                                                    {lease.agreement_share_url && (
+                                                        <ShareDocumentButton
+                                                            url={
+                                                                lease.agreement_share_url
+                                                            }
+                                                            label={`${t('share.agreement')} · ${lease.unit_name ?? ''}`}
+                                                        />
+                                                    )}
+                                                </div>
                                                 {/* Sanitized server-side on save (formatting allowlist). */}
                                                 <div
                                                     className="prose prose-sm max-w-none text-xs"
