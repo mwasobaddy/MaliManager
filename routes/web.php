@@ -15,6 +15,7 @@ use App\Http\Controllers\Searcher\LeaseController;
 use App\Http\Controllers\Searcher\MoveOutNoticeController as SearcherMoveOutNoticeController;
 use App\Http\Controllers\Searcher\MyMaintenanceController;
 use App\Http\Controllers\Searcher\PaymentReceiptController;
+use App\Http\Controllers\Searcher\ProfileController as SearcherProfileController;
 use App\Http\Controllers\Searcher\RentPaymentController;
 use App\Http\Controllers\Searcher\SearcherAssistantController;
 use App\Http\Controllers\Searcher\TenantPaymentsController;
@@ -128,6 +129,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('searcher/payments', [TenantPaymentsController::class, 'index'])
         ->name('searcher.payments.index');
+
+    Route::get('searcher/profile', [SearcherProfileController::class, 'edit'])
+        ->name('searcher.profile.edit');
+    Route::patch('searcher/profile', [SearcherProfileController::class, 'update'])
+        ->name('searcher.profile.update');
 
     // Occupant-side maintenance requests (active-lease holders only; the
     // service enforces the lease requirement).

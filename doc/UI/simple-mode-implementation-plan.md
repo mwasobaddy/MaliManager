@@ -201,6 +201,19 @@ cross-property tenant add, move-out, charges.
   operational notice naming the tenant, unit, amount, offline time and sync
   time.
 
+## 0n. Phase 1n — limit cleanup (landed)
+
+- A handover records the exact offline payment UUIDs it included. When one
+  later reaches the server, it is removed from the handover's offline bucket
+  (cash, recorded and count) without changing expected, recorded or counted —
+  the expected figures were already honest.
+- The tenant **Profile** lives inside the tenant shell now: name, email,
+  phone, language and reminder channel, posted through the same profile action
+  as central settings.
+- Owner-facing operational notices are rendered per owner: handovers,
+  late-synced offline payments and move-out submissions now use each owner's
+  language instead of a single English body.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

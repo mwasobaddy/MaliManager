@@ -4,10 +4,10 @@ import { CreditCard, Home, Wrench, UserRound } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { edit as profileEdit } from '@/routes/profile';
 import { rentals as rentalsIndex } from '@/routes/searcher';
 import { index as maintenanceIndex } from '@/routes/searcher/maintenance';
 import { index as paymentsIndex } from '@/routes/searcher/payments';
+import { edit as profileEdit } from '@/routes/searcher/profile';
 
 type Item = {
     title: string;

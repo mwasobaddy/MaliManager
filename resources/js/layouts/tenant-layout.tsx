@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { UserRound } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { TenantBottomNav } from '@/components/tenant-bottom-nav';
-import { edit as profileEdit } from '@/routes/profile';
+import { edit as profileEdit } from '@/routes/searcher/profile';
 import type { Auth } from '@/types';
 
 type PageProps = {

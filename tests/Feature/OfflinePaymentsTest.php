@@ -242,3 +242,103 @@ test('a late offline payment tells the owners it synced', function () {
     expect($notice->subject)->toContain('Offline payment synced')
         ->and($notice->body)->toContain('offline at');
 });
+
+test('a late queued payment moves out of the handover offline bucket', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = offlineOrganization($owner);
+    $lease = offlineLease($organization, $owner);
+    $uuid = '550e8400-e29b-41d4-a716-446655440004';
+
+    $this->actingAs($owner)
+        ->post(offlineUrl($organization, '/handovers'), [
+            'counted_total' => '15000',
+            'offline_cash_total' => '15000',
+            'offline_recorded_total' => '15000',
+            'offline_payment_count' => 1,
+            'offline_client_uuids' => [$uuid],
+        ])
+        ->assertRedirect();
+
+    $handover = CashHandover::query()->firstOrFail();
+
+    $this->actingAs($owner)
+        ->postJson(
+            offlineUrl($organization, '/payments'),
+            offlinePayload($lease, $uuid, now()->subHour()->toDateTimeString()),
+        )
+        ->assertCreated();
+
+    $handover->refresh();
+
+    expect($handover->expected_total)->toBe('15000.00')
+        ->and($handover->offline_cash_total)->toBe('0.00')
+        ->and($handover->offline_recorded_total)->toBe('0.00')
+        ->and($handover->offline_payment_count)->toBe(0)
+        ->and($handover->offline_client_uuids)->toBe([]);
+});
+
+test('a payment not listed in the handover leaves it untouched', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = offlineOrganization($owner);
+    $lease = offlineLease($organization, $owner);
+
+    $this->actingAs($owner)
+        ->post(offlineUrl($organization, '/handovers'), [
+            'counted_total' => '15000',
+            'offline_cash_total' => '15000',
+            'offline_recorded_total' => '15000',
+            'offline_payment_count' => 1,
+            'offline_client_uuids' => ['550e8400-e29b-41d4-a716-446655440005'],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($owner)
+        ->postJson(
+            offlineUrl($organization, '/payments'),
+            offlinePayload(
+                $lease,
+                '550e8400-e29b-41d4-a716-446655440006',
+                now()->subHour()->toDateTimeString(),
+            ),
+        )
+        ->assertCreated();
+
+    $handover = CashHandover::query()->firstOrFail();
+
+    expect($handover->offline_cash_total)->toBe('15000.00')
+        ->and($handover->offline_payment_count)->toBe(1);
+});
+
+test('late-sync and handover notices use the owner language', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    $organization = offlineOrganization($owner);
+    $lease = offlineLease($organization, $owner);
+
+    $this->actingAs($owner)
+        ->postJson(
+            offlineUrl($organization, '/payments'),
+            offlinePayload(
+                $lease,
+                '550e8400-e29b-41d4-a716-446655440007',
+                now()->subHour()->toDateTimeString(),
+            ),
+        )
+        ->assertCreated();
+
+    $this->actingAs($owner)
+        ->post(offlineUrl($organization, '/handovers'), [
+            'counted_total' => '0',
+        ])
+        ->assertRedirect();
+
+    expect(Notification::query()
+        ->where('user_id', $owner->id)
+        ->where('subject', 'like', 'Malipo ya nje ya mtandao%')
+        ->exists())->toBeTrue()
+        ->and(Notification::query()
+            ->where('user_id', $owner->id)
+            ->where('subject', 'like', 'Makabidhiano ya taslimu%')
+            ->exists())->toBeTrue();
+});

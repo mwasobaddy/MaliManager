@@ -23,6 +23,8 @@ class SubmitCashHandoverRequest extends FormRequest
             'offline_cash_total' => ['nullable', 'numeric', 'min:0'],
             'offline_recorded_total' => ['nullable', 'numeric', 'min:0'],
             'offline_payment_count' => ['nullable', 'integer', 'min:0'],
+            'offline_client_uuids' => ['nullable', 'array'],
+            'offline_client_uuids.*' => ['uuid'],
             'note' => ['nullable', 'string', 'max:1000'],
         ];
     }

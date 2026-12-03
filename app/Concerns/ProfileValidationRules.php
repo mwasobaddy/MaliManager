@@ -19,6 +19,7 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'phone' => ['nullable', 'string', 'max:20'],
             'notification_channel' => ['sometimes', 'string', Rule::in(['email', 'sms'])],
             'locale' => ['sometimes', 'string', Rule::in(SetLocale::SUPPORTED)],
         ];

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $discrepancy
  * @property int $payment_count
  * @property int $offline_payment_count
+ * @property array<int, string>|null $offline_client_uuids
  * @property string|null $note
  * @property string $status
  * @property int|null $acknowledged_by
@@ -42,6 +43,7 @@ class CashHandover extends Model
         'recorded_total',
         'offline_cash_total',
         'offline_recorded_total',
+        'offline_client_uuids',
         'counted_total',
         'discrepancy',
         'payment_count',
@@ -64,6 +66,7 @@ class CashHandover extends Model
             'discrepancy' => 'decimal:2',
             'payment_count' => 'integer',
             'offline_payment_count' => 'integer',
+            'offline_client_uuids' => 'array',
             'acknowledged_at' => 'datetime',
         ];
     }

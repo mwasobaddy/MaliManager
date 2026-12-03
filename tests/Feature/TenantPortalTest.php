@@ -391,3 +391,59 @@ test('a swahili billing reminder uses the owner language', function () {
             && $mail->mailSubject === 'Kikumbusho cha malipo kwa '.$organization->name;
     });
 });
+
+test('a tenant can edit their profile inside the tenant shell', function () {
+    $tenant = User::factory()->create([
+        'onboarded_at' => now(),
+        'locale' => 'en',
+        'phone' => '+254700000123',
+    ]);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('searcher/profile'));
+
+    $this->actingAs($tenant)
+        ->patch(route('searcher.profile.update'), [
+            'name' => 'Updated Tenant',
+            'email' => 'updated-tenant@example.com',
+            'phone' => '+254711000456',
+            'notification_channel' => 'sms',
+            'locale' => 'sw',
+        ])
+        ->assertRedirect();
+
+    $tenant->refresh();
+
+    expect($tenant->name)->toBe('Updated Tenant')
+        ->and($tenant->email)->toBe('updated-tenant@example.com')
+        ->and($tenant->phone)->toBe('+254711000456')
+        ->and($tenant->notification_channel)->toBe('sms')
+        ->and($tenant->locale)->toBe('sw');
+});
+
+test('a swahili owner reads the move-out notice in swahili', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    $this->actingAs($tenant)
+        ->post(route('searcher.move-out-notices.store'), [
+            'lease_id' => $lease->id,
+            'move_out_date' => now()->addDays(31)->toDateString(),
+        ])
+        ->assertRedirect();
+
+    $notice = Notification::query()
+        ->where('user_id', $owner->id)
+        ->where('event', 'operational_notice')
+        ->firstOrFail();
+
+    expect($notice->subject)->toContain('Taarifa ya kuhamisha');
+});

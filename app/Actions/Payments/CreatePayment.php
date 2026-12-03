@@ -2,6 +2,7 @@
 
 namespace App\Actions\Payments;
 
+use App\Actions\Handovers\ReconcileOfflineHandover;
 use App\Actions\Payments\Concerns\PaymentHelpers;
 use App\Models\Organization;
 use App\Models\Payment;
@@ -75,6 +76,7 @@ class CreatePayment extends Service
         }
 
         if ($payment->wasRecentlyCreated && $payment->recorded_offline_at !== null) {
+            app(ReconcileOfflineHandover::class)->handle($payment);
             $this->notifyOfflineSync($payment, $organizationId);
         }
 
@@ -94,17 +96,19 @@ class CreatePayment extends Service
         $tenant = $payment->lease?->person?->full_name ?? 'A tenant';
         $unit = $payment->lease?->unit?->name ?? 'unit';
 
-        app(NotificationService::class)->notifyOwners(
+        app(NotificationService::class)->notifyOwnersFor(
             $organization,
-            __('simple.tenant.offline_synced_subject', ['tenant' => $tenant], 'en'),
-            __('simple.tenant.offline_synced_body', [
-                'tenant' => $tenant,
-                'currency' => $payment->currency,
-                'amount' => $payment->amount,
-                'unit' => $unit,
-                'recorded_at' => $payment->recorded_offline_at?->toDateTimeString(),
-                'synced_at' => $payment->created_at?->toDateTimeString(),
-            ], 'en'),
+            fn (string $locale): array => [
+                __('simple.tenant.offline_synced_subject', ['tenant' => $tenant], $locale),
+                __('simple.tenant.offline_synced_body', [
+                    'tenant' => $tenant,
+                    'currency' => $payment->currency,
+                    'amount' => $payment->amount,
+                    'unit' => $unit,
+                    'recorded_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                    'synced_at' => $payment->created_at?->toDateTimeString(),
+                ], $locale),
+            ],
             route('tenant.payments.index'),
         );
     }

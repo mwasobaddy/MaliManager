@@ -217,12 +217,30 @@ class NotificationService extends Service
      */
     public function notifyOwners(Organization $organization, string $subject, string $body, ?string $url = null): void
     {
+        $this->notifyOwnersFor(
+            $organization,
+            fn (string $locale): array => [$subject, $body],
+            $url,
+        );
+    }
+
+    /**
+     * Fan-out where each owner reads the notice in their own language.
+     * The callback receives the recipient locale and returns subject/body.
+     *
+     * @param  callable(string): array{0: string, 1: string}  $build
+     */
+    public function notifyOwnersFor(Organization $organization, callable $build, ?string $url = null): void
+    {
         $owners = $organization->users()
             ->wherePivot('is_owner', true)
             ->wherePivot('status', 'active')
             ->get();
 
         foreach ($owners as $owner) {
+            $locale = $this->normalizeLocale($owner->locale);
+            [$subject, $body] = $build($locale);
+
             $this->sendOperationalNotice($owner, $subject, $body, $url, 'operational_notice', $organization);
         }
     }

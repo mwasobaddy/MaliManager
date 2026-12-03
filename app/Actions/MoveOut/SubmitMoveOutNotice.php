@@ -54,10 +54,17 @@ class SubmitMoveOutNotice extends Service
                 $unit = $lease->unit?->name ?? "unit #{$lease->unit_id}";
                 $property = $lease->property?->name ?? 'the property';
 
-                $this->notifications->notifyOwners(
+                $this->notifications->notifyOwnersFor(
                     $organization,
-                    "Move-out notice for {$unit}",
-                    "{$actor->name} gave notice to vacate {$unit} ({$property}) on {$notice->move_out_date->toDateString()}.",
+                    fn (string $locale): array => [
+                        __('simple.tenant.move_out_owner_subject', ['unit' => $unit], $locale),
+                        __('simple.tenant.move_out_owner_body', [
+                            'name' => $actor->name,
+                            'unit' => $unit,
+                            'property' => $property,
+                            'date' => $notice->move_out_date->toDateString(),
+                        ], $locale),
+                    ],
                 );
 
                 $locale = $this->notifications->normalizeLocale($actor->locale);

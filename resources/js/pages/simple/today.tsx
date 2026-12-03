@@ -148,6 +148,9 @@ export default function SimpleToday({
             offline_cash_total: pendingCash,
             offline_recorded_total: pendingRecorded,
             offline_payment_count: pendingToday.length,
+            offline_client_uuids: pendingToday.map(
+                (payment) => payment.client_uuid,
+            ),
         }));
         form.post(storeHandover().url, { preserveScroll: true });
     }
