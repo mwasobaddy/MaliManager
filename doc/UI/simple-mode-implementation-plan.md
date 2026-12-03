@@ -118,6 +118,16 @@ cross-property tenant add, move-out, charges.
 - Today never receives portfolio totals; the owner Home, reports and payment
   settings stay behind their existing permissions.
 
+## 0h. Phase 1h — unmatched allocation and guided move-out (landed)
+
+- Simple Money now lets an owner **allocate** a suspense M-Pesa receipt to an
+  active tenancy through the existing resolve search. Allocation links the
+  lease and occupant, marks the money received, and lets it reduce the arrears
+  balance; another organization's lease is rejected.
+- The move-out sheet is a **three-step wizard**: tenancy review, deposit and
+  refund preview per lease, then password confirmation. The underlying
+  MoveOutOccupant action and automatic deposit-refund filing are unchanged.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

@@ -657,6 +657,9 @@ Route::middleware([
             Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])
                 ->whereNumber('payment')
                 ->name('tenant.payments.destroy');
+            Route::post('/payments/{payment}/allocate', [PaymentController::class, 'allocate'])
+                ->whereNumber('payment')
+                ->name('tenant.payments.allocate');
         });
 
         // Receipts are also part of the record-only grant: a caretaker must

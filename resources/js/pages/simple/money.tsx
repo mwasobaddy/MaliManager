@@ -1,8 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { AlertTriangle, Banknote, Settings2 } from 'lucide-react';
+import { SimpleAllocatePaymentSheet } from '@/components/simple-allocate-payment-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
 import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
 
@@ -77,6 +79,10 @@ export default function SimpleMoney({
     stk_available,
     can_setup,
 }: Props) {
+    const { query, setOverlayParam } = useOverlayParam();
+    const allocateId = Number(query.get('allocate') ?? 0);
+    const allocating = unmatched.rows.find((row) => row.id === allocateId);
+
     const hasDetails =
         payment_details.paybill_number ||
         payment_details.till_number ||
@@ -178,19 +184,34 @@ export default function SimpleMoney({
                                     key={row.id}
                                     className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2 text-sm"
                                 >
-                                    <span className="truncate text-muted-foreground">
+                                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
                                         {row.reference ?? 'M-Pesa receipt'} ·{' '}
                                         {row.paid_on ?? '—'}
                                     </span>
                                     <span className="shrink-0 font-medium tabular-nums">
                                         {formatMoney(row.amount, row.currency)}
                                     </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="shrink-0"
+                                        onClick={() =>
+                                            setOverlayParam(
+                                                'allocate',
+                                                String(row.id),
+                                                { only: ['unmatched'] },
+                                            )
+                                        }
+                                    >
+                                        Allocate
+                                    </Button>
                                 </div>
                             ))}
                             <p className="text-xs text-muted-foreground">
-                                Switch to the full view to allocate these to a
-                                unit, or wait for the tenant to include the unit
-                                as the account number.
+                                Allocate a receipt to the tenant who paid, or
+                                wait for the tenant to include the unit as the
+                                account number.
                             </p>
                         </CardContent>
                     </Card>
@@ -347,6 +368,18 @@ export default function SimpleMoney({
                     )}
                 </section>
             </div>
+
+            {allocating && (
+                <SimpleAllocatePaymentSheet
+                    payment={allocating}
+                    open
+                    onClose={() =>
+                        setOverlayParam('allocate', null, {
+                            only: ['unmatched'],
+                        })
+                    }
+                />
+            )}
         </>
     );
 }

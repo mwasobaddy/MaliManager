@@ -309,3 +309,79 @@ test('the simple money page branches and the owner can save payment details', fu
 
     expect($organization->fresh()->mpesaSetting?->isConfigured())->toBeTrue();
 });
+
+test('an owner allocates an unmatched mpesa receipt to a tenant', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simplePayOrg($owner);
+    $data = simplePayTenancy($organization, $owner);
+
+    $payment = Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => null,
+        'occupant_id' => null,
+        'amount' => '20000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'mpesa',
+        'reference' => 'SUSPENSE1',
+        'mpesa_receipt' => 'SUSPENSE1',
+        'status' => 'pending',
+        'type' => 'rent',
+        'created_by' => null,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(simplePayUrl($organization, '/payments'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('unmatched.count', 1)
+            ->where('unmatched.rows.0.id', $payment->id));
+
+    $this->actingAs($owner)
+        ->post(simplePayUrl($organization, '/payments/'.$payment->id.'/allocate'), [
+            'lease_id' => $data['lease']->id,
+        ])
+        ->assertRedirect();
+
+    $payment->refresh();
+
+    expect($payment->lease_id)->toBe($data['lease']->id)
+        ->and($payment->occupant_id)->toBe($data['lease']->occupant_id)
+        ->and($payment->status)->toBe('received');
+});
+
+test('an unmatched receipt cannot be allocated to another organization lease', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simplePayOrg($owner);
+    simplePayTenancy($organization, $owner);
+
+    $otherOwner = User::factory()->create(['onboarded_at' => now()]);
+    $otherOrganization = simplePayOrg($otherOwner);
+    $other = simplePayTenancy($otherOrganization, $otherOwner);
+
+    $payment = Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => null,
+        'amount' => '5000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'mpesa',
+        'reference' => 'SUSPENSE2',
+        'mpesa_receipt' => 'SUSPENSE2',
+        'status' => 'pending',
+        'type' => 'rent',
+    ]);
+
+    $this->actingAs($owner)
+        ->post(simplePayUrl($organization, '/payments/'.$payment->id.'/allocate'), [
+            'lease_id' => $other['lease']->id,
+        ])
+        ->assertRedirect();
+
+    assertErrorToast();
+
+    expect($payment->fresh()->lease_id)->toBeNull()
+        ->and($payment->fresh()->status)->toBe('pending');
+});

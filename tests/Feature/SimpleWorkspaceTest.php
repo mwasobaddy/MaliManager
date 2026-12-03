@@ -292,6 +292,9 @@ test('the tenant book exposes vacant units and a move-out context', function () 
             ->component('simple/tenants')
             ->where('move_context.name', 'Daniel Otieno')
             ->where('move_context.property_slug', $property->slug)
+            ->has('move_context.leases', 1)
+            ->where('move_context.leases.0.unit_name', 'F-1')
+            ->where('move_context.leases.0.refund_filed', false)
             ->where('properties.0.units.0.name', 'F-2'));
 });
 

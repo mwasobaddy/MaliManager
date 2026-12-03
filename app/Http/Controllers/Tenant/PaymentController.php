@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Payments\AllocateUnmatchedPayment;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\AllocatePaymentRequest;
 use App\Http\Requests\Tenant\DestroyPaymentRequest;
 use App\Http\Requests\Tenant\PaymentIndexRequest;
 use App\Http\Requests\Tenant\ResolvePaymentRequest;
@@ -127,6 +129,22 @@ class PaymentController extends Controller
         return Inertia::render('organisation/payments/form', [
             'payment' => null,
         ]);
+    }
+
+    /**
+     * Name the tenant behind a suspense M-Pesa receipt. The money is
+     * already in; this only links it to a lease so it reduces that balance.
+     */
+    public function allocate(AllocatePaymentRequest $request, Payment $payment, AllocateUnmatchedPayment $allocate): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $allocate->handle($payment, $organization, (int) $request->validated()['lease_id'], $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment allocated to the tenant.']);
+
+        return back();
     }
 
     public function store(StorePaymentRequest $request, PaymentService $service, StaffService $staff): RedirectResponse

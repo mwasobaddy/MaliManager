@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\DepositRefundStatus;
 use App\Enums\SubPermissionKey;
 use App\Models\CashHandover;
+use App\Models\DepositRefund;
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
@@ -656,9 +658,20 @@ class SimpleWorkspaceService extends Service
             ->where('occupant_id', $occupant->id)
             ->whereIn('property_id', $propertyIds)
             ->where('status', 'active')
+            ->with('unit:id,name')
             ->get();
 
         $balance = $this->arrears->balancesFor($leases);
+        $openRefunds = DepositRefund::query()
+            ->whereIn('lease_id', $leases->modelKeys())
+            ->whereIn('status', [
+                DepositRefundStatus::Pending->value,
+                DepositRefundStatus::AwaitingInspection->value,
+                DepositRefundStatus::InReview->value,
+                DepositRefundStatus::Approved->value,
+            ])
+            ->pluck('lease_id')
+            ->all();
         $outstanding = '0.00';
         $deposit = '0.00';
 
@@ -666,6 +679,16 @@ class SimpleWorkspaceService extends Service
             $outstanding = bcadd($outstanding, $balance[$lease->id]['outstanding'] ?? '0.00', 2);
             $deposit = bcadd($deposit, number_format((float) ($lease->deposit ?? 0), 2, '.', ''), 2);
         }
+
+        $leaseRows = $leases->map(fn (Lease $lease): array => [
+            'lease_id' => $lease->id,
+            'unit_name' => $lease->unit?->name,
+            'rent' => $this->monthlyRent($lease),
+            'deposit' => number_format((float) ($lease->deposit ?? 0), 2, '.', ''),
+            'outstanding' => $balance[$lease->id]['outstanding'] ?? '0.00',
+            'refund_filed' => in_array($lease->id, $openRefunds, true),
+            'currency' => (string) ($lease->currency ?? $currency),
+        ])->values()->all();
 
         $propertyId = $occupant->units->first()?->property_id ?? $leases->first()?->property_id;
         $propertyModel = $propertyId !== null
@@ -680,6 +703,7 @@ class SimpleWorkspaceService extends Service
             'unit_names' => $occupant->units->pluck('name')->all(),
             'deposit' => $deposit,
             'outstanding' => $outstanding,
+            'leases' => $leaseRows,
             'currency' => $leases->first()?->currency ?? $currency,
         ];
     }
