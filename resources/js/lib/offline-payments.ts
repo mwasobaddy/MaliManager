@@ -143,12 +143,44 @@ export function enqueueOfflinePayment(
 function updatePending(
     clientUuid: string,
     patch: Partial<PendingPayment>,
-): void {
+): PendingPayment | null {
+    let updated: PendingPayment | null = null;
+
     writeAll(
-        readAll().map((item) =>
-            item.client_uuid === clientUuid ? { ...item, ...patch } : item,
-        ),
+        readAll().map((item) => {
+            if (item.client_uuid !== clientUuid) {
+                return item;
+            }
+
+            updated = { ...item, ...patch };
+            void mirrorToIndexedDb(updated);
+
+            return updated;
+        }),
     );
+
+    return updated;
+}
+
+/**
+ * Correct the fields a validation failure can be about, clear the failure
+ * mark and ask for another sync.
+ */
+export function repairPendingPayment(
+    clientUuid: string,
+    patch: Partial<
+        Pick<PendingPayment, 'amount' | 'method' | 'reference' | 'paid_on'>
+    >,
+): PendingPayment | null {
+    const updated = updatePending(clientUuid, {
+        ...patch,
+        failed_at: null,
+        last_error: null,
+    });
+
+    void requestBackgroundSync();
+
+    return updated;
 }
 
 export function discardPending(clientUuid: string): void {
@@ -158,11 +190,16 @@ export function discardPending(clientUuid: string): void {
 
 export function clearFailed(): void {
     writeAll(
-        readAll().map((item) => ({
-            ...item,
-            last_error: null,
-            failed_at: null,
-        })),
+        readAll().map((item) => {
+            const updated = {
+                ...item,
+                last_error: null,
+                failed_at: null,
+            };
+            void mirrorToIndexedDb(updated);
+
+            return updated;
+        }),
     );
 }
 

@@ -32,6 +32,7 @@ type Props = {
     propertySlug?: string;
     template: Template | null;
     availableTokens?: TemplateToken[];
+    starterBodies?: Record<string, { name: string; body: string }>;
 };
 
 export default function AgreementTemplateForm({
@@ -39,6 +40,7 @@ export default function AgreementTemplateForm({
     propertySlug,
     template,
     availableTokens,
+    starterBodies,
 }: Props) {
     const form = useForm<{
         name: string;
@@ -55,6 +57,19 @@ export default function AgreementTemplateForm({
     const [agreementText, setAgreementText] = useState(
         template?.body_html ?? '<p></p>',
     );
+
+    function loadStarter(language: string) {
+        const starter = starterBodies?.[language];
+
+        if (!starter) {
+            return;
+        }
+
+        form.setData('language', language);
+        form.setData('name', starter.name);
+        form.setData('body_html', starter.body);
+        setAgreementText(starter.body);
+    }
 
     const submit = () => {
         form.setData('body_html', agreementText);
@@ -145,6 +160,34 @@ export default function AgreementTemplateForm({
                             </Select>
                             <InputError message={form.errors.language} />
                         </div>
+
+                        {starterBodies && (
+                            <div className="grid gap-2">
+                                <Label>Start from a shipped template</Label>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => loadStarter('en')}
+                                    >
+                                        English starter
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => loadStarter('sw')}
+                                    >
+                                        Kiswahili starter
+                                    </Button>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Replaces the name and body with the shipped
+                                    copy for that language.
+                                </p>
+                            </div>
+                        )}
 
                         <div className="grid gap-2">
                             <Label htmlFor="body">Agreement body</Label>

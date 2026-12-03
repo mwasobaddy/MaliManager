@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\AgreementTemplates\CreateDefaultAgreementTemplate;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\SaveAgreementTemplateRequest;
 use App\Http\Requests\Tenant\TemplatePickerRequest;
@@ -41,6 +42,7 @@ class AgreementTemplateController extends Controller
             'scope' => 'organization',
             'template' => null,
             'availableTokens' => LeaseAgreementTemplate::availableTokens(),
+            'starterBodies' => $this->starterBodies(),
         ]);
     }
 
@@ -81,6 +83,7 @@ class AgreementTemplateController extends Controller
                 'document_url' => $document?->getUrl(),
             ]),
             'availableTokens' => LeaseAgreementTemplate::availableTokens(),
+            'starterBodies' => $this->starterBodies(),
         ]);
     }
 
@@ -136,6 +139,7 @@ class AgreementTemplateController extends Controller
             'propertySlug' => $property->slug,
             'template' => null,
             'availableTokens' => LeaseAgreementTemplate::availableTokens(),
+            'starterBodies' => $this->starterBodies(),
         ]);
     }
 
@@ -174,6 +178,7 @@ class AgreementTemplateController extends Controller
                 'document_url' => $document?->getUrl(),
             ]),
             'availableTokens' => LeaseAgreementTemplate::availableTokens(),
+            'starterBodies' => $this->starterBodies(),
         ]);
     }
 
@@ -257,6 +262,26 @@ class AgreementTemplateController extends Controller
                 'body_html' => $template->body_html,
             ])
             ->all();
+    }
+
+    /**
+     * The shipped starters let a template switch language without the owner
+     * writing the body from scratch.
+     *
+     * @return array<string, array{name: string, body: string}>
+     */
+    private function starterBodies(): array
+    {
+        return [
+            'en' => [
+                'name' => CreateDefaultAgreementTemplate::NAME,
+                'body' => CreateDefaultAgreementTemplate::body(),
+            ],
+            'sw' => [
+                'name' => CreateDefaultAgreementTemplate::SWAHILI_NAME,
+                'body' => CreateDefaultAgreementTemplate::swahiliBody(),
+            ],
+        ];
     }
 
     /**

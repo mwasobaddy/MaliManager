@@ -219,3 +219,16 @@ test('property-scoped templates are separate from organization-wide ones', funct
             ->where('scope', 'property')
             ->where('templates', fn ($rows) => count($rows) === 1));
 });
+
+test('the template form exposes both shipped starter bodies', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = templateOrganization($owner);
+    propertyOf($organization);
+
+    $this->actingAs($owner)
+        ->get(templateTenantUrl($organization, '/agreement-templates/create'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('starterBodies.en.body', fn ($body) => str_contains($body, 'Residential Tenancy Agreement'))
+            ->where('starterBodies.sw.body', fn ($body) => str_contains($body, 'Mkataba wa Upangaji')));
+});
