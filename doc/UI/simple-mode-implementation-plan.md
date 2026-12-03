@@ -143,6 +143,20 @@ cross-property tenant add, move-out, charges.
 - A caretaker's phone navigation is Today · Houses · Record · More, matching
   the spec; More opens settings.
 
+## 0j. Phase 1j — tenant portal and outbound language (landed)
+
+- The tenant portal (`searcher/rentals`) now opens with a **balance hero**:
+  unit, property, outstanding balance, due date and a Pay now button when the
+  organization has Daraja connected. Receipt history lists the last 20
+  received payments with a printable receipt link.
+- Tenant receipts are person-scoped: a renter can open only payments on their
+  own leases.
+- Rent reminders and tenant-facing deposit/move-out notices render in the
+  recipient's `users.locale` (English or Kiswahili), with English as the
+  fallback for persons without an account.
+- Profile settings expose the language choice; onboarding asks for it before
+  the account is completed.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

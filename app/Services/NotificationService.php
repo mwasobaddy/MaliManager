@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Middleware\SetLocale;
 use App\Mail\BillingReminderMail;
 use App\Mail\OperationalNoticeMail;
 use App\Mail\RentReminderMail;
@@ -72,7 +73,7 @@ class NotificationService extends Service
     /**
      * Deliver a rent reminder to a tenant on their own channel preference.
      */
-    public function sendRentReminder(User $recipient, string $body, ?Lease $lease = null, array $metadata = []): bool
+    public function sendRentReminder(User $recipient, string $body, ?Lease $lease = null, array $metadata = [], ?string $locale = null): bool
     {
         $organization = $lease?->organization;
         $channel = $this->resolveChannel($recipient, 'rent_reminder');
@@ -102,9 +103,14 @@ class NotificationService extends Service
         $record = $this->record($recipient, $organization, 'rent_reminder', Notification::CHANNEL_MAIL, null, $body, $metadata);
 
         try {
+            $locale = $this->normalizeLocale($locale ?? $recipient->locale);
+
             Mail::to($recipient->email)->send(new RentReminderMail(
                 propertyName: '',
                 body: $body,
+                mailSubject: __('simple.tenant.reminder_subject', [], $locale),
+                mailFooter: __('simple.tenant.reminder_footer', [], $locale),
+                mailLocale: $locale,
             ));
             $this->markSent($record);
 
@@ -282,6 +288,37 @@ class NotificationService extends Service
         }
 
         return false;
+    }
+
+    /**
+     * A tenant's preferred UI/message language, read from the account tied
+     * to the lease. Persons without an account fall back to English.
+     */
+    public function localeForLease(Lease $lease): string
+    {
+        $lease->loadMissing('person');
+
+        $account = $lease->person_id !== null
+            ? User::query()->where('person_id', $lease->person_id)->first(['locale'])
+            : null;
+
+        return $this->normalizeLocale($account?->locale);
+    }
+
+    public function localeForRefund(DepositRefund $refund): string
+    {
+        $refund->loadMissing('lease.person');
+
+        return $refund->lease !== null
+            ? $this->localeForLease($refund->lease)
+            : 'en';
+    }
+
+    public function normalizeLocale(?string $locale): string
+    {
+        return is_string($locale) && in_array($locale, SetLocale::SUPPORTED, true)
+            ? $locale
+            : 'en';
     }
 
     /**

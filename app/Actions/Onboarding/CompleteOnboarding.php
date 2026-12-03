@@ -21,6 +21,7 @@ class CompleteOnboarding extends Service
                 'name' => $validated['name'],
                 'phone' => $validated['phone'] ?? null,
                 'password' => $validated['password'],
+                'locale' => $validated['locale'] ?? 'en',
             ]);
 
             // Guest-minimal by design: no org, no role, no Person row. The

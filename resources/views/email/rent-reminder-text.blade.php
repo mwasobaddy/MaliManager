@@ -1,5 +1,5 @@
-Rent reminder
+{{ $subject ?? 'Rent reminder' }}
 
 {{ $body }}
 
-If you already paid, please ignore this message or contact your landlord.
+{{ $footer ?? 'If you already paid, please ignore this message or contact your landlord.' }}

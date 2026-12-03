@@ -54,11 +54,22 @@ class MarkDepositRefundPaid extends Service
                 'deposit_refund_id' => $refund->id,
             ]);
 
+            $locale = $this->notifications->localeForRefund($refund);
+            $reference = $data->reference !== null
+                ? __('simple.tenant.reference_suffix', ['reference' => $data->reference], $locale)
+                : '';
+
             $this->notifications->notifyTenantForRefund(
                 $refund,
-                "Deposit refund paid ({$refund->currency} {$refund->amount()})",
-                "Your deposit refund of {$refund->currency} {$refund->amount()} has been paid."
-                .($data->reference !== null ? " Reference: {$data->reference}." : ''),
+                __('simple.tenant.deposit_paid_subject', [
+                    'currency' => $refund->currency,
+                    'amount' => $refund->amount(),
+                ], $locale),
+                __('simple.tenant.deposit_paid_body', [
+                    'currency' => $refund->currency,
+                    'amount' => $refund->amount(),
+                    'reference' => $reference,
+                ], $locale),
             );
 
             return $refund->refresh();

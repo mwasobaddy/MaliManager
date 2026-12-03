@@ -1,10 +1,10 @@
-import { Head, router } from '@inertiajs/react';
-import { Form } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     Building2,
     CalendarRange,
     History,
     Home,
+    ReceiptText,
     Smartphone,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import {
     destroy as destroyMoveOutNotice,
     store as storeMoveOutNotice,
@@ -47,6 +48,7 @@ type Lease = {
     total_cost: number | null;
     is_active: boolean;
     outstanding: string;
+    due_on: string | null;
     is_overdue: boolean;
     can_stk: boolean;
     move_out_notice: {
@@ -62,35 +64,50 @@ type Lease = {
     } | null;
 };
 
+type Receipt = {
+    id: number;
+    amount: string;
+    currency: string;
+    paid_on: string | null;
+    method: string;
+    reference: string | null;
+    unit_name: string | null;
+    property_name: string | null;
+    receipt_url: string;
+};
+
 type Props = {
     leases: Lease[];
+    receipts: Receipt[];
 };
 
-const frequencyLabel: Record<string, string> = {
-    daily: 'per day',
-    weekly: 'per week',
-    monthly: 'per month',
-    yearly: 'per year',
+const FREQUENCY_KEYS: Record<string, string> = {
+    daily: 'tenant.per_day',
+    weekly: 'tenant.per_week',
+    monthly: 'tenant.per_month',
+    yearly: 'tenant.per_year',
 };
 
-export default function SearcherRentals({ leases }: Props) {
+export default function SearcherRentals({ leases, receipts }: Props) {
+    const t = useT();
     const [tab, setTab] = useState<'current' | 'history'>('current');
 
     const current = leases.filter((lease) => lease.is_active);
     const history = leases.filter((lease) => !lease.is_active);
+    const primary = current[0] ?? null;
     const visible = tab === 'current' ? current : history;
 
     return (
         <>
-            <Head title="My rentals" />
+            <Head title={t('tenant.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <Heading
                         variant="small"
                         level="h1"
-                        title="My rentals"
-                        description="Your rental history across every organization you have rented from."
+                        title={t('tenant.title')}
+                        description={t('tenant.subtitle')}
                     />
                     <div className="flex items-center gap-2">
                         <Button
@@ -99,7 +116,7 @@ export default function SearcherRentals({ leases }: Props) {
                             onClick={() => setTab('current')}
                         >
                             <Home className="size-4" />
-                            Current ({current.length})
+                            {t('tenant.current')} ({current.length})
                         </Button>
                         <Button
                             variant={tab === 'history' ? 'default' : 'outline'}
@@ -107,10 +124,59 @@ export default function SearcherRentals({ leases }: Props) {
                             onClick={() => setTab('history')}
                         >
                             <History className="size-4" />
-                            History ({history.length})
+                            {t('tenant.history')} ({history.length})
                         </Button>
                     </div>
                 </div>
+
+                {primary && (
+                    <section className="rounded-2xl bg-brand-primary-600 p-5 text-white shadow-sm">
+                        <p className="text-sm text-white/80">
+                            {t('tenant.hero_label')}
+                        </p>
+                        <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
+                            {formatMoney(primary.outstanding, primary.currency)}
+                        </p>
+                        <p className="mt-1 text-sm text-white/80">
+                            {t('tenant.hero_unit', {
+                                unit: primary.unit_name ?? t('tenant.unit'),
+                                property: primary.property_name ?? '',
+                            })}
+                        </p>
+                        {primary.due_on && (
+                            <p className="text-sm text-white/80">
+                                {t('tenant.due_on', { date: primary.due_on })}
+                            </p>
+                        )}
+                        {current.length > 1 && (
+                            <p className="text-xs text-white/70">
+                                {t('tenant.hero_multiple', {
+                                    count: current.length,
+                                })}
+                            </p>
+                        )}
+                        {primary.can_stk && (
+                            <Button
+                                type="button"
+                                className="mt-4 w-full bg-white text-primary-text hover:bg-white/90 sm:w-auto"
+                                onClick={() =>
+                                    router.post(
+                                        payRent(primary.id).url,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                <Smartphone className="size-4" />
+                                {t('tenant.pay_now')}{' '}
+                                {formatMoney(
+                                    primary.outstanding,
+                                    primary.currency,
+                                )}
+                            </Button>
+                        )}
+                    </section>
+                )}
 
                 {visible.length === 0 ? (
                     <Card>
@@ -118,12 +184,11 @@ export default function SearcherRentals({ leases }: Props) {
                             <Building2 className="mx-auto size-10 text-muted-foreground" />
                             <p className="mt-4 font-medium">
                                 {tab === 'current'
-                                    ? 'You have no active rentals'
-                                    : 'No past rentals yet'}
+                                    ? t('tenant.no_active')
+                                    : t('tenant.no_history')}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                When an organization adds you as a renter, your
-                                lease will appear here.
+                                {t('tenant.no_rentals_hint')}
                             </p>
                         </CardContent>
                     </Card>
@@ -135,7 +200,8 @@ export default function SearcherRentals({ leases }: Props) {
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
                                             <CardTitle className="text-base">
-                                                {lease.unit_name ?? 'Unit'}
+                                                {lease.unit_name ??
+                                                    t('tenant.unit')}
                                                 {lease.property_name ? (
                                                     <span className="font-normal text-muted-foreground">
                                                         {' '}
@@ -145,7 +211,7 @@ export default function SearcherRentals({ leases }: Props) {
                                             </CardTitle>
                                             <CardDescription>
                                                 {lease.organization_name ??
-                                                    'Organization'}
+                                                    t('tenant.organization')}
                                             </CardDescription>
                                         </div>
                                         <Badge
@@ -156,8 +222,8 @@ export default function SearcherRentals({ leases }: Props) {
                                             }
                                         >
                                             {lease.is_active
-                                                ? 'Active'
-                                                : 'Ended'}
+                                                ? t('tenant.active')
+                                                : t('tenant.ended')}
                                         </Badge>
                                     </div>
                                 </CardHeader>
@@ -167,11 +233,13 @@ export default function SearcherRentals({ leases }: Props) {
                                         <span>
                                             {lease.starts_at ?? '—'}
                                             {' → '}
-                                            {lease.ends_at ?? 'present'}
+                                            {lease.ends_at ??
+                                                t('tenant.present')}
                                         </span>
                                         {lease.duration_in_days !== null ? (
                                             <span className="ml-auto">
-                                                {lease.duration_in_days} days
+                                                {lease.duration_in_days}{' '}
+                                                {t('tenant.days')}
                                             </span>
                                         ) : null}
                                     </div>
@@ -181,7 +249,7 @@ export default function SearcherRentals({ leases }: Props) {
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
                                             <p className="text-muted-foreground">
-                                                Rent
+                                                {t('tenant.rent')}
                                             </p>
                                             <p className="font-medium">
                                                 {formatMoney(
@@ -189,13 +257,13 @@ export default function SearcherRentals({ leases }: Props) {
                                                     lease.currency,
                                                 )}
                                                 {lease.rent_frequency
-                                                    ? ` ${frequencyLabel[lease.rent_frequency] ?? ''}`
+                                                    ? ` ${t(FREQUENCY_KEYS[lease.rent_frequency] ?? '')}`
                                                     : ''}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-muted-foreground">
-                                                Deposit
+                                                {t('tenant.deposit')}
                                             </p>
                                             <p className="font-medium">
                                                 {formatMoney(
@@ -206,7 +274,7 @@ export default function SearcherRentals({ leases }: Props) {
                                         </div>
                                         <div className="col-span-2">
                                             <p className="text-muted-foreground">
-                                                Total cost (rent + deposit)
+                                                {t('tenant.total_cost')}
                                             </p>
                                             <p className="font-medium">
                                                 {formatMoney(
@@ -218,7 +286,7 @@ export default function SearcherRentals({ leases }: Props) {
                                         {lease.is_active && (
                                             <div className="col-span-2">
                                                 <p className="text-muted-foreground">
-                                                    Balance due
+                                                    {t('tenant.balance_due')}
                                                 </p>
                                                 <p className="font-medium tabular-nums">
                                                     {lease.outstanding !==
@@ -232,7 +300,7 @@ export default function SearcherRentals({ leases }: Props) {
                                                             )}
                                                         </span>
                                                     ) : (
-                                                        'Paid up'
+                                                        t('tenant.paid_up')
                                                     )}
                                                 </p>
                                             </div>
@@ -244,11 +312,12 @@ export default function SearcherRentals({ leases }: Props) {
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div>
                                                     <p className="text-sm font-medium">
-                                                        Pay with M-Pesa
+                                                        {t(
+                                                            'tenant.pay_with_mpesa',
+                                                        )}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        A prompt goes to your
-                                                        phone; enter your PIN.
+                                                        {t('tenant.pay_hint')}
                                                     </p>
                                                 </div>
                                                 <Button
@@ -266,7 +335,7 @@ export default function SearcherRentals({ leases }: Props) {
                                                     }
                                                 >
                                                     <Smartphone className="size-4" />
-                                                    Pay{' '}
+                                                    {t('tenant.pay_now')}{' '}
                                                     {formatMoney(
                                                         lease.outstanding,
                                                         lease.currency,
@@ -288,13 +357,16 @@ export default function SearcherRentals({ leases }: Props) {
                                             <Separator />
                                             <div>
                                                 <p className="mb-1 text-muted-foreground">
-                                                    How to pay
+                                                    {t('tenant.how_to_pay')}
                                                 </p>
                                                 <div className="space-y-1 text-sm">
                                                     {lease.payment_details
                                                         .paybill_number && (
                                                         <p>
-                                                            M-Pesa paybill:{' '}
+                                                            {t(
+                                                                'tenant.paybill',
+                                                            )}
+                                                            :{' '}
                                                             <span className="font-medium tabular-nums">
                                                                 {
                                                                     lease
@@ -307,7 +379,10 @@ export default function SearcherRentals({ leases }: Props) {
                                                                 .account_reference && (
                                                                 <>
                                                                     {' '}
-                                                                    · account{' '}
+                                                                    ·{' '}
+                                                                    {t(
+                                                                        'tenant.account',
+                                                                    )}{' '}
                                                                     <span className="font-medium">
                                                                         {
                                                                             lease
@@ -322,7 +397,7 @@ export default function SearcherRentals({ leases }: Props) {
                                                     {lease.payment_details
                                                         .till_number && (
                                                         <p>
-                                                            M-Pesa till:{' '}
+                                                            {t('tenant.till')}:{' '}
                                                             <span className="font-medium tabular-nums">
                                                                 {
                                                                     lease
@@ -352,7 +427,7 @@ export default function SearcherRentals({ leases }: Props) {
                                             <Separator />
                                             <div>
                                                 <p className="mb-1 text-muted-foreground">
-                                                    Agreement
+                                                    {t('tenant.agreement')}
                                                 </p>
                                                 {/* Sanitized server-side on save (formatting allowlist). */}
                                                 <div
@@ -369,6 +444,50 @@ export default function SearcherRentals({ leases }: Props) {
                         ))}
                     </div>
                 )}
+
+                {receipts.length > 0 && (
+                    <section>
+                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                            <ReceiptText className="size-4" />
+                            {t('tenant.receipts')}
+                        </h2>
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {receipts.map((receipt) => (
+                                <div
+                                    key={receipt.id}
+                                    className="flex items-center gap-3 p-3 text-sm"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {receipt.unit_name ??
+                                                t('tenant.unit')}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {[
+                                                receipt.property_name,
+                                                receipt.paid_on,
+                                                receipt.reference,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 font-medium tabular-nums">
+                                        {formatMoney(
+                                            receipt.amount,
+                                            receipt.currency,
+                                        )}
+                                    </span>
+                                    <Button asChild size="sm" variant="ghost">
+                                        <Link href={receipt.receipt_url}>
+                                            {t('tenant.view_receipt')}
+                                        </Link>
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
         </>
     );
@@ -380,6 +499,7 @@ export default function SearcherRentals({ leases }: Props) {
  * the server) and the landlord sees it on their dashboard.
  */
 function MoveOutSection({ lease }: { lease: Lease }) {
+    const t = useT();
     const [isOpen, setIsOpen] = useState(false);
     const [minDate] = useState(() => {
         const date = new Date();
@@ -394,8 +514,9 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                 <Separator />
                 <div className="rounded-lg border border-border-strong p-3">
                     <p className="text-sm font-medium">
-                        Notice given — moving out{' '}
-                        {lease.move_out_notice.move_out_date}
+                        {t('tenant.notice_given', {
+                            date: lease.move_out_notice.move_out_date,
+                        })}
                     </p>
                     {lease.move_out_notice.note && (
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -414,7 +535,7 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                                 variant="outline"
                                 disabled={processing}
                             >
-                                Withdraw notice
+                                {t('tenant.withdraw_notice')}
                             </Button>
                         )}
                     </Form>
@@ -434,7 +555,7 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                         variant="outline"
                         onClick={() => setIsOpen(true)}
                     >
-                        Give 30-day notice
+                        {t('tenant.give_notice')}
                     </Button>
                 ) : (
                     <Form
@@ -451,7 +572,7 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                                     value={lease.id}
                                 />
                                 <Label htmlFor={`move-out-${lease.id}`}>
-                                    Move-out date
+                                    {t('tenant.move_out_date')}
                                 </Label>
                                 <Input
                                     id={`move-out-${lease.id}`}
@@ -463,14 +584,14 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                                 />
                                 <InputError message={errors.move_out_date} />
                                 <Label htmlFor={`move-out-note-${lease.id}`}>
-                                    Note (optional)
+                                    {t('tenant.note')}
                                 </Label>
                                 <Textarea
                                     id={`move-out-note-${lease.id}`}
                                     name="note"
                                     rows={2}
                                     maxLength={1000}
-                                    placeholder="Forwarding address, handover notes…"
+                                    placeholder={t('tenant.note_placeholder')}
                                 />
                                 <InputError message={errors.note} />
                                 <InputError message={errors.lease_id} />
@@ -480,7 +601,7 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                                         size="sm"
                                         disabled={processing}
                                     >
-                                        Send notice
+                                        {t('tenant.send_notice')}
                                     </Button>
                                     <Button
                                         type="button"
@@ -488,12 +609,11 @@ function MoveOutSection({ lease }: { lease: Lease }) {
                                         variant="ghost"
                                         onClick={() => setIsOpen(false)}
                                     >
-                                        Cancel
+                                        {t('tenant.cancel')}
                                     </Button>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    Your landlord is notified and the move-out
-                                    day must be at least 30 days away.
+                                    {t('tenant.notice_hint')}
                                 </p>
                             </>
                         )}

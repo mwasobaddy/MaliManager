@@ -15,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
@@ -31,6 +32,10 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const t = useT();
+    const [locale, setLocale] = useState(
+        typeof auth.user.locale === 'string' ? auth.user.locale : 'en',
+    );
     const [channel, setChannel] = useState(
         typeof auth.user.notification_channel === 'string'
             ? auth.user.notification_channel
@@ -154,6 +159,45 @@ export default function Profile({
                                 <InputError
                                     className="mt-2"
                                     message={errors.notification_channel}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="locale">
+                                    {t('tenant.language')}
+                                </Label>
+
+                                <input
+                                    type="hidden"
+                                    name="locale"
+                                    value={locale}
+                                />
+                                <Select
+                                    value={locale}
+                                    onValueChange={setLocale}
+                                >
+                                    <SelectTrigger
+                                        id="locale"
+                                        className="mt-1 w-full"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="en">
+                                            {t('tenant.english')}
+                                        </SelectItem>
+                                        <SelectItem value="sw">
+                                            {t('tenant.kiswahili')}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('tenant.language_hint')}
+                                </p>
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.locale}
                                 />
                             </div>
 

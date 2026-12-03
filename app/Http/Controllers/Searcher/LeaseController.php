@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Searcher;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Searcher\LeaseListRequest;
 use App\Models\Lease;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Services\RentArrearsService;
 use Inertia\Inertia;
@@ -55,6 +56,7 @@ class LeaseController extends Controller
                     'total_cost' => $lease->totalCost(),
                     'is_active' => $lease->isActive(),
                     'outstanding' => $balance['outstanding'] ?? '0.00',
+                    'due_on' => $balance['latest_due_date'] ?? null,
                     'is_overdue' => $balance['overdue'] ?? false,
                     'payment_details' => $lease->organization?->paymentDetails(),
                     'can_stk' => ($lease->organization?->mpesaSetting?->isConfigured() ?? false)
@@ -69,8 +71,34 @@ class LeaseController extends Controller
                 ];
             });
 
+        $leaseIds = $leases->pluck('id')->all();
+
+        $receipts = $leaseIds === []
+            ? collect()
+            : Payment::query()
+                ->whereIn('lease_id', $leaseIds)
+                ->where('status', 'received')
+                ->with(['lease.unit:id,name', 'lease.property:id,name'])
+                ->orderByDesc('paid_on')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get()
+                ->map(fn (Payment $payment): array => [
+                    'id' => $payment->id,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'paid_on' => $payment->paid_on?->toDateString(),
+                    'method' => $payment->method,
+                    'reference' => $payment->reference,
+                    'unit_name' => $payment->lease?->unit?->name,
+                    'property_name' => $payment->lease?->property?->name,
+                    'receipt_url' => route('searcher.receipts.show', $payment),
+                ])
+                ->all();
+
         return Inertia::render('searcher/rentals', [
             'leases' => $leases,
+            'receipts' => $receipts,
         ]);
     }
 }

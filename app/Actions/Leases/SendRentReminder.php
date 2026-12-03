@@ -43,7 +43,6 @@ class SendRentReminder extends Service
         }
 
         $person = $balance['lease']->person;
-        $body = $this->message($balance);
         $channel = $this->recipientChannel($balance['lease']);
 
         if ($channel === null) {
@@ -53,9 +52,11 @@ class SendRentReminder extends Service
         $recipient = $person !== null
             ? User::query()->where('person_id', $person->id)->first()
             : null;
+        $locale = $this->notifications->normalizeLocale($recipient?->locale);
+        $body = $this->message($balance, $locale);
 
         if ($recipient !== null) {
-            $this->notifications->sendRentReminder($recipient, $body, $lease);
+            $this->notifications->sendRentReminder($recipient, $body, $lease, [], $locale);
         } elseif ($channel === 'email' && $person?->email) {
             $record = Notification::create([
                 'organization_id' => $lease->organization_id,
@@ -70,8 +71,11 @@ class SendRentReminder extends Service
 
             try {
                 Mail::to($person->email)->send(new RentReminderMail(
-                    $balance['lease']->property?->name ?? '',
-                    $body,
+                    propertyName: $balance['lease']->property?->name ?? '',
+                    body: $body,
+                    mailSubject: __('simple.tenant.reminder_subject', [], $locale),
+                    mailFooter: __('simple.tenant.reminder_footer', [], $locale),
+                    mailLocale: $locale,
                 ));
                 $record->forceFill(['status' => Notification::STATUS_SENT, 'sent_at' => now()])->save();
             } catch (\Throwable $exception) {
@@ -131,20 +135,28 @@ class SendRentReminder extends Service
     /**
      * @param  array{lease: Lease, outstanding: string, latest_due_date: ?string}  $balance
      */
-    private function message(array $balance): string
+    private function message(array $balance, string $locale = 'en'): string
     {
         $lease = $balance['lease'];
-        $name = trim(($lease->person?->first_name ?? '').' '.($lease->person?->last_name ?? '')) ?: 'there';
+        $name = trim(($lease->person?->first_name ?? '').' '.($lease->person?->last_name ?? ''))
+            ?: __('simple.tenant.reminder_fallback_name', [], $locale);
         $unit = $lease->unit?->name ?? '';
         $property = $lease->property?->name ?? '';
         $currency = $lease->currency ?? 'KES';
 
-        $message = "Hello {$name}, your {$currency} {$balance['outstanding']} rent for {$unit}, {$property} was due on {$balance['latest_due_date']}. Please pay at your earliest convenience.";
+        $message = __('simple.tenant.reminder_body', [
+            'name' => $name,
+            'currency' => $currency,
+            'amount' => $balance['outstanding'],
+            'unit' => $unit,
+            'property' => $property,
+            'due' => $balance['latest_due_date'] ?? '',
+        ], $locale);
 
         $details = $lease->organization?->paymentDetailsSummary();
 
         if ($details !== null && $details !== '') {
-            $message .= " How to pay: {$details}";
+            $message .= __('simple.tenant.reminder_details', ['details' => $details], $locale);
         }
 
         return $message;

@@ -1,0 +1,262 @@
+<?php
+
+use App\Actions\Deposits\AutoRequestDepositRefund;
+use App\Actions\Leases\SendRentReminder;
+use App\Mail\RentReminderMail;
+use App\Models\Lease;
+use App\Models\Notification;
+use App\Models\Occupant;
+use App\Models\Organization;
+use App\Models\OrganizationMpesaSetting;
+use App\Models\Payment;
+use App\Models\Person;
+use App\Models\Plan;
+use App\Models\Property;
+use App\Models\User;
+use App\Services\TenantService;
+use Database\Seeders\PlansSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    (new RolesAndPermissionsSeeder)->run();
+    (new PlansSeeder)->run();
+});
+
+function portalOrganization(User $owner): Organization
+{
+    return app(TenantService::class)->createOrganization(
+        owner: $owner,
+        name: 'Portal Rentals',
+        plan: Plan::where('slug', 'free')->firstOrFail(),
+    );
+}
+
+function portalProperty(Organization $organization, User $owner, string $name = 'Portal House'): Property
+{
+    return $organization->properties()->create([
+        'name' => $name,
+        'slug' => Str::slug($name).'-'.$organization->id,
+        'status' => 'active',
+        'created_by' => $owner->id,
+    ]);
+}
+
+function portalLease(
+    Organization $organization,
+    Property $property,
+    User $owner,
+    User $tenant,
+    string $unitName = 'P-1',
+    float $rent = 20000,
+    float $deposit = 10000,
+): array {
+    $person = Person::create([
+        'first_name' => 'Portal',
+        'last_name' => 'Tenant',
+        'email' => $tenant->email,
+        'phone' => '+254722111222',
+        'status' => 'active',
+    ]);
+    $tenant->forceFill(['person_id' => $person->id])->save();
+
+    $unit = $property->units()->create([
+        'name' => $unitName,
+        'status' => 'occupied',
+        'rent_amount' => $rent,
+        'rent_frequency' => 'monthly',
+        'created_by' => $owner->id,
+    ]);
+
+    $occupant = Occupant::create([
+        'organization_id' => $organization->id,
+        'person_id' => $person->id,
+        'status' => 'active',
+    ]);
+    $occupant->units()->attach($unit->id, ['created_by' => $owner->id]);
+
+    $lease = Lease::create([
+        'person_id' => $person->id,
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'occupant_id' => $occupant->id,
+        'rent_amount' => $rent,
+        'rent_frequency' => 'monthly',
+        'deposit' => $deposit,
+        'currency' => 'KES',
+        'starts_at' => now()->subMonths(2)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    return [$unit, $lease, $occupant, $person];
+}
+
+function portalPayment(Organization $organization, $lease, string $amount = '5000.00', string $reference = 'PORTAL1'): Payment
+{
+    return Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => $amount,
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'mpesa',
+        'reference' => $reference,
+        'mpesa_receipt' => $reference,
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+}
+
+test('a tenant sees a balance hero, due date and receipt history', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    OrganizationMpesaSetting::create([
+        'organization_id' => $organization->id,
+        'environment' => 'sandbox',
+        'shortcode' => '174379',
+        'shortcode_type' => 'paybill',
+        'consumer_key' => 'key',
+        'consumer_secret' => 'secret',
+        'passkey' => 'passkey',
+        'status' => 'active',
+    ]);
+
+    $payment = portalPayment($organization, $lease);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.rentals'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('searcher/rentals')
+            ->has('leases', 1)
+            ->where('leases.0.outstanding', '55000.00')
+            ->where('leases.0.can_stk', true)
+            ->where('leases.0.due_on', fn ($due) => $due !== null)
+            ->has('receipts', 1)
+            ->where('receipts.0.id', $payment->id)
+            ->where('receipts.0.amount', '5000.00')
+            ->where('receipts.0.receipt_url', route('searcher.receipts.show', $payment)));
+});
+
+test('a tenant can open only their own receipt', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+    $payment = portalPayment($organization, $lease);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.receipts.show', $payment))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('organisation/payments/receipt')
+            ->where('amount', '5000.00'));
+
+    $otherTenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $otherLease] = portalLease($organization, $property, $owner, $otherTenant, 'P-2');
+    $otherPayment = portalPayment($organization, $otherLease, '9000.00', 'PORTAL2');
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.receipts.show', $otherPayment))
+        ->assertRedirect();
+
+    assertErrorToast();
+});
+
+test('a swahili tenant sees the portal dictionary', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    portalLease($organization, $property, $owner, $tenant);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.rentals'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('locale', 'sw')
+            ->where('translations', fn ($translations) => ($translations['tenant.title'] ?? null) === 'Nyumba zangu za kukodi'));
+});
+
+test('a swahili rent reminder uses the tenant language', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    app(SendRentReminder::class)->handle($lease, $owner);
+
+    Mail::assertSent(RentReminderMail::class, function (RentReminderMail $mail): bool {
+        return str_contains($mail->body, 'Habari')
+            && $mail->mailSubject === 'Kikumbusho cha kodi';
+    });
+});
+
+test('a swahili deposit refund notice uses the tenant language', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    app(AutoRequestDepositRefund::class)->handle($organization, $lease, $owner, null, 'move-out');
+
+    $notice = Notification::query()
+        ->where('user_id', $tenant->id)
+        ->where('event', 'operational_notice')
+        ->firstOrFail();
+
+    expect($notice->body)->toContain('Marejesho ya amana')
+        ->and($notice->body)->toContain('10,000');
+});
+
+test('a user can change language from the profile', function () {
+    $user = User::factory()->create(['onboarded_at' => now(), 'locale' => 'en']);
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'notification_channel' => 'email',
+            'locale' => 'sw',
+        ])
+        ->assertRedirect();
+
+    expect($user->fresh()->locale)->toBe('sw');
+});
+
+test('onboarding stores the chosen language', function () {
+    $user = User::factory()->create(['onboarded_at' => null, 'locale' => 'en']);
+
+    $this->actingAs($user)
+        ->post(route('onboarding.complete'), [
+            'name' => 'New User',
+            'phone' => '+254700111222',
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'locale' => 'sw',
+        ])
+        ->assertRedirect();
+
+    expect($user->fresh()->locale)->toBe('sw')
+        ->and($user->fresh()->isOnboarded())->toBeTrue();
+});

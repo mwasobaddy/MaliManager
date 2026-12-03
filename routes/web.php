@@ -14,6 +14,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Searcher\LeaseController;
 use App\Http\Controllers\Searcher\MoveOutNoticeController as SearcherMoveOutNoticeController;
 use App\Http\Controllers\Searcher\MyMaintenanceController;
+use App\Http\Controllers\Searcher\PaymentReceiptController;
 use App\Http\Controllers\Searcher\RentPaymentController;
 use App\Http\Controllers\Searcher\SearcherAssistantController;
 use Illuminate\Support\Facades\Route;
@@ -119,6 +120,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('searcher/leases/{lease}/stk', [RentPaymentController::class, 'store'])
         ->whereNumber('lease')
         ->name('searcher.rent-stk.store');
+
+    Route::get('searcher/receipts/{payment}', [PaymentReceiptController::class, 'show'])
+        ->whereNumber('payment')
+        ->name('searcher.receipts.show');
 
     // Occupant-side maintenance requests (active-lease holders only; the
     // service enforces the lease requirement).

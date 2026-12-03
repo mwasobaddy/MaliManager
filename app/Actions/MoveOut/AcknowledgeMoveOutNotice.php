@@ -54,13 +54,17 @@ class AcknowledgeMoveOutNotice extends Service
 
             if ($tenant !== null) {
                 $unit = $notice->lease?->unit?->name ?? 'your unit';
+                $locale = $this->notifications->normalizeLocale($tenant->locale);
 
                 $this->notifications->sendOperationalNotice(
                     $tenant,
-                    "Move-out acknowledged for {$unit}",
-                    "Your landlord acknowledged your move-out notice for {$unit}."
-                    .($refund !== null ? " A deposit refund of {$refund->currency} {$refund->amount()} has been filed and is now awaiting inspection." : '')
-                    .($scheduled !== null ? " Confirmed move-out day: {$scheduled}." : ''),
+                    __('simple.tenant.move_out_ack_subject', ['unit' => $unit], $locale),
+                    __('simple.tenant.move_out_ack_body', ['unit' => $unit], $locale)
+                    .($refund !== null ? __('simple.tenant.move_out_deposit_suffix', [
+                        'currency' => $refund->currency,
+                        'amount' => $refund->amount(),
+                    ], $locale) : '')
+                    .($scheduled !== null ? __('simple.tenant.move_out_date_suffix', ['date' => $scheduled], $locale) : ''),
                 );
             }
 

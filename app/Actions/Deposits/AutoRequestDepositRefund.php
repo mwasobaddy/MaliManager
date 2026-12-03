@@ -63,10 +63,15 @@ class AutoRequestDepositRefund extends Service
                 'status' => DepositRefundStatus::AwaitingInspection,
             ]));
 
+            $locale = $this->notifications->localeForLease($lease);
+
             $this->notifications->notifyTenantForRefund(
                 $refund->refresh(),
-                "Deposit refund filed for {$lease->unit?->name}",
-                "A deposit refund of {$refund->currency} {$refund->amount()} has been filed for your tenancy and is awaiting inspection.",
+                __('simple.tenant.deposit_filed_subject', ['unit' => $lease->unit?->name ?? ''], $locale),
+                __('simple.tenant.deposit_filed_body', [
+                    'currency' => $refund->currency,
+                    'amount' => $refund->amount(),
+                ], $locale),
             );
 
             return $refund;

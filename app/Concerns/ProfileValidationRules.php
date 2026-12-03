@@ -2,6 +2,7 @@
 
 namespace App\Concerns;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,7 @@ trait ProfileValidationRules
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
             'notification_channel' => ['sometimes', 'string', Rule::in(['email', 'sms'])],
+            'locale' => ['sometimes', 'string', Rule::in(SetLocale::SUPPORTED)],
         ];
     }
 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 import { complete } from '@/routes/onboarding';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
         name: string;
         email: string;
         phone: string | null;
+        locale: string;
     };
     hasOrganization: boolean;
     organization: {
@@ -32,6 +34,7 @@ type FieldErrors = Partial<
  * the guest home, and the tenant identity is created on first tenant action.
  */
 export default function Onboarding({ user }: Props) {
+    const [locale, setLocale] = useState(user.locale === 'sw' ? 'sw' : 'en');
     const [name, setName] = useState(user.name);
     const [phone, setPhone] = useState(user.phone ?? '');
     const [password, setPassword] = useState('');
@@ -93,8 +96,8 @@ export default function Onboarding({ user }: Props) {
                         Welcome{user.name ? `, ${user.name.split(' ')[0]}` : ''}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        A few details to finish setting up your account. You
-                        can list a property or rent one later.
+                        A few details to finish setting up your account. You can
+                        list a property or rent one later.
                     </p>
                 </div>
 
@@ -105,6 +108,43 @@ export default function Onboarding({ user }: Props) {
                 >
                     {({ processing, errors }) => (
                         <>
+                            <div className="grid gap-2">
+                                <p className="text-sm font-medium">
+                                    Choose your language · Chagua lugha yako
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    You can change this later in Profile.
+                                    Unaweza kubadilisha baadaye kwenye Wasifu.
+                                </p>
+                                <input
+                                    type="hidden"
+                                    name="locale"
+                                    value={locale}
+                                />
+                                <div className="grid grid-cols-2 gap-2">
+                                    {[
+                                        { value: 'en', label: 'English' },
+                                        { value: 'sw', label: 'Kiswahili' },
+                                    ].map((option) => (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            onClick={() =>
+                                                setLocale(option.value)
+                                            }
+                                            className={cn(
+                                                'rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors',
+                                                locale === option.value
+                                                    ? 'border-primary bg-primary/5'
+                                                    : 'border-input hover:bg-muted',
+                                            )}
+                                        >
+                                            {option.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
                             <div className="grid gap-6">
                                 <div className="grid gap-2">
                                     <Label htmlFor="name">Your full name</Label>
@@ -215,9 +255,7 @@ export default function Onboarding({ user }: Props) {
                                     {touched.password_confirmation &&
                                     fieldErrors.password_confirmation ? (
                                         <p className="text-sm text-destructive">
-                                            {
-                                                fieldErrors.password_confirmation
-                                            }
+                                            {fieldErrors.password_confirmation}
                                         </p>
                                     ) : (
                                         <InputError

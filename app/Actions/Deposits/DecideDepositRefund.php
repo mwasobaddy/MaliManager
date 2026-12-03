@@ -50,11 +50,19 @@ class DecideDepositRefund extends Service
                 $this->save($refund);
 
                 if ($notify) {
+                    $locale = $this->notifications->localeForRefund($refund);
+                    $note = $data->note !== null && $data->note !== ''
+                        ? __('simple.tenant.note_from_landlord', ['note' => $data->note], $locale)
+                        : '';
+
                     $this->notifications->notifyTenantForRefund(
                         $refund,
-                        'Deposit refund rejected',
-                        "Your deposit refund of {$refund->currency} {$refund->amount()} was rejected."
-                        .($data->note !== null && $data->note !== '' ? " Note from your landlord: {$data->note}" : ''),
+                        __('simple.tenant.deposit_rejected_subject', [], $locale),
+                        __('simple.tenant.deposit_rejected_body', [
+                            'currency' => $refund->currency,
+                            'amount' => $refund->amount(),
+                            'note' => $note,
+                        ], $locale),
                     );
                 }
 
@@ -90,11 +98,19 @@ class DecideDepositRefund extends Service
             $this->save($refund);
 
             if ($notify) {
+                $locale = $this->notifications->localeForRefund($refund);
+                $note = $data->note !== null && $data->note !== ''
+                    ? __('simple.tenant.note_from_landlord', ['note' => $data->note], $locale)
+                    : '';
+
                 $this->notifications->notifyTenantForRefund(
                     $refund,
-                    'Deposit refund approved',
-                    "Your deposit refund of {$refund->currency} {$refund->amount()} has been approved."
-                    .($data->note !== null && $data->note !== '' ? " Note from your landlord: {$data->note}" : ''),
+                    __('simple.tenant.deposit_approved_subject', [], $locale),
+                    __('simple.tenant.deposit_approved_body', [
+                        'currency' => $refund->currency,
+                        'amount' => $refund->amount(),
+                        'note' => $note,
+                    ], $locale),
                 );
             }
 

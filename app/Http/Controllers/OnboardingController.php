@@ -32,6 +32,7 @@ class OnboardingController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'locale' => $user->locale ?: 'en',
             ],
             'hasOrganization' => $organization !== null,
             'organization' => $organization ? [
