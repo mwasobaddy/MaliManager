@@ -59,6 +59,17 @@ class SubmitMoveOutNotice extends Service
                     "Move-out notice for {$unit}",
                     "{$actor->name} gave notice to vacate {$unit} ({$property}) on {$notice->move_out_date->toDateString()}.",
                 );
+
+                $locale = $this->notifications->normalizeLocale($actor->locale);
+                $this->notifications->sendOperationalNotice(
+                    $actor,
+                    __('simple.tenant.move_out_submitted_subject', ['unit' => $unit], $locale),
+                    __('simple.tenant.move_out_submitted_body', [
+                        'unit' => $unit,
+                        'date' => $notice->move_out_date->toDateString(),
+                    ], $locale),
+                    route('searcher.rentals'),
+                );
             }
 
             return $notice->refresh();

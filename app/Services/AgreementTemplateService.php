@@ -36,18 +36,19 @@ class AgreementTemplateService extends Service
                     ->where('property_id', $propertyId)
                     ->ignore($ignoreId),
             ],
+            'language' => ['required', 'string', Rule::in(['en', 'sw'])],
             'body_html' => ['required', 'string'],
         ];
     }
 
-    public function create(User $actor, int $organizationId, ?int $propertyId, string $name, string $bodyHtml): AgreementTemplate
+    public function create(User $actor, int $organizationId, ?int $propertyId, string $name, string $bodyHtml, string $language = 'en'): AgreementTemplate
     {
-        return app(CreateAgreementTemplate::class)->handle($actor, $organizationId, $propertyId, $name, $bodyHtml);
+        return app(CreateAgreementTemplate::class)->handle($actor, $organizationId, $propertyId, $name, $bodyHtml, $language);
     }
 
-    public function update(AgreementTemplate $template, User $actor, string $name, string $bodyHtml): AgreementTemplate
+    public function update(AgreementTemplate $template, User $actor, string $name, string $bodyHtml, ?string $language = null): AgreementTemplate
     {
-        return app(UpdateAgreementTemplate::class)->handle($template, $actor, $name, $bodyHtml);
+        return app(UpdateAgreementTemplate::class)->handle($template, $actor, $name, $bodyHtml, $language);
     }
 
     public function remove(AgreementTemplate $template): void

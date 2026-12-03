@@ -9,11 +9,12 @@ use App\Support\LeaseAgreementTemplate;
 
 class UpdateAgreementTemplate extends Service
 {
-    public function handle(AgreementTemplate $template, User $actor, string $name, string $bodyHtml): AgreementTemplate
+    public function handle(AgreementTemplate $template, User $actor, string $name, string $bodyHtml, ?string $language = null): AgreementTemplate
     {
         return $this->transaction(function () use ($template, $name, $bodyHtml) {
             $template->update([
                 'name' => $name,
+                'language' => $language ?? $template->language ?? 'en',
                 'body_html' => LeaseAgreementTemplate::sanitize($bodyHtml),
             ]);
 

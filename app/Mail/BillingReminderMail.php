@@ -16,12 +16,15 @@ class BillingReminderMail extends Mailable
         public string $organizationName,
         public string $planName,
         public string $body,
+        public ?string $mailSubject = null,
+        public ?string $mailFooter = null,
+        public ?string $mailLocale = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Billing reminder for {$this->organizationName}",
+            subject: $this->mailSubject ?? "Billing reminder for {$this->organizationName}",
         );
     }
 
@@ -30,6 +33,10 @@ class BillingReminderMail extends Mailable
         return new Content(
             view: 'email.billing-reminder',
             text: 'email.billing-reminder-text',
+            with: [
+                'subject' => $this->mailSubject ?? "Billing reminder for {$this->organizationName}",
+                'footer' => $this->mailFooter ?? 'Sign in to MaliManager to pay from the Billing page. To change how you receive these reminders, update your notification preference in settings.',
+            ],
         );
     }
 }

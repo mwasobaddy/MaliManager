@@ -37,9 +37,18 @@ class SendBillingReminder extends Service
         $owners = $organization->users()->wherePivot('is_owner', true)->get();
 
         foreach ($owners as $owner) {
+            $locale = $this->notifications->normalizeLocale($owner->locale);
             $body = $upcoming
-                ? "Your {$organization->plan->name} free trial for {$organization->name} ends on {$organization->trial_ends_at->toDateString()}. Pay to stay on {$organization->plan->name} without interruption."
-                : "Your {$organization->plan->name} trial for {$organization->name} ended on {$organization->trial_ends_at->toDateString()}. Pay now to restore full limits.";
+                ? __('simple.tenant.billing_trial_ending_body', [
+                    'plan' => $organization->plan->name,
+                    'organization' => $organization->name,
+                    'date' => $organization->trial_ends_at->toDateString(),
+                ], $locale)
+                : __('simple.tenant.billing_trial_ended_body', [
+                    'plan' => $organization->plan->name,
+                    'organization' => $organization->name,
+                    'date' => $organization->trial_ends_at->toDateString(),
+                ], $locale);
 
             if ($this->notifications->sendBillingReminder(
                 $owner,
@@ -47,6 +56,8 @@ class SendBillingReminder extends Service
                 $organization->plan->name,
                 $body,
                 $organization,
+                [],
+                $locale,
             )) {
                 $sent++;
             }

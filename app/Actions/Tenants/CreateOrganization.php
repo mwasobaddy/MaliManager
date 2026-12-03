@@ -46,7 +46,9 @@ class CreateOrganization extends Service
 
             DefaultSubRoles::createFor($organization, $owner->id);
 
-            app(CreateDefaultAgreementTemplate::class)->ensureForOrg($organization, $owner);
+            $defaults = app(CreateDefaultAgreementTemplate::class);
+            $defaults->ensureForOrg($organization, $owner);
+            $defaults->ensureSwahiliForOrg($organization, $owner);
 
             $organization->branches()->create([
                 'name' => 'Main',

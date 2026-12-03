@@ -57,6 +57,7 @@ class AgreementTemplateController extends Controller
             null,
             $validated['name'],
             $validated['body_html'],
+            $validated['language'],
         );
 
         $this->syncDocument($request, $template);
@@ -75,7 +76,7 @@ class AgreementTemplateController extends Controller
 
         return Inertia::render('organisation/agreement-templates/form', [
             'scope' => 'organization',
-            'template' => array_merge($template->only('id', 'name', 'body_html'), [
+            'template' => array_merge($template->only('id', 'name', 'language', 'body_html'), [
                 'document_name' => $document?->file_name,
                 'document_url' => $document?->getUrl(),
             ]),
@@ -95,6 +96,7 @@ class AgreementTemplateController extends Controller
             $request->user(),
             $validated['name'],
             $validated['body_html'],
+            $validated['language'],
         );
 
         $this->syncDocument($request, $template);
@@ -147,6 +149,7 @@ class AgreementTemplateController extends Controller
             $property->id,
             $validated['name'],
             $validated['body_html'],
+            $validated['language'],
         );
 
         $this->syncDocument($request, $template);
@@ -166,7 +169,7 @@ class AgreementTemplateController extends Controller
         return Inertia::render('organisation/agreement-templates/form', [
             'scope' => 'property',
             'propertySlug' => $property->slug,
-            'template' => array_merge($template->only('id', 'name', 'body_html'), [
+            'template' => array_merge($template->only('id', 'name', 'language', 'body_html'), [
                 'document_name' => $document?->file_name,
                 'document_url' => $document?->getUrl(),
             ]),
@@ -181,7 +184,7 @@ class AgreementTemplateController extends Controller
 
         $validated = $request->validated();
 
-        $this->templates->update($template, $request->user(), $validated['name'], $validated['body_html']);
+        $this->templates->update($template, $request->user(), $validated['name'], $validated['body_html'], $validated['language']);
 
         $this->syncDocument($request, $template);
 
@@ -246,10 +249,11 @@ class AgreementTemplateController extends Controller
             ->where('organization_id', $organizationId)
             ->where('property_id', $propertyId)
             ->orderBy('name')
-            ->get(['id', 'name', 'body_html'])
+            ->get(['id', 'name', 'language', 'body_html'])
             ->map(fn (AgreementTemplate $template) => [
                 'id' => $template->id,
                 'name' => $template->name,
+                'language' => $template->language,
                 'body_html' => $template->body_html,
             ])
             ->all();

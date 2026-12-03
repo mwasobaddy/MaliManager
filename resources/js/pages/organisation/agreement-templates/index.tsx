@@ -9,6 +9,7 @@ import agreementTemplates from '@/routes/tenant/agreement-templates';
 type Template = {
     id: number;
     name: string;
+    language: string;
     body_html: string;
     created_at: string;
 };
@@ -77,7 +78,10 @@ export default function AgreementTemplatesIndex({
                         <thead>
                             <tr className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
                                 <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">Preview</th>
+                                <th className="px-3 py-2">Language</th>
+                                <th className="hidden px-3 py-2 md:table-cell">
+                                    Preview
+                                </th>
                                 <th className="px-3 py-2 text-right">
                                     Actions
                                 </th>
@@ -92,7 +96,12 @@ export default function AgreementTemplatesIndex({
                                     <td className="px-3 py-2 font-medium">
                                         {template.name}
                                     </td>
-                                    <td className="max-w-md truncate px-3 py-2 text-muted-foreground">
+                                    <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground uppercase">
+                                        {template.language === 'sw'
+                                            ? 'Kiswahili'
+                                            : 'English'}
+                                    </td>
+                                    <td className="hidden max-w-md truncate px-3 py-2 text-muted-foreground md:table-cell">
                                         {template.body_html
                                             .replace(/<[^>]+>/g, ' ')
                                             .slice(0, 120)}

@@ -58,6 +58,7 @@ test('owners can create, list, and delete organization-wide templates', function
     $response = $this->actingAs($owner)
         ->postJson(templateTenantUrl($organization, '/agreement-templates'), [
             'name' => 'Standard Residential',
+            'language' => 'en',
             'body_html' => '<p>{{occupant_name}} agrees.</p><script>x()</script>',
         ]);
     fwrite(STDERR, 'STATUS: '.$response->getStatusCode().' LOC: '.$response->headers->get('Location').PHP_EOL);
@@ -72,7 +73,7 @@ test('owners can create, list, and delete organization-wide templates', function
     $this->actingAs($owner)
         ->getJson(templateTenantUrl($organization, '/sunset-heights/agreement-templates/picker'))
         ->assertOk()
-        ->assertJsonCount(2, 'organization')
+        ->assertJsonCount(3, 'organization')
         ->assertJsonCount(0, 'property');
 
     // The management page lists it.
@@ -84,7 +85,7 @@ test('owners can create, list, and delete organization-wide templates', function
         ->deleteJson(templateTenantUrl($organization, "/agreement-templates/{$template->id}"))
         ->assertRedirect();
 
-    expect(AgreementTemplate::count())->toBe(1);
+    expect(AgreementTemplate::count())->toBe(2);
 });
 
 test('rejects duplicate template names within the same scope', function () {
@@ -103,6 +104,7 @@ test('rejects duplicate template names within the same scope', function () {
     $this->actingAs($owner)
         ->postJson("{$domain}/agreement-templates", [
             'name' => 'Standard Residential',
+            'language' => 'en',
             'body_html' => '<p>Other</p>',
         ])->assertStatus(422)
         ->assertJsonValidationErrors('name');
@@ -149,7 +151,7 @@ test('delegated staff can read the picker but cannot manage templates', function
     $this->actingAs($staff)
         ->getJson("{$domain}/sunset-heights/agreement-templates/picker")
         ->assertOk()
-        ->assertJsonCount(2, 'organization');
+        ->assertJsonCount(3, 'organization');
 
     // ...but management pages/endpoints stay blocked.
     // The global exception handler turns 403s into redirects + toast.
@@ -160,10 +162,11 @@ test('delegated staff can read the picker but cannot manage templates', function
     $this->actingAs($staff)
         ->postJson("{$domain}/agreement-templates", [
             'name' => 'Staff Template',
+            'language' => 'en',
             'body_html' => '<p>Nope</p>',
         ])->assertForbidden();
 
-    expect(AgreementTemplate::count())->toBe(2);
+    expect(AgreementTemplate::count())->toBe(3);
 });
 
 test('property-scoped templates are separate from organization-wide ones', function () {
@@ -176,6 +179,7 @@ test('property-scoped templates are separate from organization-wide ones', funct
     $this->actingAs($owner)
         ->post(templateTenantUrl($organization, '/agreement-templates'), [
             'name' => 'Company Wide',
+            'language' => 'en',
             'body_html' => '<p>Org body</p>',
         ])->assertRedirect();
 
@@ -183,17 +187,18 @@ test('property-scoped templates are separate from organization-wide ones', funct
     $this->actingAs($owner)
         ->post("{$domain}/sunset-heights/agreement-templates/manage", [
             'name' => 'Company Wide',
+            'language' => 'en',
             'body_html' => '<p>Property body</p>',
         ])->assertRedirect();
 
-    expect(AgreementTemplate::count())->toBe(3);
+    expect(AgreementTemplate::count())->toBe(4);
 
     // Picker groups them separately (org scope holds the shipped default too).
     $this->actingAs($owner)
         ->getJson("{$domain}/sunset-heights/agreement-templates/picker")
         ->assertOk()
         ->assertJsonCount(1, 'property')
-        ->assertJsonCount(2, 'organization')
+        ->assertJsonCount(3, 'organization')
         ->assertJsonPath('property.0.body_html', '<p>Property body</p>')
         ->assertJsonPath('organization.0.body_html', '<p>Org body</p>');
 
@@ -201,6 +206,7 @@ test('property-scoped templates are separate from organization-wide ones', funct
     $this->actingAs($owner)
         ->post("{$domain}/sunset-heights/agreement-templates/manage", [
             'name' => 'Company Wide',
+            'language' => 'en',
             'body_html' => '<p>Dupe</p>',
         ])->assertSessionHasErrors('name');
 

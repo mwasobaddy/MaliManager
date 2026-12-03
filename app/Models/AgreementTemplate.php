@@ -35,6 +35,7 @@ class AgreementTemplate extends Model implements HasMedia
         'organization_id',
         'property_id',
         'name',
+        'language',
         'body_html',
         'created_by',
     ];

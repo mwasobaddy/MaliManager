@@ -17,6 +17,7 @@ use App\Http\Controllers\Searcher\MyMaintenanceController;
 use App\Http\Controllers\Searcher\PaymentReceiptController;
 use App\Http\Controllers\Searcher\RentPaymentController;
 use App\Http\Controllers\Searcher\SearcherAssistantController;
+use App\Http\Controllers\Searcher\TenantPaymentsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -124,6 +125,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('searcher/receipts/{payment}', [PaymentReceiptController::class, 'show'])
         ->whereNumber('payment')
         ->name('searcher.receipts.show');
+
+    Route::get('searcher/payments', [TenantPaymentsController::class, 'index'])
+        ->name('searcher.payments.index');
 
     // Occupant-side maintenance requests (active-lease holders only; the
     // service enforces the lease requirement).

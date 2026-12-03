@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Searcher;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lease;
+use App\Models\Payment;
+use App\Models\Person;
+use App\Services\RentArrearsService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The tenant's money page: what each active tenancy still owes, how to
+ * pay it and the receipts already received.
+ */
+class TenantPaymentsController extends Controller
+{
+    public function index(Request $request, RentArrearsService $arrears): Response
+    {
+        $user = $request->user();
+        $person = $user?->person_id !== null ? Person::find($user->person_id) : null;
+
+        $leases = $person !== null
+            ? Lease::forPerson($person)
+                ->where('status', 'active')
+                ->with(['property.organization.mpesaSetting', 'unit', 'organization'])
+                ->orderByDesc('starts_at')
+                ->get()
+            : collect();
+
+        $balances = $arrears->balancesFor($leases);
+
+        $rows = $leases->map(function (Lease $lease) use ($balances): array {
+            $balance = $balances[$lease->id] ?? null;
+
+            return [
+                'id' => $lease->id,
+                'property_name' => $lease->property?->name,
+                'unit_name' => $lease->unit?->name,
+                'currency' => $lease->currency ?? 'KES',
+                'outstanding' => $balance['outstanding'] ?? '0.00',
+                'due_on' => $balance['latest_due_date'] ?? null,
+                'can_stk' => ($lease->organization?->mpesaSetting?->isConfigured() ?? false)
+                    && bccomp((string) ($balance['outstanding'] ?? '0.00'), '0', 2) === 1
+                    && filled($lease->person?->phone ?? $user->phone),
+                'payment_details' => $lease->organization?->paymentDetails(),
+            ];
+        })->all();
+
+        $receipts = $person !== null
+            ? Payment::query()
+                ->whereIn('lease_id', $leases->modelKeys())
+                ->where('status', 'received')
+                ->with(['lease.unit:id,name', 'lease.property:id,name'])
+                ->orderByDesc('paid_on')
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+                ->map(fn (Payment $payment): array => [
+                    'id' => $payment->id,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'paid_on' => $payment->paid_on?->toDateString(),
+                    'method' => $payment->method,
+                    'reference' => $payment->reference,
+                    'unit_name' => $payment->lease?->unit?->name,
+                    'property_name' => $payment->lease?->property?->name,
+                    'receipt_url' => route('searcher.receipts.show', $payment),
+                ])
+                ->all()
+            : [];
+
+        return Inertia::render('searcher/payments', [
+            'leases' => $rows,
+            'receipts' => $receipts,
+        ]);
+    }
+}

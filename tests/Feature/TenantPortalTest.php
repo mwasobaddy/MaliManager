@@ -1,9 +1,14 @@
 <?php
 
+use App\Actions\Billing\SendBillingReminder;
 use App\Actions\Deposits\AutoRequestDepositRefund;
 use App\Actions\Leases\SendRentReminder;
+use App\Actions\Maintenance\UpdateMaintenanceRequest;
+use App\Mail\BillingReminderMail;
 use App\Mail\RentReminderMail;
+use App\Models\AgreementTemplate;
 use App\Models\Lease;
+use App\Models\MaintenanceRequest;
 use App\Models\Notification;
 use App\Models\Occupant;
 use App\Models\Organization;
@@ -259,4 +264,130 @@ test('onboarding stores the chosen language', function () {
 
     expect($user->fresh()->locale)->toBe('sw')
         ->and($user->fresh()->isOnboarded())->toBeTrue();
+});
+
+test('a tenant sees the agreement with placeholders resolved', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    $template = AgreementTemplate::create([
+        'organization_id' => $organization->id,
+        'name' => 'Mkataba wa Majaribio',
+        'language' => 'sw',
+        'body_html' => '<p>{{occupant_name}} rents {{unit_name}} at {{property_name}}.</p>',
+        'created_by' => $owner->id,
+    ]);
+    $lease->update(['agreement_text' => $template->body_html]);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.rentals'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('leases.0.agreement_text', '<p>Portal Tenant rents P-1 at Portal House.</p>'));
+});
+
+test('the tenant payments page shows balances, payment details and receipts', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+    $payment = portalPayment($organization, $lease);
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.payments.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('searcher/payments')
+            ->has('leases', 1)
+            ->where('leases.0.unit_name', 'P-1')
+            ->where('leases.0.outstanding', '55000.00')
+            ->has('receipts', 1)
+            ->where('receipts.0.id', $payment->id)
+            ->where('receipts.0.receipt_url', route('searcher.receipts.show', $payment)));
+});
+
+test('a swahili move-out submission confirms to the tenant in swahili', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    $this->actingAs($tenant)
+        ->post(route('searcher.move-out-notices.store'), [
+            'lease_id' => $lease->id,
+            'move_out_date' => now()->addDays(31)->toDateString(),
+            'note' => 'Nahamia Mombasa.',
+        ])
+        ->assertRedirect();
+
+    $notice = Notification::query()
+        ->where('user_id', $tenant->id)
+        ->where('event', 'operational_notice')
+        ->firstOrFail();
+
+    expect($notice->body)->toContain('taarifa yako ya kuhamisha')
+        ->and($notice->subject)->toContain('Taarifa ya kuhamisha');
+});
+
+test('a swahili maintenance status update notifies the tenant', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    [$unit, $lease, $occupant] = portalLease($organization, $property, $owner, $tenant);
+
+    $request = MaintenanceRequest::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $occupant->id,
+        'raised_by' => $tenant->id,
+        'title' => 'Leaking tap',
+        'description' => 'Kitchen tap drips.',
+        'status' => 'opened',
+        'priority' => 'medium',
+        'created_by' => $tenant->id,
+    ]);
+
+    app(UpdateMaintenanceRequest::class)->handle($request, $owner, [
+        'status' => 'in_progress',
+    ]);
+
+    $notice = Notification::query()
+        ->where('user_id', $tenant->id)
+        ->where('event', 'operational_notice')
+        ->firstOrFail();
+
+    expect($notice->body)->toContain('linaendelea');
+});
+
+test('a swahili billing reminder uses the owner language', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now(), 'locale' => 'sw']);
+    $organization = portalOrganization($owner);
+    $plan = Plan::where('price', '>', 0)->firstOrFail();
+
+    $organization->forceFill([
+        'plan_id' => $plan->id,
+        'trial_ends_at' => now()->addDay(),
+    ])->save();
+
+    app(SendBillingReminder::class)->handle($organization->fresh());
+
+    Mail::assertSent(BillingReminderMail::class, function (BillingReminderMail $mail) use ($organization): bool {
+        return str_contains($mail->body, 'Kipindi chako cha bure')
+            && $mail->mailSubject === 'Kikumbusho cha malipo kwa '.$organization->name;
+    });
 });

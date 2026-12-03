@@ -157,6 +157,21 @@ cross-property tenant add, move-out, charges.
 - Profile settings expose the language choice; onboarding asks for it before
   the account is completed.
 
+## 0k. Phase 1k — tenant shell, agreement language and remaining notices (landed)
+
+- Tenant-facing pages now use a dedicated shell with **Home · Payments ·
+  Issues · Profile** on the phone, no staff sidebar and no AI assistant.
+  `/searcher/rentals` is Home, `/searcher/payments` carries balances, payment
+  details and receipts, and receipts render chrome-free for printing.
+- Agreement templates carry a **language** (`en`/`sw`). New organizations ship
+  an English and a Kiswahili starter; existing organizations receive the
+  Kiswahili starter by backfill. The owner can create or edit a template in
+  either language, and the tenant portal renders the stored agreement with its
+  `{{placeholders}}` resolved.
+- Tenant-facing notices now cover the remaining cases: the move-out
+  submission confirmation, billing reminders and maintenance status updates
+  render in the recipient's language.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

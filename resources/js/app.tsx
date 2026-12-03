@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import SetupLayout from '@/layouts/setup-layout';
+import TenantLayout from '@/layouts/tenant-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -17,10 +18,13 @@ createInertiaApp({
             case name === 'organisation/occupants/agreement':
             case name === 'organisation/reports/print':
             case name === 'organisation/inspections/show':
+            case name === 'organisation/payments/receipt':
             case name.startsWith('errors/'):
                 return null;
             case name.startsWith('setup/'):
                 return SetupLayout;
+            case name.startsWith('searcher/'):
+                return TenantLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):

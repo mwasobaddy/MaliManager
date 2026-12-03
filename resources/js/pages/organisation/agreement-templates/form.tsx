@@ -9,11 +9,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import agreementTemplates from '@/routes/tenant/agreement-templates';
 
 type Template = {
     id: number;
     name: string;
+    language: string;
     body_html: string;
     document_name?: string | null;
     document_url?: string | null;
@@ -34,10 +42,12 @@ export default function AgreementTemplateForm({
 }: Props) {
     const form = useForm<{
         name: string;
+        language: string;
         body_html: string;
         agreement_document?: File | null;
     }>({
         name: template?.name ?? '',
+        language: template?.language ?? 'en',
         body_html: template?.body_html ?? '<p></p>',
         agreement_document: null,
     });
@@ -113,6 +123,27 @@ export default function AgreementTemplateForm({
                                 placeholder="Standard residential lease"
                             />
                             <InputError message={form.errors.name} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="language">Language</Label>
+                            <Select
+                                value={form.data.language}
+                                onValueChange={(value) =>
+                                    form.setData('language', value)
+                                }
+                            >
+                                <SelectTrigger id="language">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="en">English</SelectItem>
+                                    <SelectItem value="sw">
+                                        Kiswahili
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <InputError message={form.errors.language} />
                         </div>
 
                         <div className="grid gap-2">

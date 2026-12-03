@@ -30,7 +30,7 @@ class NotificationService extends Service
     /**
      * Deliver a billing reminder about an organization to its owner.
      */
-    public function sendBillingReminder(User $recipient, string $organizationName, string $planName, string $body, ?Organization $organization = null, array $metadata = []): bool
+    public function sendBillingReminder(User $recipient, string $organizationName, string $planName, string $body, ?Organization $organization = null, array $metadata = [], ?string $locale = null): bool
     {
         $channel = $this->resolveChannel($recipient, 'billing_reminder');
 
@@ -59,7 +59,15 @@ class NotificationService extends Service
         $record = $this->record($recipient, $organization, 'billing_reminder', Notification::CHANNEL_MAIL, null, $body, $metadata);
 
         try {
-            Mail::to($recipient->email)->send(new BillingReminderMail($organizationName, $planName, $body));
+            $locale = $this->normalizeLocale($locale ?? $recipient->locale);
+            Mail::to($recipient->email)->send(new BillingReminderMail(
+                organizationName: $organizationName,
+                planName: $planName,
+                body: $body,
+                mailSubject: __('simple.tenant.billing_subject', ['organization' => $organizationName], $locale),
+                mailFooter: __('simple.tenant.billing_footer', [], $locale),
+                mailLocale: $locale,
+            ));
             $this->markSent($record);
 
             return true;

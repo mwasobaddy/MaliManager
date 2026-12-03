@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\AgreementTemplate;
 use App\Models\Property;
 use App\Support\TenancyContext;
@@ -41,6 +42,7 @@ class SaveAgreementTemplateRequest extends FormRequest
                     ->where('property_id', $this->propertyId())
                     ->ignore($this->ignoreId()),
             ],
+            'language' => ['required', 'string', Rule::in(SetLocale::SUPPORTED)],
             'body_html' => ['required', 'string'],
             'agreement_document' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
             'remove_agreement_document' => ['nullable', 'boolean'],

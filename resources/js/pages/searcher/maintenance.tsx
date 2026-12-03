@@ -15,6 +15,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
 import { store as maintenanceStore } from '@/routes/searcher/maintenance';
 
 type RequestRow = {
@@ -42,6 +43,7 @@ export default function SearcherMaintenance({
     activeLeases,
     priorities,
 }: Props) {
+    const t = useT();
     const formRef = useRef<HTMLFormElement>(null);
     const [priority, setPriority] = useState('medium');
     const [leaseId, setLeaseId] = useState<string>(
@@ -83,17 +85,17 @@ export default function SearcherMaintenance({
 
     return (
         <>
-            <Head title="Maintenance" />
+            <Head title={t('tenant.maintenance_title')} />
             <div className="mx-auto flex h-full w-full max-w-3xl flex-1 flex-col gap-6 p-6">
                 <Heading
                     level="h1"
-                    title="Maintenance"
-                    description="Report issues with the units you rent and follow their progress."
+                    title={t('tenant.maintenance_title')}
+                    description={t('tenant.maintenance_subtitle')}
                 />
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Report an issue</CardTitle>
+                        <CardTitle>{t('tenant.report_issue')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <form
@@ -102,13 +104,19 @@ export default function SearcherMaintenance({
                             className="grid gap-4"
                         >
                             <div className="grid gap-2">
-                                <Label htmlFor="lease_id">Rental</Label>
+                                <Label htmlFor="lease_id">
+                                    {t('tenant.rental')}
+                                </Label>
                                 <Select
                                     value={leaseId}
                                     onValueChange={setLeaseId}
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Pick your rental…" />
+                                        <SelectValue
+                                            placeholder={t(
+                                                'tenant.pick_rental',
+                                            )}
+                                        />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {activeLeases.map((lease) => (
@@ -125,30 +133,34 @@ export default function SearcherMaintenance({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="title">What is wrong?</Label>
+                                <Label htmlFor="title">
+                                    {t('tenant.what_is_wrong')}
+                                </Label>
                                 <Input
                                     id="title"
                                     name="title"
-                                    placeholder="e.g. Leaking kitchen tap"
+                                    placeholder={t('tenant.issue_placeholder')}
                                 />
                                 <InputError message={errors.title} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="description">
-                                    Describe the issue
+                                    {t('tenant.describe_issue')}
                                 </Label>
                                 <Textarea
                                     id="description"
                                     name="description"
                                     rows={4}
-                                    placeholder="Tell us what needs to be fixed and where."
+                                    placeholder={t(
+                                        'tenant.describe_placeholder',
+                                    )}
                                 />
                                 <InputError message={errors.description} />
                             </div>
 
                             <div className="grid gap-2 sm:max-w-xs">
-                                <Label>Priority</Label>
+                                <Label>{t('tenant.priority')}</Label>
                                 <Select
                                     value={priority}
                                     onValueChange={setPriority}
@@ -172,7 +184,9 @@ export default function SearcherMaintenance({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="photos">Photos (up to 3)</Label>
+                                <Label htmlFor="photos">
+                                    {t('tenant.photos')}
+                                </Label>
                                 <Input
                                     id="photos"
                                     name="photos[]"
@@ -193,13 +207,12 @@ export default function SearcherMaintenance({
                                     processing || activeLeases.length === 0
                                 }
                             >
-                                Submit request
+                                {t('tenant.submit_request')}
                             </Button>
 
                             {activeLeases.length === 0 && (
                                 <p className="text-sm text-muted-foreground">
-                                    You need an active rental to raise
-                                    maintenance requests.
+                                    {t('tenant.no_active_issue')}
                                 </p>
                             )}
                         </form>
@@ -208,12 +221,12 @@ export default function SearcherMaintenance({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Your requests</CardTitle>
+                        <CardTitle>{t('tenant.your_requests')}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         {requests.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
-                                You have not raised any requests yet.
+                                {t('tenant.no_requests')}
                             </p>
                         ) : (
                             requests.map((item) => (
@@ -229,7 +242,9 @@ export default function SearcherMaintenance({
                                             variant="outline"
                                             className="capitalize"
                                         >
-                                            {item.status.replace('_', ' ')}
+                                            {t(
+                                                `tenant.maintenance_status.${item.status}`,
+                                            )}
                                         </Badge>
                                     </div>
                                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
@@ -245,7 +260,7 @@ export default function SearcherMaintenance({
                                         <span className="capitalize">
                                             {item.priority}
                                         </span>{' '}
-                                        priority
+                                        {t('tenant.priority_suffix')}
                                     </p>
                                 </div>
                             ))

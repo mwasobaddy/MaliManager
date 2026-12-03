@@ -68,6 +68,7 @@ test('a new organization ships the default agreement template', function () {
 
     $template = AgreementTemplate::where('organization_id', $organization->id)
         ->whereNull('property_id')
+        ->where('language', 'en')
         ->firstOrFail();
 
     expect($template->name)->toBe(CreateDefaultAgreementTemplate::NAME)
@@ -84,7 +85,7 @@ test('the default is idempotent and respects an existing org library', function 
     // Creation already shipped one; ensuring again adds nothing.
     app(CreateDefaultAgreementTemplate::class)->ensureForOrg($organization, $owner);
 
-    expect(AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->count())->toBe(1);
+    expect(AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->count())->toBe(2);
 
     // An org with its own template keeps it as the default — no shipped copy.
     $owner2 = User::factory()->create(['onboarded_at' => now()]);
@@ -119,7 +120,7 @@ test('quick add attaches the default agreement with zero template decisions', fu
     ]);
 
     $lease = Lease::where('unit_id', $unitId)->firstOrFail();
-    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->firstOrFail();
+    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->where('language', 'en')->firstOrFail();
 
     expect($lease->agreement_text)->toBe($default->body_html);
 
@@ -135,7 +136,7 @@ test('an untouched full-form editor gets the default but authored text wins', fu
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = agreementOrg($owner);
     $property = agreementProperty($organization, $owner);
-    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->firstOrFail();
+    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->where('language', 'en')->firstOrFail();
 
     $blank = agreementLease($organization, $owner, $property, 'A1', ['agreement_text' => '<p></p>']);
     expect($blank->agreement_text)->toBe($default->body_html);

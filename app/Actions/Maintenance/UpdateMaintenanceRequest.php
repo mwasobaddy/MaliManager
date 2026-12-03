@@ -6,6 +6,7 @@ use App\Actions\Maintenance\Concerns\MaintenanceRequestHelpers;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Services\MaintenanceRequestService;
+use App\Services\NotificationService;
 use App\Services\Service;
 use App\Support\MaintenanceSla;
 use Carbon\CarbonImmutable;
@@ -14,9 +15,13 @@ class UpdateMaintenanceRequest extends Service
 {
     use MaintenanceRequestHelpers;
 
+    public function __construct(private NotificationService $notifications) {}
+
     public function handle(MaintenanceRequest $request, User $actor, array $data): MaintenanceRequest
     {
-        return $this->transaction(function () use ($request, $data) {
+        return $this->transaction(function () use ($request, $data, $actor) {
+            $statusChanged = isset($data['status']) && $data['status'] !== $request->status;
+
             if (isset($data['status']) && $data['status'] !== $request->status) {
                 abort_unless(
                     app(MaintenanceRequestService::class)->canTransition($request->status, $data['status']),
@@ -60,7 +65,38 @@ class UpdateMaintenanceRequest extends Service
                 $request->responded_at = now();
             }
 
-            return $this->save($request);
+            $saved = $this->save($request);
+
+            if ($statusChanged) {
+                $this->notifyRaiser($saved, $actor);
+            }
+
+            return $saved;
         });
+    }
+
+    private function notifyRaiser(MaintenanceRequest $request, User $actor): void
+    {
+        $request->loadMissing(['raiser', 'unit']);
+
+        $raiser = $request->raiser;
+
+        if ($raiser === null || (int) $raiser->id === (int) $actor->id) {
+            return;
+        }
+
+        $locale = $this->notifications->normalizeLocale($raiser->locale);
+        $unit = $request->unit?->name ?? '';
+        $status = __('simple.tenant.maintenance_status.'.$request->status, [], $locale);
+
+        $this->notifications->sendOperationalNotice(
+            $raiser,
+            __('simple.tenant.maintenance_subject', ['unit' => $unit], $locale),
+            __('simple.tenant.maintenance_body', [
+                'unit' => $unit,
+                'status' => $status,
+            ], $locale),
+            route('searcher.maintenance.index'),
+        );
     }
 }

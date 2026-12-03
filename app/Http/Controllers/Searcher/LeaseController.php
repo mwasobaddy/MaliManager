@@ -8,6 +8,7 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Services\RentArrearsService;
+use App\Support\LeaseAgreementTemplate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +51,9 @@ class LeaseController extends Controller
                     'rent_frequency' => $lease->rent_frequency,
                     'currency' => $lease->currency,
                     'deposit' => $lease->deposit,
-                    'agreement_text' => $lease->agreement_text,
+                    'agreement_text' => filled($lease->agreement_text)
+                        ? LeaseAgreementTemplate::render((string) $lease->agreement_text, $lease)
+                        : null,
                     'status' => $lease->status,
                     'duration_in_days' => $lease->durationInDays(),
                     'total_cost' => $lease->totalCost(),

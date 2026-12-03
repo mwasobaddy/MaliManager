@@ -170,7 +170,7 @@ test('a parcel lease without a picked template falls back to the shipped default
         ->assertRedirect(parcelUrl($organization, "/land-parcels/{$parcel->slug}"));
 
     $lease = Lease::where('land_parcel_section_id', $section->id)->firstOrFail();
-    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->firstOrFail();
+    $default = AgreementTemplate::where('organization_id', $organization->id)->whereNull('property_id')->where('language', 'en')->firstOrFail();
 
     expect($lease->agreement_text)->toContain('John Doe')
         ->and($lease->agreement_text)->toContain(number_format(30000, 2))
