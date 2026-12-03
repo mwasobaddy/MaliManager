@@ -9,6 +9,7 @@ use App\Http\Controllers\Tenant\AuditController;
 use App\Http\Controllers\Tenant\BillingController;
 use App\Http\Controllers\Tenant\BranchController;
 use App\Http\Controllers\Tenant\C2bController;
+use App\Http\Controllers\Tenant\CashHandoverController;
 use App\Http\Controllers\Tenant\DepositRefundController;
 use App\Http\Controllers\Tenant\DraftingController;
 use App\Http\Controllers\Tenant\EditorImageController;
@@ -632,6 +633,17 @@ Route::middleware([
             Route::post('/payments', [PaymentController::class, 'store'])
                 ->name('tenant.payments.store');
         });
+
+        // The daily close: a record-only holder (caretaker) submits the
+        // cash they counted; the owner acknowledges it on Money.
+        Route::post('/handovers', [CashHandoverController::class, 'store'])
+            ->middleware('sub-permission:payment.record')
+            ->name('tenant.handovers.store');
+
+        Route::post('/handovers/{handover}/acknowledge', [CashHandoverController::class, 'acknowledge'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('handover')
+            ->name('tenant.handovers.acknowledge');
 
         Route::middleware('sub-permission:payment.manage')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index'])

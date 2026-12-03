@@ -102,6 +102,22 @@ cross-property tenant add, move-out, charges.
 - Home links to Manage charges; the charge list is phone-friendly and keeps
   the same lease-extras source as the Home totals.
 
+## 0g. Phase 1g — caretaker Today and daily handover (landed)
+
+- A record-only staff member (the caretaker) now lands on **Today** instead of
+  the owner Home: units still owing, the payments they recorded today, and a
+  cash close, all scoped to their delegated houses.
+- **Close the day** stores one `cash_handovers` row per caretaker per day with
+  the expected cash, all recorded payments, the counted cash, the discrepancy
+  and an optional note. Owners are notified through the existing operational
+  notice channel.
+- The owner's Money page lists recent handovers with the gap and an
+  **Acknowledge** action; acknowledging marks who saw it and when.
+- **Report an issue** opens a small sheet that posts to the existing
+  maintenance quick-log endpoint.
+- Today never receives portfolio totals; the owner Home, reports and payment
+  settings stay behind their existing permissions.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

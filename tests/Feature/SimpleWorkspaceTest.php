@@ -189,7 +189,7 @@ test('the simple home is a unit grid with this month money and status counts', f
             ->has('units', 2));
 });
 
-test('a caretaker sees the unit grid but never the portfolio totals', function () {
+test('a caretaker lands on today with only their delegated work, never portfolio totals', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = simpleOrganization($owner);
     $property = simpleProperty($organization, $owner);
@@ -201,11 +201,12 @@ test('a caretaker sees the unit grid but never the portfolio totals', function (
         ->get(simpleUrl($organization, '/overview'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('simple/home')
-            ->where('show_totals', false)
-            ->where('summary', null)
-            ->where('total_units', 1)
-            ->has('units', 1));
+            ->component('simple/today')
+            ->missing('summary.expected')
+            ->where('collection_count', 1)
+            ->has('collection', 1)
+            ->where('handover', null)
+            ->has('issue_properties', 1));
 });
 
 test('the tenant book lists active tenancies across houses', function () {

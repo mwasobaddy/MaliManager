@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\SubPermissionKey;
+use App\Models\CashHandover;
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
@@ -176,6 +177,114 @@ class SimpleWorkspaceService extends Service
                 || $user->hasSubPermission($organization, SubPermissionKey::LeaseManage),
             'can_manage_units' => $user->isOwnerOf($organization)
                 || $user->hasSubPermission($organization, SubPermissionKey::UnitCreate),
+        ];
+    }
+
+    /**
+     * The caretaker's day: units they still need to collect from, what
+     * they recorded today, and the cash close. Deliberately no portfolio
+     * totals; every figure is about this one person's work.
+     *
+     * @return array<string, mixed>
+     */
+    public function today(
+        User $user,
+        Organization $organization,
+        ?int $payLeaseId = null,
+        ?int $receiptId = null,
+    ): array {
+        $today = CarbonImmutable::today();
+        $propertyIds = $this->propertyIds($user, $organization);
+        $leases = $this->activeLeases($propertyIds);
+        $balances = $this->arrears->balancesFor($leases);
+        $currency = (string) ($organization->settings['currency'] ?? 'KES');
+
+        $collection = $leases
+            ->map(function (Lease $lease) use ($balances, $currency): array {
+                $balance = $balances[$lease->id] ?? null;
+
+                return [
+                    'lease_id' => $lease->id,
+                    'unit_name' => $lease->unit?->name,
+                    'property_name' => $lease->property?->name,
+                    'tenant_name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+                    'tenant_phone' => $lease->person?->phone,
+                    'outstanding' => $balance['outstanding'] ?? '0.00',
+                    'currency' => (string) ($lease->currency ?? $currency),
+                ];
+            })
+            ->filter(fn (array $row): bool => bccomp($row['outstanding'], '0', 2) === 1)
+            ->sortBy(fn (array $row): string => ($row['property_name'] ?? '').' '.($row['unit_name'] ?? ''))
+            ->values()
+            ->all();
+
+        $myPayments = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->where('created_by', $user->id)
+            ->whereDate('paid_on', $today->toDateString())
+            ->with(['lease.person:id,first_name,last_name', 'lease.unit:id,name', 'lease.property:id,name'])
+            ->orderByDesc('id')
+            ->get();
+
+        $recorded = '0.00';
+        $cash = '0.00';
+        $receivedCount = 0;
+
+        foreach ($myPayments as $payment) {
+            if ($payment->status !== 'received') {
+                continue;
+            }
+
+            $amount = number_format((float) $payment->amount, 2, '.', '');
+            $recorded = bcadd($recorded, $amount, 2);
+            $receivedCount++;
+
+            if ($payment->method === 'cash') {
+                $cash = bcadd($cash, $amount, 2);
+            }
+        }
+
+        $handover = CashHandover::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->whereDate('handover_date', $today->toDateString())
+            ->with('acknowledgedBy:id,name')
+            ->first();
+
+        return [
+            'organization' => $organization->only('id', 'name', 'slug'),
+            'greeting' => Str::before($user->name, ' '),
+            'date_label' => $today->format('l, j F Y'),
+            'currency' => $currency,
+            'collection' => $collection,
+            'collection_count' => count($collection),
+            'summary' => [
+                'cash' => $cash,
+                'recorded' => $recorded,
+                'count' => $receivedCount,
+            ],
+            'payments' => $myPayments->map(fn (Payment $payment): array => [
+                'id' => $payment->id,
+                'tenant_name' => $payment->lease?->person?->full_name,
+                'unit_name' => $payment->lease?->unit?->name,
+                'property_name' => $payment->lease?->property?->name,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'method' => $payment->method,
+                'status' => $payment->status,
+                'reference' => $payment->reference,
+            ])->values()->all(),
+            'handover' => $handover !== null ? $this->handoverRow($handover) : null,
+            'payment_context' => $payLeaseId !== null
+                ? $this->paymentContext($payLeaseId, $propertyIds, $this->period(null, null), $currency)
+                : null,
+            'receipt' => $receiptId !== null
+                ? $this->receipt($receiptId, $organization, $propertyIds)
+                : null,
+            'can_record_payments' => true,
+            'can_report_issue' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::MaintenanceCreate),
+            'issue_properties' => $this->issueProperties($propertyIds),
         ];
     }
 
@@ -391,6 +500,16 @@ class SimpleWorkspaceService extends Service
             ])
             ->all();
 
+        $handovers = CashHandover::query()
+            ->where('organization_id', $organization->id)
+            ->with(['user:id,name', 'acknowledgedBy:id,name'])
+            ->orderByDesc('handover_date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (CashHandover $handover): array => $this->handoverRow($handover))
+            ->all();
+
         return [
             'organization' => $organization->only('id', 'name', 'slug'),
             'currency' => $currency,
@@ -405,6 +524,9 @@ class SimpleWorkspaceService extends Service
                 'rows' => $unmatched,
             ],
             'payments' => $payments,
+            'handovers' => $handovers,
+            'can_acknowledge_handovers' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::PaymentManage),
             'payment_details' => $organization->paymentDetails(),
             'stk_available' => $organization->mpesaSetting?->isConfigured() ?? false,
             'can_setup' => $user->isOwnerOf($organization),
@@ -560,6 +682,57 @@ class SimpleWorkspaceService extends Service
             'outstanding' => $outstanding,
             'currency' => $leases->first()?->currency ?? $currency,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function handoverRow(CashHandover $handover): array
+    {
+        return [
+            'id' => $handover->id,
+            'date' => $handover->handover_date?->toDateString(),
+            'caretaker' => $handover->user?->name,
+            'expected_total' => $handover->expected_total,
+            'recorded_total' => $handover->recorded_total,
+            'counted_total' => $handover->counted_total,
+            'discrepancy' => $handover->discrepancy,
+            'payment_count' => $handover->payment_count,
+            'note' => $handover->note,
+            'status' => $handover->status,
+            'acknowledged' => $handover->isAcknowledged(),
+            'acknowledged_by' => $handover->acknowledgedBy?->name,
+            'acknowledged_at' => $handover->acknowledged_at?->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * @param  list<int>  $propertyIds
+     * @return list<array<string, mixed>>
+     */
+    private function issueProperties(array $propertyIds): array
+    {
+        if ($propertyIds === []) {
+            return [];
+        }
+
+        return Property::query()
+            ->whereIn('id', $propertyIds)
+            ->with(['units' => fn ($query) => $query
+                ->orderBy('name')
+                ->select('id', 'property_id', 'name')])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn (Property $property): array => [
+                'id' => $property->id,
+                'name' => $property->name,
+                'slug' => $property->slug,
+                'units' => $property->units->map(fn (Unit $unit): array => [
+                    'id' => $unit->id,
+                    'name' => $unit->name,
+                ])->all(),
+            ])
+            ->all();
     }
 
     /**

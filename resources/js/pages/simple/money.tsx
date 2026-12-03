@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { AlertTriangle, Banknote, Settings2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format-money';
+import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
 
 type PaymentRow = {
     id: number;
@@ -26,11 +27,27 @@ type UnmatchedRow = {
     paid_on: string | null;
 };
 
+type HandoverRow = {
+    id: number;
+    date: string | null;
+    caretaker: string | null;
+    expected_total: string;
+    recorded_total: string;
+    counted_total: string;
+    discrepancy: string;
+    payment_count: number;
+    note: string | null;
+    acknowledged: boolean;
+    acknowledged_by: string | null;
+};
+
 type Props = {
     currency: string;
     month_label: string;
     summary: { collected: string; count: number };
     unmatched: { count: number; total: string; rows: UnmatchedRow[] };
+    handovers: HandoverRow[];
+    can_acknowledge_handovers: boolean;
     payments: PaymentRow[];
     payment_details: {
         paybill_number: string | null;
@@ -53,6 +70,8 @@ export default function SimpleMoney({
     month_label,
     summary,
     unmatched,
+    handovers,
+    can_acknowledge_handovers,
     payments,
     payment_details,
     stk_available,
@@ -176,6 +195,99 @@ export default function SimpleMoney({
                         </CardContent>
                     </Card>
                 )}
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        Daily handovers
+                    </h2>
+                    {handovers.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                                No handovers yet. Caretakers close their day
+                                from Today.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {handovers.map((handover) => {
+                                const difference = Number(handover.discrepancy);
+
+                                return (
+                                    <div
+                                        key={handover.id}
+                                        className="grid gap-2 p-3 sm:flex sm:items-center sm:gap-3 sm:p-4"
+                                    >
+                                        <div className="min-w-0 sm:flex-1">
+                                            <p className="truncate font-medium">
+                                                {handover.caretaker ??
+                                                    'Caretaker'}{' '}
+                                                · {handover.date}
+                                            </p>
+                                            <p className="truncate text-xs text-muted-foreground">
+                                                {handover.payment_count} payment
+                                                {handover.payment_count === 1
+                                                    ? ''
+                                                    : 's'}
+                                                {' · '}cash{' '}
+                                                {formatMoney(
+                                                    handover.expected_total,
+                                                    currency,
+                                                )}
+                                                {' · '}counted{' '}
+                                                {formatMoney(
+                                                    handover.counted_total,
+                                                    currency,
+                                                )}
+                                                {Math.abs(difference) < 0.005
+                                                    ? ' (matches)'
+                                                    : difference > 0
+                                                      ? ` (${formatMoney(String(difference), currency)} over)`
+                                                      : ` (${formatMoney(String(Math.abs(difference)), currency)} short)`}
+                                            </p>
+                                            {handover.note && (
+                                                <p className="truncate text-xs text-muted-foreground italic">
+                                                    {handover.note}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center justify-between gap-2 sm:justify-end">
+                                            {handover.acknowledged ? (
+                                                <Badge variant="success">
+                                                    Acknowledged
+                                                </Badge>
+                                            ) : can_acknowledge_handovers ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            acknowledgeHandover(
+                                                                handover.id,
+                                                            ).url,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                                preserveState: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    Acknowledge
+                                                </Button>
+                                            ) : (
+                                                <Badge variant="warning">
+                                                    Waiting
+                                                </Badge>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">

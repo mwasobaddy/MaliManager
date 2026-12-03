@@ -1,0 +1,490 @@
+import { Head, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    Banknote,
+    CheckCircle2,
+    ClipboardCheck,
+} from 'lucide-react';
+import type { FormEvent } from 'react';
+import { SimplePaymentSheet } from '@/components/simple-payment-sheet';
+import type { SimplePaymentContext } from '@/components/simple-payment-sheet';
+import { SimpleReceiptSheet } from '@/components/simple-receipt-sheet';
+import type { SimpleReceipt } from '@/components/simple-receipt-sheet';
+import { SimpleReportIssueSheet } from '@/components/simple-report-issue-sheet';
+import type { IssueProperty } from '@/components/simple-report-issue-sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
+import { formatMoney } from '@/lib/format-money';
+import { store as storeHandover } from '@/routes/tenant/handovers';
+
+type CollectionRow = {
+    lease_id: number;
+    unit_name: string | null;
+    property_name: string | null;
+    tenant_name: string;
+    tenant_phone: string | null;
+    outstanding: string;
+    currency: string;
+};
+
+type TodayPayment = {
+    id: number;
+    tenant_name: string | null;
+    unit_name: string | null;
+    property_name: string | null;
+    amount: string;
+    currency: string;
+    method: string;
+    status: string;
+    reference: string | null;
+};
+
+type Handover = {
+    id: number;
+    date: string | null;
+    expected_total: string;
+    recorded_total: string;
+    counted_total: string;
+    discrepancy: string;
+    payment_count: number;
+    note: string | null;
+    acknowledged: boolean;
+    acknowledged_by: string | null;
+};
+
+type Props = {
+    organization: { id: number; name: string; slug: string };
+    greeting: string;
+    date_label: string;
+    currency: string;
+    collection: CollectionRow[];
+    collection_count: number;
+    summary: { cash: string; recorded: string; count: number };
+    payments: TodayPayment[];
+    handover: Handover | null;
+    payment_context: SimplePaymentContext | null;
+    receipt: SimpleReceipt | null;
+    can_record_payments: boolean;
+    can_report_issue: boolean;
+    issue_properties: IssueProperty[];
+};
+
+function methodLabel(method: string): string {
+    return method
+        .split(/[-_]/)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+}
+
+export default function SimpleToday({
+    greeting,
+    date_label,
+    currency,
+    collection,
+    collection_count,
+    summary,
+    payments,
+    handover,
+    payment_context,
+    receipt,
+    can_record_payments,
+    can_report_issue,
+    issue_properties,
+}: Props) {
+    const { query, setOverlayParam } = useOverlayParam();
+    const issueOpen = query.get('issue') === '1';
+
+    const form = useForm({
+        counted_total: handover?.counted_total ?? summary.cash,
+        note: handover?.note ?? '',
+    });
+
+    const counted = Number(form.data.counted_total || 0);
+    const difference = counted - Number(summary.cash || 0);
+    const differenceLabel =
+        Math.abs(difference) < 0.005
+            ? 'Matches the cash recorded'
+            : difference > 0
+              ? `${formatMoney(String(difference), currency)} over`
+              : `${formatMoney(String(Math.abs(difference)), currency)} short`;
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        form.post(storeHandover().url, { preserveScroll: true });
+    }
+
+    return (
+        <>
+            <Head title="Today" />
+
+            <div className="mx-auto w-full max-w-4xl space-y-4 p-4 md:p-6">
+                <header className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Hello, {greeting}
+                        </p>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            Today
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {date_label}
+                        </p>
+                    </div>
+
+                    {can_report_issue && issue_properties.length > 0 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                setOverlayParam('issue', '1', {
+                                    only: ['issue_properties'],
+                                })
+                            }
+                        >
+                            <AlertTriangle className="size-4" />
+                            Report an issue
+                        </Button>
+                    )}
+                </header>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                To collect
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                {collection_count}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                unit{collection_count === 1 ? '' : 's'} still
+                                owing
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                Cash in hand
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                {formatMoney(summary.cash, currency)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                from {summary.count} payment
+                                {summary.count === 1 ? '' : 's'} today
+                            </p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-sm text-muted-foreground">
+                                Recorded today
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tabular-nums">
+                                {formatMoney(summary.recorded, currency)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                cash and M-Pesa
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        Units to collect
+                    </h2>
+                    {collection.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                                Everyone is paid up. Nothing to collect.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {collection.map((row) => (
+                                <div
+                                    key={row.lease_id}
+                                    className="flex items-center gap-3 p-3 sm:p-4"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {row.unit_name ?? 'Unit'} ·{' '}
+                                            {row.tenant_name}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {row.property_name}
+                                            {row.tenant_phone
+                                                ? ` · ${row.tenant_phone}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <span className="shrink-0 text-sm font-medium tabular-nums">
+                                        {formatMoney(
+                                            row.outstanding,
+                                            row.currency,
+                                        )}
+                                    </span>
+                                    {can_record_payments && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() =>
+                                                setOverlayParam(
+                                                    'pay',
+                                                    String(row.lease_id),
+                                                    {
+                                                        only: [
+                                                            'payment_context',
+                                                        ],
+                                                    },
+                                                )
+                                            }
+                                        >
+                                            <Banknote className="size-4" />
+                                            Record
+                                        </Button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        Collected by me today
+                    </h2>
+                    {payments.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                                You have not recorded a payment today.
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {payments.map((payment) => (
+                                <div
+                                    key={payment.id}
+                                    className="flex items-center gap-3 p-3 text-sm sm:p-4"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {payment.tenant_name ??
+                                                'Unmatched payment'}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {payment.unit_name}
+                                            {payment.property_name
+                                                ? ` · ${payment.property_name}`
+                                                : ''}
+                                            {` · ${methodLabel(payment.method)}`}
+                                            {payment.reference
+                                                ? ` · ${payment.reference}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <span className="font-medium tabular-nums">
+                                            {formatMoney(
+                                                payment.amount,
+                                                payment.currency,
+                                            )}
+                                        </span>
+                                        <Badge
+                                            variant={
+                                                payment.status === 'received'
+                                                    ? 'success'
+                                                    : payment.status ===
+                                                        'refunded'
+                                                      ? 'danger'
+                                                      : 'warning'
+                                            }
+                                        >
+                                            {payment.status}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        Close the day
+                    </h2>
+                    <Card>
+                        <CardContent className="space-y-4 pt-6">
+                            {handover?.acknowledged ? (
+                                <>
+                                    <div className="flex items-start gap-2 rounded-lg bg-status-success-bg px-3 py-2 text-sm text-status-success-fg">
+                                        <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                                        <span>
+                                            Acknowledged
+                                            {handover.acknowledged_by
+                                                ? ` by ${handover.acknowledged_by}`
+                                                : ''}
+                                            . Counted{' '}
+                                            {formatMoney(
+                                                handover.counted_total,
+                                                currency,
+                                            )}{' '}
+                                            against{' '}
+                                            {formatMoney(
+                                                handover.expected_total,
+                                                currency,
+                                            )}{' '}
+                                            cash.
+                                        </span>
+                                    </div>
+                                    {handover.note && (
+                                        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                                            {handover.note}
+                                        </p>
+                                    )}
+                                </>
+                            ) : (
+                                <form onSubmit={submit} className="space-y-4">
+                                    <div className="grid gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-muted-foreground">
+                                                Cash recorded by you
+                                            </span>
+                                            <span className="font-medium tabular-nums">
+                                                {formatMoney(
+                                                    summary.cash,
+                                                    currency,
+                                                )}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-muted-foreground">
+                                                All payments recorded
+                                            </span>
+                                            <span className="font-medium tabular-nums">
+                                                {formatMoney(
+                                                    summary.recorded,
+                                                    currency,
+                                                )}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="counted-cash">
+                                            Cash you counted ({currency})
+                                        </Label>
+                                        <Input
+                                            id="counted-cash"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            inputMode="decimal"
+                                            value={form.data.counted_total}
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'counted_total',
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                        {form.errors.counted_total && (
+                                            <p className="text-sm text-destructive">
+                                                {form.errors.counted_total}
+                                            </p>
+                                        )}
+                                        <p className="text-xs text-muted-foreground">
+                                            {differenceLabel}
+                                        </p>
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="handover-note">
+                                            Note{' '}
+                                            <span className="font-normal text-muted-foreground">
+                                                (optional)
+                                            </span>
+                                        </Label>
+                                        <textarea
+                                            id="handover-note"
+                                            value={form.data.note}
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'note',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            rows={2}
+                                            placeholder="Short by KES 200 — tenant paid part in coins…"
+                                            className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                        />
+                                        {form.errors.note && (
+                                            <p className="text-sm text-destructive">
+                                                {form.errors.note}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <Button
+                                        type="submit"
+                                        disabled={form.processing}
+                                        className="w-full"
+                                    >
+                                        <ClipboardCheck className="size-4" />
+                                        {form.processing
+                                            ? 'Closing…'
+                                            : handover
+                                              ? 'Update handover'
+                                              : 'Close day and tell owner'}
+                                    </Button>
+                                </form>
+                            )}
+                        </CardContent>
+                    </Card>
+                </section>
+            </div>
+
+            {payment_context && (
+                <SimplePaymentSheet
+                    context={payment_context}
+                    open
+                    onClose={() =>
+                        setOverlayParam('pay', null, {
+                            only: ['payment_context'],
+                        })
+                    }
+                />
+            )}
+
+            {receipt && (
+                <SimpleReceiptSheet
+                    receipt={receipt}
+                    open
+                    onClose={() =>
+                        setOverlayParam('receipt', null, {
+                            only: ['receipt'],
+                        })
+                    }
+                />
+            )}
+
+            {issueOpen && (
+                <SimpleReportIssueSheet
+                    open
+                    onClose={() =>
+                        setOverlayParam('issue', null, {
+                            only: ['issue_properties'],
+                        })
+                    }
+                    properties={issue_properties}
+                />
+            )}
+        </>
+    );
+}
