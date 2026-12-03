@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
  * Cash payments recorded without a connection wait here until the server
  * accepts them. Every item carries a client UUID, so a replay (or a double
  * tap) resolves to the same payment on the server instead of double-posting.
+ *
+ * localStorage is the page's fast, synchronous view. The same rows are
+ * mirrored to IndexedDB so the service worker can replay them from a
+ * background-sync event when no tab is focused.
  */
 export type OfflinePaymentPayload = {
     client_uuid: string;
@@ -23,14 +27,26 @@ export type OfflinePaymentPayload = {
 
 export type PendingPayment = OfflinePaymentPayload & {
     host: string;
+    created_by: number;
+    csrf_token: string;
     tenant_name: string;
     unit_name: string | null;
     property_name: string | null;
     created_at: string;
+    last_error: string | null;
+    failed_at: string | null;
 };
+
+export type PendingDisplay = Pick<
+    PendingPayment,
+    'tenant_name' | 'unit_name' | 'property_name' | 'created_by'
+>;
 
 const STORAGE_KEY = 'mali.offline-payments.v1';
 const CHANGED_EVENT = 'mali:offline-payments-changed';
+const DB_NAME = 'mali-offline';
+const DB_STORE = 'payments';
+const SW_SYNC_TAG = 'mali-offline-payments';
 
 let syncing = false;
 
@@ -44,6 +60,14 @@ export function newClientUuid(): string {
 
 function host(): string {
     return typeof window === 'undefined' ? '' : window.location.host;
+}
+
+function csrfToken(): string {
+    return (
+        document
+            .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+            ?.getAttribute('content') ?? ''
+    );
 }
 
 function readAll(): PendingPayment[] {
@@ -87,10 +111,7 @@ export function readPendingPayments(): PendingPayment[] {
 
 export function enqueueOfflinePayment(
     payload: OfflinePaymentPayload,
-    display: Pick<
-        PendingPayment,
-        'tenant_name' | 'unit_name' | 'property_name'
-    >,
+    display: PendingDisplay,
 ): PendingPayment {
     const existing = readAll().find(
         (item) => item.client_uuid === payload.client_uuid,
@@ -103,33 +124,123 @@ export function enqueueOfflinePayment(
     const pending: PendingPayment = {
         ...payload,
         ...display,
+        csrf_token: csrfToken(),
         recorded_offline_at:
             payload.recorded_offline_at ?? new Date().toISOString(),
         host: host(),
         created_at: new Date().toISOString(),
+        last_error: null,
+        failed_at: null,
     };
 
     writeAll([...readAll(), pending]);
+    void mirrorToIndexedDb(pending);
+    void requestBackgroundSync();
 
     return pending;
 }
 
-function removePending(clientUuid: string): void {
-    writeAll(readAll().filter((item) => item.client_uuid !== clientUuid));
-}
-
-function csrfToken(): string {
-    return (
-        document
-            .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-            ?.getAttribute('content') ?? ''
+function updatePending(
+    clientUuid: string,
+    patch: Partial<PendingPayment>,
+): void {
+    writeAll(
+        readAll().map((item) =>
+            item.client_uuid === clientUuid ? { ...item, ...patch } : item,
+        ),
     );
 }
 
+export function discardPending(clientUuid: string): void {
+    writeAll(readAll().filter((item) => item.client_uuid !== clientUuid));
+    void deleteFromIndexedDb(clientUuid);
+}
+
+export function clearFailed(): void {
+    writeAll(
+        readAll().map((item) => ({
+            ...item,
+            last_error: null,
+            failed_at: null,
+        })),
+    );
+}
+
+function requestBackgroundSync(): void {
+    if (!('serviceWorker' in navigator)) {
+        return;
+    }
+
+    void navigator.serviceWorker.ready
+        .then((registration) => {
+            const sync = (
+                registration as ServiceWorkerRegistration & {
+                    sync?: { register: (tag: string) => Promise<void> };
+                }
+            ).sync;
+
+            return sync?.register(SW_SYNC_TAG);
+        })
+        .catch(() => undefined);
+}
+
+function openDatabase(): Promise<IDBDatabase | null> {
+    return new Promise((resolve) => {
+        if (typeof indexedDB === 'undefined') {
+            resolve(null);
+
+            return;
+        }
+
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = () => {
+            request.result.createObjectStore(DB_STORE, {
+                keyPath: 'client_uuid',
+            });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+    });
+}
+
+async function mirrorToIndexedDb(item: PendingPayment): Promise<void> {
+    const db = await openDatabase();
+
+    if (db === null) {
+        return;
+    }
+
+    await new Promise<void>((resolve) => {
+        const transaction = db.transaction(DB_STORE, 'readwrite');
+        transaction.objectStore(DB_STORE).put(item);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => resolve();
+    });
+    db.close();
+}
+
+async function deleteFromIndexedDb(clientUuid: string): Promise<void> {
+    const db = await openDatabase();
+
+    if (db === null) {
+        return;
+    }
+
+    await new Promise<void>((resolve) => {
+        const transaction = db.transaction(DB_STORE, 'readwrite');
+        transaction.objectStore(DB_STORE).delete(clientUuid);
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => resolve();
+    });
+    db.close();
+}
+
 /**
- * Replay the current host's queue in order. Invalid rows (422) are dropped
- * because they can never succeed; network failures and server errors stay
- * queued for the next attempt.
+ * Replay the current host's queue in order. Rows already marked failed are
+ * skipped until the user retries them. Validation failures stay in the queue
+ * with their reason; network and server failures stay pending for the next
+ * online event or manual sync.
  */
 export async function syncPendingPayments(): Promise<{
     synced: number;
@@ -139,10 +250,12 @@ export async function syncPendingPayments(): Promise<{
         return { synced: 0, remaining: readPendingPayments().length };
     }
 
-    const items = readPendingPayments();
+    const items = readPendingPayments().filter(
+        (item) => item.failed_at === null,
+    );
 
     if (items.length === 0) {
-        return { synced: 0, remaining: 0 };
+        return { synced: 0, remaining: readPendingPayments().length };
     }
 
     syncing = true;
@@ -157,20 +270,35 @@ export async function syncPendingPayments(): Promise<{
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken(),
+                        'X-CSRF-TOKEN': item.csrf_token || csrfToken(),
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                     body: JSON.stringify(item),
                 });
 
                 if (response.ok) {
-                    removePending(item.client_uuid);
+                    discardPending(item.client_uuid);
                     synced++;
                 } else if (response.status === 422) {
-                    removePending(item.client_uuid);
+                    const data = (await response.json()) as {
+                        errors?: Record<string, string | string[]>;
+                    };
+                    const first = Object.values(data.errors ?? {})[0];
+                    updatePending(item.client_uuid, {
+                        failed_at: new Date().toISOString(),
+                        last_error: Array.isArray(first)
+                            ? (first[0] ?? 'The payment was rejected.')
+                            : (first ?? 'The payment was rejected.'),
+                    });
+                } else {
+                    updatePending(item.client_uuid, {
+                        last_error: `The server returned ${response.status}.`,
+                    });
                 }
             } catch {
-                // Stay queued; the next online event or manual sync retries.
+                updatePending(item.client_uuid, {
+                    last_error: 'The network is unavailable.',
+                });
             }
         }
     } finally {
@@ -206,25 +334,47 @@ export function usePendingPayments() {
         return result;
     }, [refresh]);
 
+    const retryFailed = useCallback(async () => {
+        clearFailed();
+        refresh();
+
+        return syncNow();
+    }, [refresh, syncNow]);
+
     useEffect(() => {
         const onChanged = () => refresh();
         const onOnline = () => {
             void syncNow();
         };
+        const onBackgroundSync = (event: MessageEvent) => {
+            if (event.data?.type === 'offline-payments-synced') {
+                refresh();
+                router.reload();
+            }
+        };
 
         window.addEventListener(CHANGED_EVENT, onChanged);
         window.addEventListener('online', onOnline);
+        navigator.serviceWorker?.addEventListener('message', onBackgroundSync);
 
         return () => {
             window.removeEventListener(CHANGED_EVENT, onChanged);
             window.removeEventListener('online', onOnline);
+            navigator.serviceWorker?.removeEventListener(
+                'message',
+                onBackgroundSync,
+            );
         };
     }, [refresh, syncNow]);
 
     return {
         items,
+        pending: items.filter((item) => item.failed_at === null),
+        failed: items.filter((item) => item.failed_at !== null),
         count: items.length,
         syncing: isSyncing,
         syncNow,
+        retryFailed,
+        discard: discardPending,
     };
 }

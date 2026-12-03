@@ -3,8 +3,10 @@
 namespace App\Actions\Payments;
 
 use App\Actions\Payments\Concerns\PaymentHelpers;
+use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\PaymentService;
 use App\Services\Service;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -29,7 +31,7 @@ class CreatePayment extends Service
         }
 
         try {
-            return $this->transaction(function () use ($actor, $organizationId, $data, $clientUuid) {
+            $payment = $this->transaction(function () use ($actor, $organizationId, $data, $clientUuid) {
                 $lease = app(PaymentService::class)->resolveLease($data + ['organization_id' => $organizationId]);
 
                 $payment = new Payment([
@@ -71,5 +73,39 @@ class CreatePayment extends Service
 
             throw $exception;
         }
+
+        if ($payment->wasRecentlyCreated && $payment->recorded_offline_at !== null) {
+            $this->notifyOfflineSync($payment, $organizationId);
+        }
+
+        return $payment;
+    }
+
+    private function notifyOfflineSync(Payment $payment, int $organizationId): void
+    {
+        $organization = Organization::query()->find($organizationId);
+
+        if ($organization === null) {
+            return;
+        }
+
+        $payment->loadMissing(['lease.person', 'lease.unit']);
+
+        $tenant = $payment->lease?->person?->full_name ?? 'A tenant';
+        $unit = $payment->lease?->unit?->name ?? 'unit';
+
+        app(NotificationService::class)->notifyOwners(
+            $organization,
+            __('simple.tenant.offline_synced_subject', ['tenant' => $tenant], 'en'),
+            __('simple.tenant.offline_synced_body', [
+                'tenant' => $tenant,
+                'currency' => $payment->currency,
+                'amount' => $payment->amount,
+                'unit' => $unit,
+                'recorded_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                'synced_at' => $payment->created_at?->toDateTimeString(),
+            ], 'en'),
+            route('tenant.payments.index'),
+        );
     }
 }

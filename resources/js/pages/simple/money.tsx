@@ -39,6 +39,9 @@ type HandoverRow = {
     caretaker: string | null;
     expected_total: string;
     recorded_total: string;
+    offline_cash_total: string;
+    offline_recorded_total: string;
+    offline_payment_count: number;
     counted_total: string;
     discrepancy: string;
     payment_count: number;
@@ -289,6 +292,20 @@ export default function SimpleMoney({
                                                                 ),
                                                 })}
                                             </p>
+                                            {handover.offline_payment_count >
+                                                0 && (
+                                                <p className="truncate text-xs text-status-warning-fg">
+                                                    {t(
+                                                        'money.offline_included',
+                                                        {
+                                                            amount: formatMoney(
+                                                                handover.offline_cash_total,
+                                                                currency,
+                                                            ),
+                                                        },
+                                                    )}
+                                                </p>
+                                            )}
                                             {handover.note && (
                                                 <p className="truncate text-xs text-muted-foreground italic">
                                                     {handover.note}

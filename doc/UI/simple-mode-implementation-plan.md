@@ -186,6 +186,21 @@ cross-property tenant add, move-out, charges.
 - The JSON payment endpoint returns the payment id (and a duplicate flag) so
   the sheet and the replay queue can both open the receipt.
 
+## 0m. Phase 1m — offline handover integrity and background sync (landed)
+
+- Today includes the caretaker's **pending offline cash** in the cash-in-hand
+  and recorded figures, and the close-day form sends the offline totals. The
+  handover stores them separately, so the owner sees what was included before
+  the queue reached the server.
+- The queue is mirrored to IndexedDB and a minimal service worker replays it
+  on a Background Sync event when no tab is focused. The existing online event
+  remains the fallback.
+- Invalid rows stay in the queue with the server's reason and **Retry** and
+  **Discard** actions instead of disappearing.
+- When an offline payment finally reaches the server, owners get an
+  operational notice naming the tenant, unit, amount, offline time and sync
+  time.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

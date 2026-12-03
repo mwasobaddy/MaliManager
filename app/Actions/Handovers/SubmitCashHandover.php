@@ -45,10 +45,18 @@ class SubmitCashHandover extends Service
             }
         }
 
+        $offlineCash = number_format((float) ($data['offline_cash_total'] ?? 0), 2, '.', '');
+        $offlineRecorded = number_format((float) ($data['offline_recorded_total'] ?? 0), 2, '.', '');
+        $offlineCount = (int) ($data['offline_payment_count'] ?? 0);
+
+        $cash = bcadd($cash, $offlineCash, 2);
+        $recorded = bcadd($recorded, $offlineRecorded, 2);
+        $count = $payments->count() + $offlineCount;
+
         $counted = number_format((float) $data['counted_total'], 2, '.', '');
         $discrepancy = bcsub($counted, $cash, 2);
 
-        $handover = $this->transaction(function () use ($actor, $organization, $date, $recorded, $cash, $counted, $discrepancy, $payments, $data): CashHandover {
+        $handover = $this->transaction(function () use ($actor, $organization, $date, $recorded, $cash, $counted, $discrepancy, $data, $offlineCash, $offlineRecorded, $offlineCount, $count): CashHandover {
             $handover = CashHandover::query()->firstOrNew([
                 'organization_id' => $organization->id,
                 'user_id' => $actor->id,
@@ -58,9 +66,12 @@ class SubmitCashHandover extends Service
             $handover->fill([
                 'expected_total' => $cash,
                 'recorded_total' => $recorded,
+                'offline_cash_total' => $offlineCash,
+                'offline_recorded_total' => $offlineRecorded,
                 'counted_total' => $counted,
                 'discrepancy' => $discrepancy,
-                'payment_count' => $payments->count(),
+                'payment_count' => $count,
+                'offline_payment_count' => $offlineCount,
                 'note' => $data['note'] ?? null,
                 'status' => CashHandover::STATUS_SUBMITTED,
                 'acknowledged_by' => null,
@@ -73,7 +84,7 @@ class SubmitCashHandover extends Service
         app(NotificationService::class)->notifyOwners(
             $organization,
             'Cash handover from '.$actor->name,
-            $this->message($actor, $date, $currency, $recorded, $cash, $counted, $discrepancy, $payments->count(), $data['note'] ?? null),
+            $this->message($actor, $date, $currency, $recorded, $cash, $counted, $discrepancy, $count, $offlineCount, $offlineCash, $data['note'] ?? null),
             route('tenant.payments.index'),
         );
 
@@ -89,6 +100,8 @@ class SubmitCashHandover extends Service
         string $counted,
         string $discrepancy,
         int $count,
+        int $offlineCount,
+        string $offlineCash,
         ?string $note,
     ): string {
         $difference = bccomp($discrepancy, '0', 2) === 0
@@ -111,6 +124,16 @@ class SubmitCashHandover extends Service
             $counted,
             $difference,
         );
+
+        if ($offlineCount > 0) {
+            $body .= sprintf(
+                ' Includes %s %s from %d payment%s recorded offline and still syncing.',
+                $currency,
+                $offlineCash,
+                $offlineCount,
+                $offlineCount === 1 ? '' : 's',
+            );
+        }
 
         if (filled($note)) {
             $body .= ' Note: '.$note;

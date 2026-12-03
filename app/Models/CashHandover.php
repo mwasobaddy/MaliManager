@@ -17,9 +17,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon $handover_date
  * @property string $expected_total
  * @property string $recorded_total
+ * @property string $offline_cash_total
+ * @property string $offline_recorded_total
  * @property string $counted_total
  * @property string $discrepancy
  * @property int $payment_count
+ * @property int $offline_payment_count
  * @property string|null $note
  * @property string $status
  * @property int|null $acknowledged_by
@@ -37,9 +40,12 @@ class CashHandover extends Model
         'handover_date',
         'expected_total',
         'recorded_total',
+        'offline_cash_total',
+        'offline_recorded_total',
         'counted_total',
         'discrepancy',
         'payment_count',
+        'offline_payment_count',
         'note',
         'status',
         'acknowledged_by',
@@ -52,9 +58,12 @@ class CashHandover extends Model
             'handover_date' => 'date',
             'expected_total' => 'decimal:2',
             'recorded_total' => 'decimal:2',
+            'offline_cash_total' => 'decimal:2',
+            'offline_recorded_total' => 'decimal:2',
             'counted_total' => 'decimal:2',
             'discrepancy' => 'decimal:2',
             'payment_count' => 'integer',
+            'offline_payment_count' => 'integer',
             'acknowledged_at' => 'datetime',
         ];
     }

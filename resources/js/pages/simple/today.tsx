@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Banknote,
@@ -21,6 +21,7 @@ import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatDateTime } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
+import { usePendingPayments } from '@/lib/offline-payments';
 import { store as storeHandover } from '@/routes/tenant/handovers';
 
 type CollectionRow = {
@@ -52,6 +53,9 @@ type Handover = {
     date: string | null;
     expected_total: string;
     recorded_total: string;
+    offline_cash_total: string;
+    offline_recorded_total: string;
+    offline_payment_count: number;
     counted_total: string;
     discrepancy: string;
     payment_count: number;
@@ -94,15 +98,37 @@ export default function SimpleToday({
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
+    const { auth } = usePage<{ auth: { user: { id: number } } }>().props;
+    const { items: queuedPayments } = usePendingPayments();
     const issueOpen = query.get('issue') === '1';
 
+    const today = new Date().toISOString().slice(0, 10);
+    const pendingToday = queuedPayments.filter(
+        (payment) =>
+            payment.created_by === auth.user.id &&
+            payment.paid_on === today &&
+            payment.failed_at === null,
+    );
+    const pendingCash = pendingToday
+        .filter((payment) => payment.method === 'cash')
+        .reduce((total, payment) => total + Number(payment.amount), 0)
+        .toFixed(2);
+    const pendingRecorded = pendingToday
+        .reduce((total, payment) => total + Number(payment.amount), 0)
+        .toFixed(2);
+    const displayCash = (Number(summary.cash) + Number(pendingCash)).toFixed(2);
+    const displayRecorded = (
+        Number(summary.recorded) + Number(pendingRecorded)
+    ).toFixed(2);
+    const displayCount = summary.count + pendingToday.length;
+
     const form = useForm({
-        counted_total: handover?.counted_total ?? summary.cash,
+        counted_total: handover?.counted_total ?? '',
         note: handover?.note ?? '',
     });
 
-    const counted = Number(form.data.counted_total || 0);
-    const difference = counted - Number(summary.cash || 0);
+    const counted = Number(form.data.counted_total || displayCash);
+    const difference = counted - Number(displayCash || 0);
     const differenceLabel =
         Math.abs(difference) < 0.005
             ? t('today.matches_cash')
@@ -116,6 +142,13 @@ export default function SimpleToday({
 
     function submit(event: FormEvent) {
         event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            counted_total: counted,
+            offline_cash_total: pendingCash,
+            offline_recorded_total: pendingRecorded,
+            offline_payment_count: pendingToday.length,
+        }));
         form.post(storeHandover().url, { preserveScroll: true });
     }
 
@@ -177,13 +210,13 @@ export default function SimpleToday({
                                 {t('today.cash_in_hand')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
-                                {formatMoney(summary.cash, currency)}
+                                {formatMoney(displayCash, currency)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {t(
                                     'today.from_payments',
-                                    { count: summary.count },
-                                    summary.count,
+                                    { count: displayCount },
+                                    displayCount,
                                 )}
                             </p>
                         </CardContent>
@@ -194,7 +227,7 @@ export default function SimpleToday({
                                 {t('today.recorded_today')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
-                                {formatMoney(summary.recorded, currency)}
+                                {formatMoney(displayRecorded, currency)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {t('today.cash_and_mpesa')}
@@ -362,6 +395,21 @@ export default function SimpleToday({
                                             })}
                                         </span>
                                     </div>
+                                    {handover.offline_payment_count > 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            {t(
+                                                'today.pending_included',
+                                                {
+                                                    amount: formatMoney(
+                                                        handover.offline_cash_total,
+                                                        currency,
+                                                    ),
+                                                    count: handover.offline_payment_count,
+                                                },
+                                                handover.offline_payment_count,
+                                            )}
+                                        </p>
+                                    )}
                                     {handover.note && (
                                         <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
                                             {handover.note}
@@ -379,7 +427,7 @@ export default function SimpleToday({
                                             </span>
                                             <span className="font-medium tabular-nums">
                                                 {formatMoney(
-                                                    summary.cash,
+                                                    displayCash,
                                                     currency,
                                                 )}
                                             </span>
@@ -392,12 +440,28 @@ export default function SimpleToday({
                                             </span>
                                             <span className="font-medium tabular-nums">
                                                 {formatMoney(
-                                                    summary.recorded,
+                                                    displayRecorded,
                                                     currency,
                                                 )}
                                             </span>
                                         </div>
                                     </div>
+
+                                    {pendingToday.length > 0 && (
+                                        <p className="rounded-lg bg-brand-primary-100 px-3 py-2 text-xs text-primary-text">
+                                            {t(
+                                                'today.pending_included',
+                                                {
+                                                    amount: formatMoney(
+                                                        pendingCash,
+                                                        currency,
+                                                    ),
+                                                    count: pendingToday.length,
+                                                },
+                                                pendingToday.length,
+                                            )}
+                                        </p>
+                                    )}
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="counted-cash">
@@ -410,6 +474,7 @@ export default function SimpleToday({
                                             min="0"
                                             step="0.01"
                                             inputMode="decimal"
+                                            placeholder={displayCash}
                                             value={form.data.counted_total}
                                             onChange={(event) =>
                                                 form.setData(

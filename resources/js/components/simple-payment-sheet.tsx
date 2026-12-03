@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Banknote, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -11,12 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
-import {
-    enqueueOfflinePayment,
-    newClientUuid
-    
-} from '@/lib/offline-payments';
-import type {OfflinePaymentPayload} from '@/lib/offline-payments';
+import { enqueueOfflinePayment, newClientUuid } from '@/lib/offline-payments';
+import type { OfflinePaymentPayload } from '@/lib/offline-payments';
 import { cn } from '@/lib/utils';
 import { overview as overviewIndex } from '@/routes/tenant';
 import { store as storePaymentRoute } from '@/routes/tenant/payments';
@@ -49,6 +45,7 @@ const METHODS = [
 
 export function SimplePaymentSheet({ context, open, onClose }: Props) {
     const t = useT();
+    const { auth } = usePage<{ auth: { user: { id: number } } }>().props;
     const [submitting, setSubmitting] = useState(false);
     const [clientUuid] = useState(() => newClientUuid());
     const form = useForm({
@@ -99,6 +96,7 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
             tenant_name: context.tenant_name,
             unit_name: context.unit_name,
             property_name: context.property_name,
+            created_by: auth.user.id,
         };
 
         if (!navigator.onLine) {
