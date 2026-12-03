@@ -6,6 +6,7 @@ import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import { update as updateCharge } from '@/routes/tenant/charges';
 
 export type SimpleChargeRow = {
@@ -31,6 +32,7 @@ type Props = {
 };
 
 export function SimpleEditChargeSheet({ charge, open, onClose }: Props) {
+    const t = useT();
     const form = useForm({
         name: charge.name,
         amount: charge.amount,
@@ -51,14 +53,16 @@ export function SimpleEditChargeSheet({ charge, open, onClose }: Props) {
                     onClose();
                 }
             }}
-            title="Edit charge"
-            description={`${charge.unit_name ?? 'Unit'} · ${charge.tenant_name ?? 'Tenant'}`}
+            title={t('sheet.edit_charge')}
+            description={`${charge.unit_name ?? t('sheet.unit')} · ${charge.tenant_name ?? t('sheet.tenant')}`}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Saving…' : 'Save charge',
+                            label: form.processing
+                                ? t('common.saving')
+                                : t('sheet.save_charge'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-edit-charge-form',

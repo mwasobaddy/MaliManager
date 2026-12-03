@@ -5,6 +5,7 @@ import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import { store as storePropertyRoute } from '@/routes/tenant/properties';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function SimpleAddHouseSheet({ open, onClose }: Props) {
+    const t = useT();
     const form = useForm({
         name: '',
         city: '',
@@ -31,17 +33,19 @@ export function SimpleAddHouseSheet({ open, onClose }: Props) {
             open={open}
             onOpenChange={(next) => {
                 if (!next) {
-onClose();
-}
+                    onClose();
+                }
             }}
-            title="Add a house"
-            description="The name and area are enough. Units and tenants can follow."
+            title={t('sheet.add_house')}
+            description={t('sheet.add_house_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Adding…' : 'Add house',
+                            label: form.processing
+                                ? t('sheet.adding')
+                                : t('sheet.add_house'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-add-house-form',

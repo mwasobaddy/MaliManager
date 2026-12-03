@@ -8,6 +8,7 @@ import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { moveOut as moveOutOccupant } from '@/routes/tenant/occupants';
 
@@ -39,9 +40,14 @@ type Props = {
     context: SimpleMoveOutContext;
 };
 
-const STEPS = ['Tenancy', 'Deposit', 'Confirm'];
+const STEPS = [
+    'sheet.move_out_step_tenancy',
+    'sheet.move_out_step_deposit',
+    'sheet.move_out_step_confirm',
+];
 
 export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
+    const t = useT();
     const [step, setStep] = useState(1);
     const form = useForm({ password: '' });
 
@@ -74,8 +80,8 @@ export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
                     close();
                 }
             }}
-            title={`Move out ${context.name}`}
-            description="Review the tenancy, the deposit and then confirm. History is kept."
+            title={t('sheet.move_out_title', { name: context.name })}
+            description={t('sheet.move_out_hint')}
             footer={
                 <OverlayFooter
                     onCancel={step === 1 ? close : () => setStep(step - 1)}
@@ -84,7 +90,7 @@ export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
                         step < 3
                             ? [
                                   {
-                                      label: 'Continue',
+                                      label: t('common.continue'),
                                       tone: 'primary',
                                       onClick: () => setStep(step + 1),
                                   },
@@ -92,8 +98,8 @@ export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
                             : [
                                   {
                                       label: form.processing
-                                          ? 'Moving out…'
-                                          : 'Move out',
+                                          ? t('sheet.moving_out')
+                                          : t('sheet.move_out'),
                                       tone: 'danger',
                                       type: 'submit',
                                       form: 'simple-move-out-form',
@@ -113,7 +119,7 @@ export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
 
                         return (
                             <li
-                                key={label}
+                                key={t(label)}
                                 className="flex flex-1 items-center gap-2"
                             >
                                 <span
@@ -142,7 +148,7 @@ export function SimpleMoveOutSheet({ open, onClose, context }: Props) {
                                             : 'text-muted-foreground',
                                     )}
                                 >
-                                    {label}
+                                    {t(label)}
                                 </span>
                             </li>
                         );

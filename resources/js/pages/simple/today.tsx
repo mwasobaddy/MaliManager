@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { store as storeHandover } from '@/routes/tenant/handovers';
 
 type CollectionRow = {
@@ -73,13 +74,6 @@ type Props = {
     issue_properties: IssueProperty[];
 };
 
-function methodLabel(method: string): string {
-    return method
-        .split(/[-_]/)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ');
-}
-
 export default function SimpleToday({
     greeting,
     date_label,
@@ -95,6 +89,7 @@ export default function SimpleToday({
     can_report_issue,
     issue_properties,
 }: Props) {
+    const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const issueOpen = query.get('issue') === '1';
 
@@ -107,10 +102,14 @@ export default function SimpleToday({
     const difference = counted - Number(summary.cash || 0);
     const differenceLabel =
         Math.abs(difference) < 0.005
-            ? 'Matches the cash recorded'
+            ? t('today.matches_cash')
             : difference > 0
-              ? `${formatMoney(String(difference), currency)} over`
-              : `${formatMoney(String(Math.abs(difference)), currency)} short`;
+              ? t('today.over', {
+                    amount: formatMoney(String(difference), currency),
+                })
+              : t('today.short', {
+                    amount: formatMoney(String(Math.abs(difference)), currency),
+                });
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -119,16 +118,16 @@ export default function SimpleToday({
 
     return (
         <>
-            <Head title="Today" />
+            <Head title={t('today.title')} />
 
             <div className="mx-auto w-full max-w-4xl space-y-4 p-4 md:p-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p className="text-sm text-muted-foreground">
-                            Hello, {greeting}
+                            {t('today.hello', { name: greeting })}
                         </p>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Today
+                            {t('today.title')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {date_label}
@@ -146,7 +145,7 @@ export default function SimpleToday({
                             }
                         >
                             <AlertTriangle className="size-4" />
-                            Report an issue
+                            {t('today.report_issue')}
                         </Button>
                     )}
                 </header>
@@ -155,41 +154,47 @@ export default function SimpleToday({
                     <Card>
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
-                                To collect
+                                {t('today.to_collect')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
                                 {collection_count}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                unit{collection_count === 1 ? '' : 's'} still
-                                owing
+                                {t(
+                                    'today.units_owing',
+                                    { count: collection_count },
+                                    collection_count,
+                                )}
                             </p>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
-                                Cash in hand
+                                {t('today.cash_in_hand')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
                                 {formatMoney(summary.cash, currency)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                from {summary.count} payment
-                                {summary.count === 1 ? '' : 's'} today
+                                {t(
+                                    'today.from_payments',
+                                    { count: summary.count },
+                                    summary.count,
+                                )}
                             </p>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
-                                Recorded today
+                                {t('today.recorded_today')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
                                 {formatMoney(summary.recorded, currency)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                cash and M-Pesa
+                                {t('today.cash_and_mpesa')}
                             </p>
                         </CardContent>
                     </Card>
@@ -197,12 +202,12 @@ export default function SimpleToday({
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">
-                        Units to collect
+                        {t('today.units_to_collect')}
                     </h2>
                     {collection.length === 0 ? (
                         <Card>
                             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                                Everyone is paid up. Nothing to collect.
+                                {t('today.everyone_paid')}
                             </CardContent>
                         </Card>
                     ) : (
@@ -247,7 +252,7 @@ export default function SimpleToday({
                                             }
                                         >
                                             <Banknote className="size-4" />
-                                            Record
+                                            {t('today.record')}
                                         </Button>
                                     )}
                                 </div>
@@ -258,12 +263,12 @@ export default function SimpleToday({
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">
-                        Collected by me today
+                        {t('today.collected_by_me')}
                     </h2>
                     {payments.length === 0 ? (
                         <Card>
                             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                                You have not recorded a payment today.
+                                {t('today.no_payments')}
                             </CardContent>
                         </Card>
                     ) : (
@@ -283,7 +288,7 @@ export default function SimpleToday({
                                             {payment.property_name
                                                 ? ` · ${payment.property_name}`
                                                 : ''}
-                                            {` · ${methodLabel(payment.method)}`}
+                                            {` · ${t(`method.${payment.method}`)}`}
                                             {payment.reference
                                                 ? ` · ${payment.reference}`
                                                 : ''}
@@ -326,21 +331,21 @@ export default function SimpleToday({
                                     <div className="flex items-start gap-2 rounded-lg bg-status-success-bg px-3 py-2 text-sm text-status-success-fg">
                                         <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
                                         <span>
-                                            Acknowledged
+                                            {t('today.acknowledged')}
                                             {handover.acknowledged_by
-                                                ? ` by ${handover.acknowledged_by}`
+                                                ? ` ${t('common.by')} ${handover.acknowledged_by}`
                                                 : ''}
-                                            . Counted{' '}
-                                            {formatMoney(
-                                                handover.counted_total,
-                                                currency,
-                                            )}{' '}
-                                            against{' '}
-                                            {formatMoney(
-                                                handover.expected_total,
-                                                currency,
-                                            )}{' '}
-                                            cash.
+                                            .{' '}
+                                            {t('today.counted_against', {
+                                                counted: formatMoney(
+                                                    handover.counted_total,
+                                                    currency,
+                                                ),
+                                                expected: formatMoney(
+                                                    handover.expected_total,
+                                                    currency,
+                                                ),
+                                            })}
                                         </span>
                                     </div>
                                     {handover.note && (
@@ -354,7 +359,9 @@ export default function SimpleToday({
                                     <div className="grid gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="text-muted-foreground">
-                                                Cash recorded by you
+                                                {t(
+                                                    'today.cash_recorded_by_you',
+                                                )}
                                             </span>
                                             <span className="font-medium tabular-nums">
                                                 {formatMoney(
@@ -365,7 +372,9 @@ export default function SimpleToday({
                                         </div>
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="text-muted-foreground">
-                                                All payments recorded
+                                                {t(
+                                                    'today.all_payments_recorded',
+                                                )}
                                             </span>
                                             <span className="font-medium tabular-nums">
                                                 {formatMoney(
@@ -378,7 +387,8 @@ export default function SimpleToday({
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="counted-cash">
-                                            Cash you counted ({currency})
+                                            {t('today.cash_you_counted')} (
+                                            {currency})
                                         </Label>
                                         <Input
                                             id="counted-cash"
@@ -406,9 +416,9 @@ export default function SimpleToday({
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="handover-note">
-                                            Note{' '}
+                                            {t('common.note')}{' '}
                                             <span className="font-normal text-muted-foreground">
-                                                (optional)
+                                                ({t('common.optional')})
                                             </span>
                                         </Label>
                                         <textarea
@@ -421,7 +431,9 @@ export default function SimpleToday({
                                                 )
                                             }
                                             rows={2}
-                                            placeholder="Short by KES 200 — tenant paid part in coins…"
+                                            placeholder={t(
+                                                'today.note_placeholder',
+                                            )}
                                             className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                         />
                                         {form.errors.note && (
@@ -438,10 +450,10 @@ export default function SimpleToday({
                                     >
                                         <ClipboardCheck className="size-4" />
                                         {form.processing
-                                            ? 'Closing…'
+                                            ? t('today.closing')
                                             : handover
-                                              ? 'Update handover'
-                                              : 'Close day and tell owner'}
+                                              ? t('today.update_button')
+                                              : t('today.close_button')}
                                     </Button>
                                 </form>
                             )}

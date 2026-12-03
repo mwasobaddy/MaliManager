@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { overview as overviewIndex } from '@/routes/tenant';
 import {
     destroy as destroyCharge,
@@ -18,11 +19,12 @@ type Props = {
     currency: string;
 };
 
-function kindLabel(kind: string): string {
-    return kind === 'fixed' ? 'Every month' : 'One time';
+function kindLabel(kind: string, t: ReturnType<typeof useT>): string {
+    return kind === 'fixed' ? t('charges.every_month') : t('charges.one_time');
 }
 
 export default function SimpleCharges({ charges }: Props) {
+    const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const editId = Number(query.get('edit') ?? 0);
     const deleteId = Number(query.get('delete') ?? 0);
@@ -44,30 +46,29 @@ export default function SimpleCharges({ charges }: Props) {
 
     return (
         <>
-            <Head title="Charges" />
+            <Head title={t('charges.title')} />
 
             <div className="mx-auto w-full max-w-4xl space-y-4 p-4 md:p-6">
                 <div>
                     <Button asChild variant="ghost" size="sm" className="-ml-2">
                         <Link href={overviewIndex()}>
                             <ArrowLeft className="size-4" />
-                            Home
+                            {t('nav.home')}
                         </Link>
                     </Button>
                     <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h1 className="text-2xl font-semibold tracking-tight">
-                                Charges
+                                {t('charges.title')}
                             </h1>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Water, garbage, security and one-off costs on
-                                your occupied units.
+                                {t('charges.subtitle')}
                             </p>
                         </div>
                         <Button asChild>
                             <Link href={`${overviewIndex().url}?charge=1`}>
                                 <Plus className="size-4" />
-                                Add charge
+                                {t('charges.add_charge')}
                             </Link>
                         </Button>
                     </div>
@@ -75,14 +76,14 @@ export default function SimpleCharges({ charges }: Props) {
 
                 {charges.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border p-10 text-center">
-                        <p className="font-medium">No charges yet</p>
+                        <p className="font-medium">{t('charges.empty')}</p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Add water, garbage or security to one or many units.
+                            {t('charges.empty_hint')}
                         </p>
                         <Button asChild className="mt-3">
                             <Link href={`${overviewIndex().url}?charge=1`}>
                                 <Plus className="size-4" />
-                                Add charge
+                                {t('charges.add_charge')}
                             </Link>
                         </Button>
                     </div>
@@ -106,8 +107,8 @@ export default function SimpleCharges({ charges }: Props) {
                                             }
                                         >
                                             {charge.is_active
-                                                ? kindLabel(charge.kind)
-                                                : 'Paused'}
+                                                ? kindLabel(charge.kind, t)
+                                                : t('charges.paused')}
                                         </Badge>
                                     </div>
                                     <p className="truncate text-xs text-muted-foreground">

@@ -35,6 +35,7 @@ use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\SetupController;
 use App\Http\Controllers\Tenant\SimpleChargeController;
 use App\Http\Controllers\Tenant\SimplePaymentSetupController;
+use App\Http\Controllers\Tenant\SimpleSettingsController;
 use App\Http\Controllers\Tenant\SimpleTenantController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SubRoleController;
@@ -92,6 +93,14 @@ Route::middleware([
             ->name('tenant.setup.team.store');
         Route::get('/setup/review', [SetupController::class, 'review'])
             ->name('tenant.setup.review');
+
+        // Workspace settings: language is per user, the rest are links to
+        // the existing owner pages. Reachable without a property so it can
+        // always be changed from the Simple menu.
+        Route::get('/settings/workspace', [SimpleSettingsController::class, 'edit'])
+            ->name('tenant.settings.edit');
+        Route::put('/settings/workspace/locale', [SimpleSettingsController::class, 'updateLocale'])
+            ->name('tenant.settings.locale');
 
         Route::get('/payments/setup', [SimplePaymentSetupController::class, 'show'])
             ->name('tenant.payments.setup');

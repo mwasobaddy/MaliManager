@@ -1,15 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import { Building2, DoorOpen, Plus } from 'lucide-react';
-import {
-    SimpleAddUnitsSheet
-    
-} from '@/components/simple-add-units-sheet';
-import type {SimpleUnitProperty} from '@/components/simple-add-units-sheet';
+import { SimpleAddUnitsSheet } from '@/components/simple-add-units-sheet';
+import type { SimpleUnitProperty } from '@/components/simple-add-units-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 
 type UnitRow = {
@@ -34,9 +32,9 @@ const STATUS: Record<
     string,
     { label: string; variant: 'success' | 'neutral' | 'warning' }
 > = {
-    occupied: { label: 'Occupied', variant: 'success' },
-    vacant: { label: 'Vacant', variant: 'neutral' },
-    maintenance: { label: 'Maintenance', variant: 'warning' },
+    occupied: { label: 'status.occupied', variant: 'success' },
+    vacant: { label: 'status.vacant', variant: 'neutral' },
+    maintenance: { label: 'status.maintenance', variant: 'warning' },
 };
 
 export default function SimpleUnits({
@@ -44,6 +42,7 @@ export default function SimpleUnits({
     properties,
     can_manage_units,
 }: Props) {
+    const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const isAddOpen = query.get('add') === '1';
 
@@ -57,31 +56,35 @@ export default function SimpleUnits({
 
     return (
         <>
-            <Head title="Units" />
+            <Head title={t('units.title')} />
 
             <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Units
+                            {t('units.title')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {units.length === 0
-                                ? 'Add units to a house to start letting.'
-                                : `${units.length} unit${units.length === 1 ? '' : 's'} across your houses.`}
+                                ? t('units.subtitle_empty')
+                                : t(
+                                      'units.subtitle',
+                                      { count: units.length },
+                                      units.length,
+                                  )}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
                         {can_manage_units && (
                             <Button type="button" onClick={openAdd}>
                                 <Plus className="size-4" />
-                                Add units
+                                {t('units.add_units')}
                             </Button>
                         )}
                         <Button asChild variant="outline">
                             <Link href={propertiesIndex()}>
                                 <Building2 className="size-4" />
-                                Houses
+                                {t('tenants.houses')}
                             </Link>
                         </Button>
                     </div>
@@ -92,15 +95,18 @@ export default function SimpleUnits({
                         <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
                             <DoorOpen className="size-8 text-muted-foreground" />
                             <div>
-                                <p className="font-medium">No units yet</p>
+                                <p className="font-medium">
+                                    {t('units.no_units_yet')}
+                                </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Add units to a house, then move a tenant in.
+                                    {t('units.add_units')} to a house, then move
+                                    a tenant in.
                                 </p>
                             </div>
                             {can_manage_units && (
                                 <Button type="button" onClick={openAdd}>
                                     <Plus className="size-4" />
-                                    Add units
+                                    {t('units.add_units')}
                                 </Button>
                             )}
                         </CardContent>
@@ -125,12 +131,13 @@ export default function SimpleUnits({
                                             </p>
                                         </div>
                                         <Badge variant={status.variant}>
-                                            {status.label}
+                                            {t(status.label)}
                                         </Badge>
                                     </div>
                                     <div className="mt-3 flex items-end justify-between gap-3">
                                         <p className="truncate text-sm text-muted-foreground">
-                                            {unit.tenant_name ?? 'No tenant'}
+                                            {unit.tenant_name ??
+                                                t('units.no_tenant')}
                                         </p>
                                         <p className="shrink-0 text-sm font-medium tabular-nums">
                                             {formatMoney(

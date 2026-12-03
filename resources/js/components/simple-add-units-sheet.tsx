@@ -15,6 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 import { bulkStore as bulkStoreUnits } from '@/routes/tenant/units';
 
 export type SimpleUnitProperty = {
@@ -42,6 +43,7 @@ type Props = {
 };
 
 export function SimpleAddUnitsSheet({ open, onClose, properties }: Props) {
+    const t = useT();
     const [propertyId, setPropertyId] = useState(
         properties[0] ? String(properties[0].id) : '',
     );
@@ -120,14 +122,16 @@ export function SimpleAddUnitsSheet({ open, onClose, properties }: Props) {
                     onClose();
                 }
             }}
-            title="Add units"
-            description="One row per unit. Rent can be filled now or later."
+            title={t('sheet.add_units')}
+            description={t('sheet.add_units_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Adding…' : 'Add units',
+                            label: form.processing
+                                ? t('sheet.adding')
+                                : t('sheet.add_units'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-add-units-form',

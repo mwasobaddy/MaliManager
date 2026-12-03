@@ -16,6 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { store as storeOccupant } from '@/routes/tenant/occupants';
 
 export type SimpleVacantUnit = {
@@ -46,6 +47,7 @@ export function SimpleAddTenantSheet({
     properties,
     currency,
 }: Props) {
+    const t = useT();
     const firstProperty =
         properties.find((item) => item.units.length > 0) ??
         properties[0] ??
@@ -111,14 +113,16 @@ export function SimpleAddTenantSheet({
                     onClose();
                 }
             }}
-            title="Add tenant"
-            description="Who is moving in? Rent comes from the unit; you can change it."
+            title={t('sheet.add_tenant')}
+            description={t('sheet.add_tenant_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Adding…' : 'Add tenant',
+                            label: form.processing
+                                ? t('sheet.adding')
+                                : t('sheet.add_tenant'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-add-tenant-form',

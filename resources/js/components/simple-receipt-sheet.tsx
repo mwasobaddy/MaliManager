@@ -3,6 +3,7 @@ import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
 import { Badge } from '@/components/ui/badge';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 
 export type SimpleReceipt = {
     id: number;
@@ -35,6 +36,7 @@ function methodLabel(method: string): string {
 }
 
 export function SimpleReceiptSheet({ receipt, open, onClose }: Props) {
+    const t = useT();
     const period =
         receipt.period_start && receipt.period_end
             ? `${receipt.period_start} → ${receipt.period_end}`
@@ -62,18 +64,18 @@ export function SimpleReceiptSheet({ receipt, open, onClose }: Props) {
             open={open}
             onOpenChange={(next) => {
                 if (!next) {
-onClose();
-}
+                    onClose();
+                }
             }}
-            title="Payment recorded"
-            description="Share the receipt with the tenant or print it."
+            title={t('sheet.payment_recorded')}
+            description={t('sheet.receipt_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     cancelLabel="Close"
                     actions={[
                         {
-                            label: 'Print',
+                            label: t('sheet.print'),
                             tone: 'secondary',
                             icon: <Printer className="size-4" />,
                             onClick: () =>
@@ -84,7 +86,7 @@ onClose();
                                 ),
                         },
                         {
-                            label: 'Share on WhatsApp',
+                            label: t('sheet.share_whatsapp'),
                             tone: 'primary',
                             icon: <MessageCircle className="size-4" />,
                             onClick: share,

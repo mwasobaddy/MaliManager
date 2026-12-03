@@ -10,22 +10,17 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import {
-    SimpleAddTenantSheet
-    
-} from '@/components/simple-add-tenant-sheet';
-import type {SimplePropertyOption} from '@/components/simple-add-tenant-sheet';
-import {
-    SimpleMoveOutSheet
-    
-} from '@/components/simple-move-out-sheet';
-import type {SimpleMoveOutContext} from '@/components/simple-move-out-sheet';
+import { SimpleAddTenantSheet } from '@/components/simple-add-tenant-sheet';
+import type { SimplePropertyOption } from '@/components/simple-add-tenant-sheet';
+import { SimpleMoveOutSheet } from '@/components/simple-move-out-sheet';
+import type { SimpleMoveOutContext } from '@/components/simple-move-out-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { overview as overviewIndex } from '@/routes/tenant';
 import { index as occupantsIndex } from '@/routes/tenant/occupants';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
@@ -67,6 +62,7 @@ export default function SimpleTenants({
     can_move_out,
     move_context,
 }: Props) {
+    const t = useT();
     const [term, setTerm] = useState(search);
     const { query, setOverlayParam } = useOverlayParam();
     const isAddOpen = query.get('add') === '1' && move_context === null;
@@ -101,31 +97,31 @@ export default function SimpleTenants({
 
     return (
         <>
-            <Head title="Tenants" />
+            <Head title={t('tenants.title')} />
 
             <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Tenants
+                            {t('tenants.title')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {count === 0
-                                ? 'Everyone who rents from you, across all houses.'
-                                : `${count} active tenant${count === 1 ? '' : 's'} across your houses.`}
+                                ? t('tenants.subtitle_all')
+                                : t('tenants.subtitle', { count }, count)}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
                         {can_create_tenant && (
                             <Button type="button" onClick={openAdd}>
                                 <Plus className="size-4" />
-                                Add tenant
+                                {t('tenants.add_tenant')}
                             </Button>
                         )}
                         <Button asChild variant="outline">
                             <Link href={propertiesIndex()}>
                                 <Building2 className="size-4" />
-                                Houses
+                                {t('tenants.houses')}
                             </Link>
                         </Button>
                     </div>
@@ -137,13 +133,13 @@ export default function SimpleTenants({
                         <Input
                             value={term}
                             onChange={(event) => setTerm(event.target.value)}
-                            placeholder="Search name, phone, unit or house…"
-                            aria-label="Search tenants"
+                            placeholder={t('tenants.search_placeholder')}
+                            aria-label={t('tenants.search_aria')}
                             className="pl-9"
                         />
                     </div>
                     <Button type="submit" variant="secondary">
-                        Search
+                        {t('common.search')}
                     </Button>
                 </form>
 
@@ -154,25 +150,25 @@ export default function SimpleTenants({
                             <div>
                                 <p className="font-medium">
                                     {search
-                                        ? 'No tenant matches that search'
-                                        : 'No tenants yet'}
+                                        ? t('tenants.no_match')
+                                        : t('tenants.empty')}
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {search
-                                        ? 'Try a name, a phone number, a unit or a house.'
-                                        : 'Add your first tenant to a vacant unit.'}
+                                        ? t('tenants.try_search')
+                                        : t('tenants.add_first')}
                                 </p>
                             </div>
                             {can_create_tenant ? (
                                 <Button type="button" onClick={openAdd}>
                                     <Plus className="size-4" />
-                                    Add tenant
+                                    {t('tenants.add_tenant')}
                                 </Button>
                             ) : (
                                 <Button asChild>
                                     <Link href={propertiesIndex()}>
                                         <Building2 className="size-4" />
-                                        Choose a house
+                                        {t('tenants.choose_house')}
                                     </Link>
                                 </Button>
                             )}
@@ -241,13 +237,16 @@ export default function SimpleTenants({
                                                       tenant.outstanding,
                                                       tenant.currency,
                                                   )
-                                                : 'Paid up'}
+                                                : t('tenants.paid_up')}
                                         </p>
                                         <Link
                                             href={overviewIndex({
                                                 query: { pay: tenant.lease_id },
                                             })}
-                                            aria-label={`Record payment for ${tenant.name}`}
+                                            aria-label={t(
+                                                'tenants.record_payment_for',
+                                                { name: tenant.name },
+                                            )}
                                             className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-brand-primary-100 hover:text-primary-text"
                                         >
                                             <Banknote className="size-4" />
@@ -261,7 +260,10 @@ export default function SimpleTenants({
                                                             tenant.occupant_id as number,
                                                         )
                                                     }
-                                                    aria-label={`Move out ${tenant.name}`}
+                                                    aria-label={t(
+                                                        'tenants.move_out_name',
+                                                        { name: tenant.name },
+                                                    )}
                                                     className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-status-danger-bg hover:text-status-danger-fg"
                                                 >
                                                     <LogOut className="size-4" />

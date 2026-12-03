@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { store as storePaymentRoute } from '@/routes/tenant/payments';
 
@@ -31,13 +32,14 @@ type Props = {
 };
 
 const METHODS = [
-    { value: 'cash', label: 'Cash' },
-    { value: 'mpesa', label: 'M-Pesa' },
-    { value: 'bank', label: 'Bank' },
-    { value: 'other', label: 'Other' },
+    { value: 'cash', label: 'method.cash' },
+    { value: 'mpesa', label: 'method.mpesa' },
+    { value: 'bank', label: 'method.bank' },
+    { value: 'other', label: 'method.other' },
 ];
 
 export function SimplePaymentSheet({ context, open, onClose }: Props) {
+    const t = useT();
     const form = useForm({
         lease_id: String(context.lease_id),
         amount: context.amount,
@@ -69,7 +71,7 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
                     onClose();
                 }
             }}
-            title="Record payment"
+            title={t('sheet.record_payment')}
             description={`${context.tenant_name} · ${context.unit_name ?? context.property_name ?? 'Unit'}`}
             footer={
                 <OverlayFooter
@@ -77,8 +79,8 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
                     actions={[
                         {
                             label: form.processing
-                                ? 'Recording…'
-                                : 'Record payment',
+                                ? t('sheet.recording')
+                                : t('sheet.record'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-payment-form',
@@ -154,7 +156,7 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
                                 }
                                 className={cn('w-full')}
                             >
-                                {method.label}
+                                {t(method.label)}
                             </Button>
                         ))}
                     </div>

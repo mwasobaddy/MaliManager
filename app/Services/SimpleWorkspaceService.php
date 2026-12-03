@@ -149,7 +149,7 @@ class SimpleWorkspaceService extends Service
             'period' => [
                 'year' => $period['year'],
                 'month' => $period['month'],
-                'label' => $period['start']->format('F Y'),
+                'label' => $period['start']->translatedFormat('F Y'),
             ],
             'show_totals' => $showTotals,
             'can_record_payments' => $user->isOwnerOf($organization)
@@ -256,7 +256,7 @@ class SimpleWorkspaceService extends Service
         return [
             'organization' => $organization->only('id', 'name', 'slug'),
             'greeting' => Str::before($user->name, ' '),
-            'date_label' => $today->format('l, j F Y'),
+            'date_label' => $today->translatedFormat('l, j F Y'),
             'currency' => $currency,
             'collection' => $collection,
             'collection_count' => count($collection),
@@ -515,7 +515,7 @@ class SimpleWorkspaceService extends Service
         return [
             'organization' => $organization->only('id', 'name', 'slug'),
             'currency' => $currency,
-            'month_label' => $start->format('F Y'),
+            'month_label' => $start->translatedFormat('F Y'),
             'summary' => [
                 'collected' => number_format((float) ($received?->total ?? 0), 2, '.', ''),
                 'count' => (int) ($received?->count ?? 0),

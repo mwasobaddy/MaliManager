@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import {
     allocate as allocatePayment,
     resolve as resolveLeasesRoute,
@@ -40,6 +41,7 @@ type Props = {
 };
 
 export function SimpleAllocatePaymentSheet({ payment, open, onClose }: Props) {
+    const t = useT();
     const form = useForm({ lease_id: '' });
     const [draft, setDraft] = useState('');
     const [candidates, setCandidates] = useState<LeaseCandidate[]>([]);
@@ -101,14 +103,16 @@ export function SimpleAllocatePaymentSheet({ payment, open, onClose }: Props) {
                     onClose();
                 }
             }}
-            title="Allocate M-Pesa payment"
-            description="Name the tenant who paid. The money is already in; this links it to their balance."
+            title={t('sheet.allocate')}
+            description={t('sheet.allocate_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Allocating…' : 'Allocate',
+                            label: form.processing
+                                ? t('sheet.allocating')
+                                : t('common.allocate'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-allocate-form',

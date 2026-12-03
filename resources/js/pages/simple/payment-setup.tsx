@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import { index as paymentsIndex } from '@/routes/tenant/payments';
 import {
     mpesa as updateMpesa,
@@ -39,33 +40,35 @@ export default function SimplePaymentSetup({
     stk_available,
     mpesa,
 }: Props) {
+    const t = useT();
+
     return (
         <>
-            <Head title="Payment setup" />
+            <Head title={t('payment_setup.title')} />
 
             <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
                 <div>
                     <Button asChild variant="ghost" size="sm" className="-ml-2">
                         <Link href={paymentsIndex()}>
                             <ArrowLeft className="size-4" />
-                            Money
+                            {t('nav.money')}
                         </Link>
                     </Button>
                     <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-                        Payment setup
+                        {t('payment_setup.title')}
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        These details appear on the tenant&apos;s phone and in
-                        reminders.
+                        {t('payment_setup.subtitle')}
                     </p>
                 </div>
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>How tenants pay</CardTitle>
+                        <CardTitle>
+                            {t('payment_setup.how_tenants_pay')}
+                        </CardTitle>
                         <CardDescription>
-                            Add a paybill, a till, or both. Everything is
-                            optional.
+                            {t('payment_setup.how_hint')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -79,7 +82,7 @@ export default function SimplePaymentSetup({
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="paybill_number">
-                                                M-Pesa paybill
+                                                {t('payment_setup.paybill')}
                                             </Label>
                                             <Input
                                                 id="paybill_number"
@@ -97,7 +100,7 @@ export default function SimplePaymentSetup({
                                         </div>
                                         <div className="grid gap-2">
                                             <Label htmlFor="till_number">
-                                                M-Pesa till
+                                                {t('payment_setup.till')}
                                             </Label>
                                             <Input
                                                 id="till_number"
@@ -115,7 +118,9 @@ export default function SimplePaymentSetup({
                                         </div>
                                         <div className="grid gap-2 sm:col-span-2">
                                             <Label htmlFor="account_reference">
-                                                Account reference
+                                                {t(
+                                                    'payment_setup.account_reference',
+                                                )}
                                             </Label>
                                             <Input
                                                 id="account_reference"
@@ -127,9 +132,9 @@ export default function SimplePaymentSetup({
                                                 }
                                             />
                                             <p className="text-xs text-muted-foreground">
-                                                Tell tenants to type the unit
-                                                name (for example A-12) as the
-                                                account number.
+                                                {t(
+                                                    'payment_setup.account_hint',
+                                                )}
                                             </p>
                                             <InputError
                                                 message={
@@ -169,8 +174,10 @@ export default function SimplePaymentSetup({
                                         )}
                                         <p>
                                             {stk_available
-                                                ? 'Tenants can tap Pay now and receive an M-Pesa prompt on their phone.'
-                                                : 'Pay now is off until your Daraja credentials below are saved. Tenants can still pay using the details above.'}
+                                                ? t('payment_setup.pay_now_on')
+                                                : t(
+                                                      'payment_setup.pay_now_off',
+                                                  )}
                                         </p>
                                     </div>
 
@@ -180,8 +187,10 @@ export default function SimplePaymentSetup({
                                             disabled={processing}
                                         >
                                             {processing
-                                                ? 'Saving…'
-                                                : 'Save payment details'}
+                                                ? t('common.saving')
+                                                : t(
+                                                      'payment_setup.save_details',
+                                                  )}
                                         </Button>
                                     </div>
                                 </>
@@ -192,10 +201,9 @@ export default function SimplePaymentSetup({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>M-Pesa API (Daraja)</CardTitle>
+                        <CardTitle>{t('payment_setup.daraja')}</CardTitle>
                         <CardDescription>
-                            Your own shortcode credentials. Secrets are
-                            encrypted and never shown again.
+                            {t('payment_setup.daraja_hint')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -280,7 +288,9 @@ export default function SimplePaymentSetup({
                                                 placeholder={
                                                     mpesa.configured
                                                         ? 'Leave blank to keep'
-                                                        : 'Daraja consumer key'
+                                                        : t(
+                                                              'payment_setup.consumer_key',
+                                                          )
                                                 }
                                             />
                                             <InputError
@@ -299,7 +309,9 @@ export default function SimplePaymentSetup({
                                                 placeholder={
                                                     mpesa.configured
                                                         ? 'Leave blank to keep'
-                                                        : 'Daraja consumer secret'
+                                                        : t(
+                                                              'payment_setup.consumer_secret',
+                                                          )
                                                 }
                                             />
                                             <InputError
@@ -318,7 +330,9 @@ export default function SimplePaymentSetup({
                                                 placeholder={
                                                     mpesa.configured
                                                         ? 'Leave blank to keep'
-                                                        : 'The passkey shown in Daraja'
+                                                        : t(
+                                                              'payment_setup.passkey',
+                                                          )
                                                 }
                                             />
                                             <InputError
@@ -335,8 +349,10 @@ export default function SimplePaymentSetup({
                                         }
                                     >
                                         {mpesa.configured
-                                            ? 'M-Pesa is connected for rent STK.'
-                                            : 'Add all three credentials once; later saves can leave them blank.'}
+                                            ? t('payment_setup.connected')
+                                            : t(
+                                                  'payment_setup.credentials_hint',
+                                              )}
                                     </div>
 
                                     <div>
@@ -345,8 +361,10 @@ export default function SimplePaymentSetup({
                                             disabled={processing}
                                         >
                                             {processing
-                                                ? 'Saving…'
-                                                : 'Save M-Pesa credentials'}
+                                                ? t('common.saving')
+                                                : t(
+                                                      'payment_setup.save_credentials',
+                                                  )}
                                         </Button>
                                     </div>
                                 </>

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { store as storeCharge } from '@/routes/tenant/charges';
 
@@ -37,6 +38,7 @@ export function SimpleAddChargeSheet({
     units,
     currency,
 }: Props) {
+    const t = useT();
     const [selected, setSelected] = useState<number[]>([]);
     const [preset, setPreset] = useState('Water');
 
@@ -112,14 +114,16 @@ export function SimpleAddChargeSheet({
                     onClose();
                 }
             }}
-            title="Add a charge"
-            description="Water, garbage, security or a meter reading — apply it to one or many units."
+            title={t('sheet.add_charge')}
+            description={t('sheet.add_charge_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing ? 'Adding…' : 'Add charge',
+                            label: form.processing
+                                ? t('sheet.adding')
+                                : t('charges.add_charge'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-add-charge-form',

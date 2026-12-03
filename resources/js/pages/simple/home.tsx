@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { overview as overviewIndex } from '@/routes/tenant';
 import { index as chargesIndex } from '@/routes/tenant/charges';
@@ -72,33 +73,33 @@ type Props = {
 
 const STATUS = {
     paid: {
-        label: 'Paid',
+        label: 'status.paid',
         icon: CheckCircle2,
         variant: 'success' as const,
     },
     partial: {
-        label: 'Partial',
+        label: 'status.partial',
         icon: CircleDashed,
         variant: 'warning' as const,
     },
     not_paid: {
-        label: 'Not paid',
+        label: 'status.not_paid',
         icon: AlertCircle,
         variant: 'danger' as const,
     },
     vacant: {
-        label: 'Vacant',
+        label: 'status.vacant',
         icon: DoorOpen,
         variant: 'neutral' as const,
     },
 };
 
 const FILTERS: Array<{ key: Status | 'all'; label: string }> = [
-    { key: 'all', label: 'All' },
-    { key: 'not_paid', label: 'Not paid' },
-    { key: 'partial', label: 'Partial' },
-    { key: 'vacant', label: 'Vacant' },
-    { key: 'paid', label: 'Paid' },
+    { key: 'all', label: 'home.all' },
+    { key: 'not_paid', label: 'status.not_paid' },
+    { key: 'partial', label: 'status.partial' },
+    { key: 'vacant', label: 'status.vacant' },
+    { key: 'paid', label: 'status.paid' },
 ];
 
 export default function SimpleHome({
@@ -118,6 +119,7 @@ export default function SimpleHome({
     can_manage_charges,
     can_manage_units,
 }: Props) {
+    const t = useT();
     const [filter, setFilter] = useState<Status | 'all'>('all');
     const { query, setOverlayParam } = useOverlayParam();
     const isChargeOpen = query.get('charge') === '1';
@@ -138,21 +140,32 @@ export default function SimpleHome({
 
     return (
         <>
-            <Head title="Home" />
+            <Head title={t('home.title')} />
 
             <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p className="text-sm text-muted-foreground">
-                            Hello, {greeting}
+                            {t('home.hello', { name: greeting })}
                         </p>
                         <h1 className="text-2xl font-semibold tracking-tight">
                             {period.label}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {total_units === 0
-                                ? 'Add your first house to start.'
-                                : `${total_units} unit${total_units === 1 ? '' : 's'} across ${properties_count} house${properties_count === 1 ? '' : 's'}.`}
+                                ? t('home.add_house')
+                                : t('home.units_across', {
+                                      units: total_units,
+                                      unit_word:
+                                          total_units === 1
+                                              ? t('common.unit_one')
+                                              : t('common.unit_many'),
+                                      houses: properties_count,
+                                      house_word:
+                                          properties_count === 1
+                                              ? t('common.house')
+                                              : t('common.houses'),
+                                  })}
                         </p>
                     </div>
 
@@ -161,7 +174,7 @@ export default function SimpleHome({
                             type="button"
                             variant="outline"
                             size="icon"
-                            aria-label="Previous month"
+                            aria-label={t('home.previous_month')}
                             onClick={() => moveMonth(-1)}
                         >
                             <ChevronLeft className="size-4" />
@@ -170,7 +183,7 @@ export default function SimpleHome({
                             type="button"
                             variant="outline"
                             size="icon"
-                            aria-label="Next month"
+                            aria-label={t('home.next_month')}
                             onClick={() => moveMonth(1)}
                         >
                             <ChevronRight className="size-4" />
@@ -192,14 +205,14 @@ export default function SimpleHome({
                                 }
                             >
                                 <Plus className="size-4" />
-                                Add charge
+                                {t('home.add_charge')}
                             </Button>
                         )}
                         {can_manage_charges && (
                             <Button asChild variant="ghost" size="sm">
                                 <Link href={chargesIndex()}>
                                     <ReceiptText className="size-4" />
-                                    Manage charges
+                                    {t('home.manage_charges')}
                                 </Link>
                             </Button>
                         )}
@@ -207,7 +220,7 @@ export default function SimpleHome({
                             <Button asChild variant="ghost" size="sm">
                                 <Link href={unitsIndex()}>
                                     <DoorOpen className="size-4" />
-                                    Manage units
+                                    {t('home.manage_units')}
                                 </Link>
                             </Button>
                         )}
@@ -219,14 +232,18 @@ export default function SimpleHome({
                         <div className="flex items-start justify-between gap-4">
                             <div>
                                 <p className="text-sm text-white/80">
-                                    Collected this month
+                                    {t('home.collected_this_month')}
                                 </p>
                                 <p className="mt-1 text-2xl font-semibold tracking-tight">
                                     {formatMoney(summary.collected, currency)}
                                 </p>
                                 <p className="mt-1 text-sm text-white/80">
-                                    of {formatMoney(summary.expected, currency)}{' '}
-                                    expected
+                                    {t('home.of_expected', {
+                                        amount: formatMoney(
+                                            summary.expected,
+                                            currency,
+                                        ),
+                                    })}
                                 </p>
                             </div>
                             <div className="rounded-full bg-white/15 px-3 py-1 text-sm font-semibold">
@@ -240,10 +257,14 @@ export default function SimpleHome({
                             />
                         </div>
                         <p className="mt-2 text-sm text-white/80">
-                            {counts.paid} paid · {counts.partial} partial ·{' '}
-                            {counts.not_paid} not paid · {counts.vacant} vacant
+                            {t('home.status_summary', {
+                                paid: counts.paid,
+                                partial: counts.partial,
+                                not_paid: counts.not_paid,
+                                vacant: counts.vacant,
+                            })}
                             {Number(summary.outstanding) > 0
-                                ? ` · ${formatMoney(summary.outstanding, currency)} outstanding`
+                                ? ` · ${formatMoney(summary.outstanding, currency)} ${t('home.outstanding')}`
                                 : ''}
                         </p>
                     </section>
@@ -271,7 +292,7 @@ export default function SimpleHome({
                                         : 'border-border bg-card text-muted-foreground hover:text-foreground',
                                 )}
                             >
-                                {item.label}{' '}
+                                {t(item.label)}{' '}
                                 <span className="tabular-nums">{count}</span>
                             </button>
                         );
@@ -285,28 +306,28 @@ export default function SimpleHome({
                             <div>
                                 <p className="font-medium">
                                     {properties_count === 0
-                                        ? 'No houses yet'
-                                        : 'No units yet'}
+                                        ? t('home.no_houses')
+                                        : t('home.no_units_yet')}
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {properties_count === 0
-                                        ? 'Add a house, then its units, to see who has paid.'
-                                        : 'Open a house to add its units and tenants.'}
+                                        ? t('home.add_house_hint')
+                                        : t('home.open_house_hint')}
                                 </p>
                             </div>
                             <Button asChild>
                                 <Link href={propertiesIndex()}>
                                     <Plus className="size-4" />
                                     {properties_count === 0
-                                        ? 'Add a house'
-                                        : 'Open houses'}
+                                        ? t('home.add_house')
+                                        : t('home.open_houses')}
                                 </Link>
                             </Button>
                         </CardContent>
                     </Card>
                 ) : visible.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                        No units in this group.
+                        {t('home.no_units_group')}
                     </div>
                 ) : (
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -362,6 +383,7 @@ export default function SimpleHome({
 }
 
 function UnitCard({ unit, canRecord }: { unit: UnitRow; canRecord: boolean }) {
+    const t = useT();
     const status = STATUS[unit.status];
     const owes = Number(unit.outstanding) > 0;
 
@@ -385,14 +407,14 @@ function UnitCard({ unit, canRecord }: { unit: UnitRow; canRecord: boolean }) {
                     </div>
                     <Badge variant={status.variant}>
                         <status.icon className="size-3" />
-                        {status.label}
+                        {t(status.label)}
                     </Badge>
                 </div>
 
                 <div className="mt-3 flex items-end justify-between gap-3">
                     <div className="min-w-0 text-sm">
                         <p className="truncate text-muted-foreground">
-                            {unit.tenant_name ?? 'No tenant'}
+                            {unit.tenant_name ?? t('home.no_tenant')}
                         </p>
                         {unit.tenant_phone && (
                             <p className="truncate text-xs text-muted-foreground">
@@ -411,7 +433,7 @@ function UnitCard({ unit, canRecord }: { unit: UnitRow; canRecord: boolean }) {
                         {unit.status === 'vacant'
                             ? '—'
                             : unit.status === 'paid'
-                              ? 'Paid up'
+                              ? t('home.paid_up')
                               : formatMoney(unit.outstanding, unit.currency)}
                     </p>
                 </div>
@@ -427,7 +449,7 @@ function UnitCard({ unit, canRecord }: { unit: UnitRow; canRecord: boolean }) {
                             })}
                             className="text-sm font-medium text-primary-text hover:underline"
                         >
-                            Record payment
+                            {t('home.record_payment')}
                         </Link>
                     </div>
                 )}

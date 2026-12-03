@@ -1,7 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { Banknote, Building2, Home, Users } from 'lucide-react';
+import { Banknote, Building2, Home, MoreHorizontal, Users } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { overview as overviewIndex } from '@/routes/tenant';
 import {
@@ -9,6 +10,7 @@ import {
     index as paymentsIndex,
 } from '@/routes/tenant/payments';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
+import { edit as settingsEdit } from '@/routes/tenant/settings';
 import { index as tenantsIndex } from '@/routes/tenant/tenants';
 
 type Item = {
@@ -23,28 +25,78 @@ type Item = {
  */
 export function SimpleBottomNav() {
     const { context } = usePage().props;
+    const t = useT();
     const permissions = context.permissions ?? [];
+    const isOwner = context.is_owner;
     const canManagePayments = permissions.includes('payment.manage');
     const canRecordPayments =
         canManagePayments || permissions.includes('payment.record');
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
-    const items: Item[] = [
-        { title: 'Home', href: overviewIndex().url, icon: Home },
-        { title: 'Houses', href: propertiesIndex().url, icon: Building2 },
-        { title: 'Tenants', href: tenantsIndex().url, icon: Users },
-        ...(canManagePayments
-            ? [{ title: 'Money', href: paymentsIndex().url, icon: Banknote }]
-            : canRecordPayments
-              ? [
-                    {
-                        title: 'Record',
-                        href: paymentsCreate().url,
-                        icon: Banknote,
-                    },
-                ]
-              : []),
-    ];
+    const items: Item[] = isOwner
+        ? [
+              { title: t('nav.home'), href: overviewIndex().url, icon: Home },
+              {
+                  title: t('nav.houses'),
+                  href: propertiesIndex().url,
+                  icon: Building2,
+              },
+              {
+                  title: t('nav.tenants'),
+                  href: tenantsIndex().url,
+                  icon: Users,
+              },
+              ...(canManagePayments
+                  ? [
+                        {
+                            title: t('nav.money'),
+                            href: paymentsIndex().url,
+                            icon: Banknote,
+                        },
+                    ]
+                  : []),
+          ]
+        : canRecordPayments
+          ? [
+                {
+                    title: t('nav.today'),
+                    href: overviewIndex().url,
+                    icon: Home,
+                },
+                {
+                    title: t('nav.houses'),
+                    href: propertiesIndex().url,
+                    icon: Building2,
+                },
+                {
+                    title: t('nav.record'),
+                    href: paymentsCreate().url,
+                    icon: Banknote,
+                },
+                {
+                    title: t('nav.more'),
+                    href: settingsEdit().url,
+                    icon: MoreHorizontal,
+                },
+            ]
+          : [
+                { title: t('nav.home'), href: overviewIndex().url, icon: Home },
+                {
+                    title: t('nav.houses'),
+                    href: propertiesIndex().url,
+                    icon: Building2,
+                },
+                {
+                    title: t('nav.tenants'),
+                    href: tenantsIndex().url,
+                    icon: Users,
+                },
+                {
+                    title: t('nav.more'),
+                    href: settingsEdit().url,
+                    icon: MoreHorizontal,
+                },
+            ];
 
     return (
         <nav

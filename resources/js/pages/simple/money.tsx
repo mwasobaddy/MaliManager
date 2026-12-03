@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
+import { useT } from '@/lib/i18n';
 import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
 
 type PaymentRow = {
@@ -79,6 +80,7 @@ export default function SimpleMoney({
     stk_available,
     can_setup,
 }: Props) {
+    const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const allocateId = Number(query.get('allocate') ?? 0);
     const allocating = unmatched.rows.find((row) => row.id === allocateId);
@@ -90,24 +92,23 @@ export default function SimpleMoney({
 
     return (
         <>
-            <Head title="Money" />
+            <Head title={t('money.title')} />
 
             <div className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">
                 <header className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Money
+                            {t('money.title')}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {month_label} receipts and M-Pesa that still needs a
-                            tenant.
+                            {t('money.subtitle', { month: month_label })}
                         </p>
                     </div>
                     {can_setup && (
                         <Button asChild variant="outline">
                             <Link href="/payments/setup">
                                 <Settings2 className="size-4" />
-                                Payment setup
+                                {t('money.payment_setup')}
                             </Link>
                         </Button>
                     )}
@@ -117,14 +118,16 @@ export default function SimpleMoney({
                     <Card>
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
-                                Collected this month
+                                {t('money.collected_this_month')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
                                 {formatMoney(summary.collected, currency)}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {summary.count} payment
-                                {summary.count === 1 ? '' : 's'}
+                                {summary.count}{' '}
+                                {summary.count === 1
+                                    ? t('common.payment_one')
+                                    : t('common.payment_many')}
                             </p>
                         </CardContent>
                     </Card>
@@ -137,14 +140,18 @@ export default function SimpleMoney({
                     >
                         <CardContent className="pt-6">
                             <p className="text-sm text-muted-foreground">
-                                Unmatched M-Pesa
+                                {t('money.unmatched_mpesa')}
                             </p>
                             <p className="mt-1 text-2xl font-semibold tabular-nums">
                                 {unmatched.count}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                {formatMoney(unmatched.total, currency)} waiting
-                                for a tenant
+                                {t('money.waiting_for_tenant', {
+                                    amount: formatMoney(
+                                        unmatched.total,
+                                        currency,
+                                    ),
+                                })}
                             </p>
                         </CardContent>
                     </Card>
@@ -154,10 +161,7 @@ export default function SimpleMoney({
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
                         <div className="flex items-start gap-2">
                             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-warning-fg" />
-                            <p>
-                                Tenants cannot see how to pay yet. Add a
-                                paybill, till or instructions.
-                            </p>
+                            <p>{t('money.setup_warning')}</p>
                         </div>
                         <Button asChild size="sm">
                             <Link href="/payments/setup">Set up payments</Link>
@@ -167,8 +171,7 @@ export default function SimpleMoney({
 
                 {!stk_available && (
                     <p className="text-xs text-muted-foreground">
-                        Tenant Pay now is off until your M-Pesa API is
-                        connected. Manual details still work.
+                        {t('money.stk_off')}
                     </p>
                 )}
 
@@ -177,7 +180,7 @@ export default function SimpleMoney({
                         <CardContent className="space-y-2 pt-6">
                             <div className="flex items-center gap-2 text-sm font-medium">
                                 <Banknote className="size-4" />
-                                Needs a tenant
+                                {t('money.needs_tenant')}
                             </div>
                             {unmatched.rows.map((row) => (
                                 <div
@@ -204,14 +207,12 @@ export default function SimpleMoney({
                                             )
                                         }
                                     >
-                                        Allocate
+                                        {t('money.allocate')}
                                     </Button>
                                 </div>
                             ))}
                             <p className="text-xs text-muted-foreground">
-                                Allocate a receipt to the tenant who paid, or
-                                wait for the tenant to include the unit as the
-                                account number.
+                                {t('money.allocate_hint')}
                             </p>
                         </CardContent>
                     </Card>
@@ -219,13 +220,12 @@ export default function SimpleMoney({
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">
-                        Daily handovers
+                        {t('money.daily_handovers')}
                     </h2>
                     {handovers.length === 0 ? (
                         <Card>
                             <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                                No handovers yet. Caretakers close their day
-                                from Today.
+                                {t('money.no_handovers')}
                             </CardContent>
                         </Card>
                     ) : (
@@ -241,29 +241,50 @@ export default function SimpleMoney({
                                         <div className="min-w-0 sm:flex-1">
                                             <p className="truncate font-medium">
                                                 {handover.caretaker ??
-                                                    'Caretaker'}{' '}
+                                                    t('money.caretaker')}{' '}
                                                 · {handover.date}
                                             </p>
                                             <p className="truncate text-xs text-muted-foreground">
-                                                {handover.payment_count} payment
-                                                {handover.payment_count === 1
-                                                    ? ''
-                                                    : 's'}
-                                                {' · '}cash{' '}
-                                                {formatMoney(
-                                                    handover.expected_total,
-                                                    currency,
-                                                )}
-                                                {' · '}counted{' '}
-                                                {formatMoney(
-                                                    handover.counted_total,
-                                                    currency,
-                                                )}
-                                                {Math.abs(difference) < 0.005
-                                                    ? ' (matches)'
-                                                    : difference > 0
-                                                      ? ` (${formatMoney(String(difference), currency)} over)`
-                                                      : ` (${formatMoney(String(Math.abs(difference)), currency)} short)`}
+                                                {t('money.handover_line', {
+                                                    count: handover.payment_count,
+                                                    expected: formatMoney(
+                                                        handover.expected_total,
+                                                        currency,
+                                                    ),
+                                                    counted: formatMoney(
+                                                        handover.counted_total,
+                                                        currency,
+                                                    ),
+                                                    gap:
+                                                        Math.abs(difference) <
+                                                        0.005
+                                                            ? t('money.matches')
+                                                            : difference > 0
+                                                              ? t(
+                                                                    'money.over',
+                                                                    {
+                                                                        amount: formatMoney(
+                                                                            String(
+                                                                                difference,
+                                                                            ),
+                                                                            currency,
+                                                                        ),
+                                                                    },
+                                                                )
+                                                              : t(
+                                                                    'money.short',
+                                                                    {
+                                                                        amount: formatMoney(
+                                                                            String(
+                                                                                Math.abs(
+                                                                                    difference,
+                                                                                ),
+                                                                            ),
+                                                                            currency,
+                                                                        ),
+                                                                    },
+                                                                ),
+                                                })}
                                             </p>
                                             {handover.note && (
                                                 <p className="truncate text-xs text-muted-foreground italic">
@@ -275,7 +296,7 @@ export default function SimpleMoney({
                                         <div className="flex items-center justify-between gap-2 sm:justify-end">
                                             {handover.acknowledged ? (
                                                 <Badge variant="success">
-                                                    Acknowledged
+                                                    {t('money.acknowledged')}
                                                 </Badge>
                                             ) : can_acknowledge_handovers ? (
                                                 <Button
@@ -295,11 +316,11 @@ export default function SimpleMoney({
                                                         )
                                                     }
                                                 >
-                                                    Acknowledge
+                                                    {t('common.acknowledge')}
                                                 </Button>
                                             ) : (
                                                 <Badge variant="warning">
-                                                    Waiting
+                                                    {t('money.waiting')}
                                                 </Badge>
                                             )}
                                         </div>
@@ -312,12 +333,12 @@ export default function SimpleMoney({
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">
-                        Recent payments
+                        {t('money.recent_payments')}
                     </h2>
                     {payments.length === 0 ? (
                         <Card>
                             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                                No payments yet. Record one from Home.
+                                {t('money.no_payments')}
                             </CardContent>
                         </Card>
                     ) : (

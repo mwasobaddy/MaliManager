@@ -128,6 +128,21 @@ cross-property tenant add, move-out, charges.
   refund preview per lease, then password confirmation. The underlying
   MoveOutOccupant action and automatic deposit-refund filing are unchanged.
 
+## 0i. Phase 1i — Kiswahili and Simple settings (landed)
+
+- UI language is **per user** (`users.locale`, `en`/`sw`). A small
+  `SetLocale` middleware applies it before Inertia shares the Simple
+  dictionary (`lang/en/simple.php`, `lang/sw/simple.php`).
+- `/settings/workspace` is the Simple settings page: language, payment setup,
+  team, charges, plan, profile, notifications and security, each behind its
+  existing permission. A caretaker can change language and reach team/charges
+  but not payment settings or billing.
+- The Simple navigation and the day-to-day screens (Today, Home, Tenants,
+  Units, Money, Charges, Payment setup and the main sheets) read Kiswahili or
+  English from the same dictionary; English is the fallback.
+- A caretaker's phone navigation is Today · Houses · Record · More, matching
+  the spec; More opens settings.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

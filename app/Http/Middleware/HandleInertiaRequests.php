@@ -63,6 +63,12 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
+            // Simple-only copy. Pro and central screens keep their own
+            // English until a later translation pass.
+            'translations' => $user !== null
+                ? array_merge(__('simple', [], 'en'), __('simple'))
+                : [],
             'centralUrl' => rtrim(config('app.url'), '/'),
             'auth' => [
                 'user' => $user,

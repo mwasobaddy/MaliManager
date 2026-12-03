@@ -12,6 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 import { store as storeIssue } from '@/routes/tenant/maintenance';
 
 export type IssueProperty = {
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export function SimpleReportIssueSheet({ open, onClose, properties }: Props) {
+    const t = useT();
     const [propertyId, setPropertyId] = useState(
         properties[0] ? String(properties[0].id) : '',
     );
@@ -66,8 +68,8 @@ export function SimpleReportIssueSheet({ open, onClose, properties }: Props) {
                     onClose();
                 }
             }}
-            title="Report an issue"
-            description="A unit and a short description is enough."
+            title={t('sheet.report_issue')}
+            description={t('sheet.report_issue_hint')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}

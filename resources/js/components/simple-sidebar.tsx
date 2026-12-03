@@ -1,5 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Banknote, Building2, Home, Sparkles, Users } from 'lucide-react';
+import {
+    Banknote,
+    Building2,
+    Home,
+    Settings2,
+    Sparkles,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import type { NavGroup } from '@/components/nav-main';
@@ -14,6 +21,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useT } from '@/lib/i18n';
 import { overview as overviewIndex } from '@/routes/tenant';
 import {
     index as paymentsIndex,
@@ -21,6 +29,7 @@ import {
 } from '@/routes/tenant/payments';
 import { index as propertiesIndex } from '@/routes/tenant/properties';
 import { update as updateSecurityPolicy } from '@/routes/tenant/security-policy';
+import { edit as settingsEdit } from '@/routes/tenant/settings';
 import { index as tenantsIndex } from '@/routes/tenant/tenants';
 import type { NavItem } from '@/types';
 
@@ -31,6 +40,7 @@ import type { NavItem } from '@/types';
  */
 export function SimpleSidebar() {
     const { context } = usePage().props;
+    const t = useT();
     const organization = context.organization;
     const permissions = context.permissions ?? [];
     const isOwner = context.is_owner;
@@ -40,19 +50,19 @@ export function SimpleSidebar() {
 
     const items: NavItem[] = [
         {
-            title: 'Home',
+            title: isOwner ? t('nav.home') : t('nav.today'),
             href: overviewIndex(),
             icon: Home,
             activePrefix: '/overview',
         },
         {
-            title: 'Houses',
+            title: t('nav.houses'),
             href: propertiesIndex(),
             icon: Building2,
             activePrefix: '/properties',
         },
         {
-            title: 'Tenants',
+            title: t('nav.tenants'),
             href: tenantsIndex(),
             icon: Users,
             activePrefix: '/tenants',
@@ -60,7 +70,7 @@ export function SimpleSidebar() {
         ...(canManagePayments
             ? [
                   {
-                      title: 'Money',
+                      title: t('nav.money'),
                       href: paymentsIndex(),
                       icon: Banknote,
                       activePrefix: '/payments',
@@ -69,13 +79,19 @@ export function SimpleSidebar() {
             : canRecordPayments
               ? [
                     {
-                        title: 'Record payment',
+                        title: t('nav.record'),
                         href: paymentsCreate(),
                         icon: Banknote,
                         activePrefix: '/payments',
                     },
                 ]
               : []),
+        {
+            title: t('nav.settings'),
+            href: settingsEdit(),
+            icon: Settings2,
+            activePrefix: '/settings/workspace',
+        },
     ];
 
     const groups: NavGroup[] = [{ label: 'Workspace', items }];
@@ -125,7 +141,7 @@ export function SimpleSidebar() {
                             }
                         >
                             <Sparkles className="size-4" />
-                            Switch to full view
+                            {t('settings.switch_pro')}
                         </Button>
                     </div>
                 )}
