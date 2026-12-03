@@ -12,10 +12,12 @@ use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\PaymentPlan;
 use App\Models\Property;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\DocumentLinks;
+use App\Support\PaymentPlanPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -551,6 +553,12 @@ class SimpleWorkspaceService extends Service
         $propertyIds = $this->propertyIds($user, $organization);
         $leases = $this->activeLeases($propertyIds);
         $balances = $this->arrears->balancesFor($leases);
+        $plans = PaymentPlan::query()
+            ->whereIn('lease_id', $leases->modelKeys())
+            ->where('status', PaymentPlan::STATUS_ACTIVE)
+            ->with('installments')
+            ->get()
+            ->keyBy('lease_id');
         $term = Str::lower(trim($search));
         $currency = (string) ($organization->settings['currency'] ?? 'KES');
 
@@ -583,6 +591,9 @@ class SimpleWorkspaceService extends Service
                     'outstanding' => $balance['outstanding'] ?? '0.00',
                     'overdue' => (bool) ($balance['overdue'] ?? false),
                     'currency' => (string) ($lease->currency ?? $currency),
+                    'payment_plan' => isset($plans[$lease->id])
+                        ? PaymentPlanPresenter::summary($plans[$lease->id])
+                        : null,
                 ];
             })
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
@@ -625,6 +636,8 @@ class SimpleWorkspaceService extends Service
                 || $user->hasSubPermission($organization, SubPermissionKey::OccupantCreate),
             'can_move_out' => $user->isOwnerOf($organization)
                 || $user->hasSubPermission($organization, SubPermissionKey::OccupantEdit),
+            'can_manage_plans' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::PaymentManage),
             'move_context' => $moveOccupantId !== null
                 ? $this->moveOutContext($moveOccupantId, $propertyIds, $currency, (int) $organization->id)
                 : null,

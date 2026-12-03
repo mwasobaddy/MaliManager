@@ -224,6 +224,20 @@ cross-property tenant add, move-out, charges.
   stays printable; the shared receipt reuses the chrome-free receipt view.
 - Expired or tampered links are refused.
 
+## 0p. Phase 1p — partial payments and payment plans (landed)
+
+- Tenant STK now accepts a **partial amount**: the intent stores the requested
+  amount and the STK prompt uses the same whole-shilling figure, capped at the
+  outstanding balance. The tenant Payments page has an amount field defaulting
+  to the next instalment (or the full balance).
+- Owners can create a **payment plan** from the tenant book: 2–36 monthly
+  instalments, split from the current outstanding balance with the rounding
+  cents spread across the first rows. One active plan per lease.
+- Received payments (cash, M-Pesa or offline replay) clear the plan oldest
+  instalment first; the plan completes when every instalment is paid. The plan
+  is a view — `RentArrearsService` remains the source of truth for what is
+  owed.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

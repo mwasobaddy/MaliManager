@@ -26,7 +26,16 @@ class RentPaymentController extends Controller
         $phone = (string) ($lease->person?->phone ?? $user->phone ?? '');
         abort_if($phone === '', 422, 'Add a phone number to your profile before paying with M-Pesa.');
 
-        $stk->handle($lease, $user, $phone);
+        $validated = $request->validate([
+            'amount' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $stk->handle(
+            $lease,
+            $user,
+            $phone,
+            isset($validated['amount']) ? (string) $validated['amount'] : null,
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',

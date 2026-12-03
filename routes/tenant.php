@@ -29,6 +29,7 @@ use App\Http\Controllers\Tenant\OccupantController;
 use App\Http\Controllers\Tenant\OrganizationDashboardController;
 use App\Http\Controllers\Tenant\OrganizationSecurityController;
 use App\Http\Controllers\Tenant\PaymentController;
+use App\Http\Controllers\Tenant\PaymentPlanController;
 use App\Http\Controllers\Tenant\PropertyController;
 use App\Http\Controllers\Tenant\RentStkCallbackController;
 use App\Http\Controllers\Tenant\ReportController;
@@ -151,6 +152,11 @@ Route::middleware([
                 ->whereNumber('leaseAdditionalCharge')
                 ->name('tenant.charges.destroy');
         });
+
+        // Owner-created instalment plan for a lease's outstanding balance.
+        Route::post('/payment-plans', [PaymentPlanController::class, 'store'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.payment-plans.store');
 
         // Notification centre: every user reads their own deliveries.
         // No module key — the rows are already scoped to the recipient.

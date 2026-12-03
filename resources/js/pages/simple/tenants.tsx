@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Banknote,
     Building2,
+    CalendarClock,
     LogOut,
     Plus,
     Search,
@@ -14,6 +15,7 @@ import { SimpleAddTenantSheet } from '@/components/simple-add-tenant-sheet';
 import type { SimplePropertyOption } from '@/components/simple-add-tenant-sheet';
 import { SimpleMoveOutSheet } from '@/components/simple-move-out-sheet';
 import type { SimpleMoveOutContext } from '@/components/simple-move-out-sheet';
+import { SimplePaymentPlanSheet } from '@/components/simple-payment-plan-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,6 +40,16 @@ type TenantRow = {
     outstanding: string;
     overdue: boolean;
     currency: string;
+    payment_plan: {
+        id: number;
+        total_amount: string;
+        paid_amount: string;
+        remaining: string;
+        installments_count: number;
+        paid_count: number;
+        next_due: string | null;
+        next_amount: string | null;
+    } | null;
 };
 
 type Props = {
@@ -49,6 +61,7 @@ type Props = {
     properties: SimplePropertyOption[];
     can_create_tenant: boolean;
     can_move_out: boolean;
+    can_manage_plans: boolean;
     move_context: SimpleMoveOutContext | null;
 };
 
@@ -60,12 +73,16 @@ export default function SimpleTenants({
     properties,
     can_create_tenant,
     can_move_out,
+    can_manage_plans,
     move_context,
 }: Props) {
     const t = useT();
     const [term, setTerm] = useState(search);
     const { query, setOverlayParam } = useOverlayParam();
     const isAddOpen = query.get('add') === '1' && move_context === null;
+    const planTenant = tenants.find(
+        (tenant) => String(tenant.lease_id) === query.get('plan'),
+    );
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -93,6 +110,14 @@ export default function SimpleTenants({
 
     function closeMoveOut() {
         setOverlayParam('move', null, { only: ['move_context'] });
+    }
+
+    function openPlan(leaseId: number) {
+        setOverlayParam('plan', String(leaseId), { only: ['tenants'] });
+    }
+
+    function closePlan() {
+        setOverlayParam('plan', null, { only: ['tenants'] });
     }
 
     return (
@@ -221,6 +246,37 @@ export default function SimpleTenants({
                                                     ? ` · ${tenant.phone}`
                                                     : ''}
                                             </p>
+                                            {tenant.payment_plan && (
+                                                <p className="truncate text-xs font-medium text-primary-text">
+                                                    {t('plan.progress', {
+                                                        paid: tenant
+                                                            .payment_plan
+                                                            .paid_count,
+                                                        count: tenant
+                                                            .payment_plan
+                                                            .installments_count,
+                                                    })}
+                                                    {tenant.payment_plan
+                                                        .next_amount &&
+                                                        tenant.payment_plan
+                                                            .next_due &&
+                                                        ` · ${t('plan.next', {
+                                                            amount: formatMoney(
+                                                                tenant
+                                                                    .payment_plan
+                                                                    .next_amount,
+                                                                tenant
+                                                                    .payment_plan
+                                                                    .next_due
+                                                                    ? tenant.currency
+                                                                    : tenant.currency,
+                                                            ),
+                                                            date: tenant
+                                                                .payment_plan
+                                                                .next_due,
+                                                        })}`}
+                                                </p>
+                                            )}
                                         </div>
                                     </Link>
 
@@ -239,6 +295,22 @@ export default function SimpleTenants({
                                                   )
                                                 : t('tenants.paid_up')}
                                         </p>
+                                        {can_manage_plans &&
+                                            tenant.payment_plan === null &&
+                                            Number(tenant.outstanding) > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openPlan(
+                                                            tenant.lease_id,
+                                                        )
+                                                    }
+                                                    aria-label={t('plan.title')}
+                                                    className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-brand-primary-100 hover:text-primary-text"
+                                                >
+                                                    <CalendarClock className="size-4" />
+                                                </button>
+                                            )}
                                         <Link
                                             href={overviewIndex({
                                                 query: { pay: tenant.lease_id },
@@ -290,6 +362,18 @@ export default function SimpleTenants({
                         open
                         context={move_context}
                         onClose={closeMoveOut}
+                    />
+                )}
+
+                {planTenant && (
+                    <SimplePaymentPlanSheet
+                        open
+                        leaseId={planTenant.lease_id}
+                        tenantName={planTenant.name}
+                        unitName={planTenant.unit_name}
+                        outstanding={planTenant.outstanding}
+                        currency={planTenant.currency}
+                        onClose={closePlan}
                     />
                 )}
             </div>

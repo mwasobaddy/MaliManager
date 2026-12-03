@@ -3,6 +3,7 @@
 namespace App\Actions\Payments;
 
 use App\Actions\Handovers\ReconcileOfflineHandover;
+use App\Actions\PaymentPlans\AllocatePaymentToPlan;
 use App\Actions\Payments\Concerns\PaymentHelpers;
 use App\Models\Organization;
 use App\Models\Payment;
@@ -75,9 +76,13 @@ class CreatePayment extends Service
             throw $exception;
         }
 
-        if ($payment->wasRecentlyCreated && $payment->recorded_offline_at !== null) {
-            app(ReconcileOfflineHandover::class)->handle($payment);
-            $this->notifyOfflineSync($payment, $organizationId);
+        if ($payment->wasRecentlyCreated) {
+            app(AllocatePaymentToPlan::class)->handle($payment);
+
+            if ($payment->recorded_offline_at !== null) {
+                app(ReconcileOfflineHandover::class)->handle($payment);
+                $this->notifyOfflineSync($payment, $organizationId);
+            }
         }
 
         return $payment;

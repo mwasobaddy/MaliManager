@@ -1,11 +1,39 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ReceiptText, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { store as payRent } from '@/routes/searcher/rent-stk';
+
+type PlanInstallment = {
+    id: number;
+    sequence: number;
+    due_on: string | null;
+    amount: string;
+    paid_amount: string;
+    remaining: string;
+    status: string;
+};
+
+type PaymentPlan = {
+    id: number;
+    total_amount: string;
+    paid_amount: string;
+    remaining: string;
+    currency: string;
+    installments_count: number;
+    paid_count: number;
+    status: string;
+    next_due: string | null;
+    next_amount: string | null;
+    schedule: PlanInstallment[];
+};
 
 type LeaseRow = {
     id: number;
@@ -15,6 +43,7 @@ type LeaseRow = {
     outstanding: string;
     due_on: string | null;
     can_stk: boolean;
+    payment_plan: PaymentPlan | null;
     payment_details: {
         paybill_number: string | null;
         account_reference: string | null;
@@ -67,135 +96,7 @@ export default function SearcherPayments({ leases, receipts }: Props) {
                 ) : (
                     <div className="space-y-3">
                         {leases.map((lease) => (
-                            <Card key={lease.id}>
-                                <CardHeader>
-                                    <CardTitle className="text-base">
-                                        {lease.unit_name ?? t('tenant.unit')}
-                                        {lease.property_name ? (
-                                            <span className="font-normal text-muted-foreground">
-                                                {' '}
-                                                · {lease.property_name}
-                                            </span>
-                                        ) : null}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-3 text-sm">
-                                    <div className="flex items-end justify-between gap-3">
-                                        <div>
-                                            <p className="text-muted-foreground">
-                                                {t('tenant.balance_due')}
-                                            </p>
-                                            <p className="text-xl font-semibold tabular-nums">
-                                                {Number(lease.outstanding) > 0
-                                                    ? formatMoney(
-                                                          lease.outstanding,
-                                                          lease.currency,
-                                                      )
-                                                    : t('tenant.paid_up')}
-                                            </p>
-                                        </div>
-                                        {lease.due_on && (
-                                            <p className="text-xs text-muted-foreground">
-                                                {t('tenant.due_on', {
-                                                    date: lease.due_on,
-                                                })}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    {lease.can_stk && (
-                                        <Button
-                                            type="button"
-                                            className="w-full sm:w-auto"
-                                            onClick={() =>
-                                                router.post(
-                                                    payRent(lease.id).url,
-                                                    {},
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                        >
-                                            <Smartphone className="size-4" />
-                                            {t('tenant.pay_amount', {
-                                                amount: formatMoney(
-                                                    lease.outstanding,
-                                                    lease.currency,
-                                                ),
-                                            })}
-                                        </Button>
-                                    )}
-
-                                    {lease.payment_details &&
-                                        (lease.payment_details.paybill_number ||
-                                            lease.payment_details.till_number ||
-                                            lease.payment_details.notes) && (
-                                            <div className="rounded-lg bg-muted/50 p-3">
-                                                <p className="mb-1 text-xs font-medium text-muted-foreground uppercase">
-                                                    {t('tenant.how_to_pay')}
-                                                </p>
-                                                <div className="space-y-1 text-sm">
-                                                    {lease.payment_details
-                                                        .paybill_number && (
-                                                        <p>
-                                                            {t(
-                                                                'tenant.paybill',
-                                                            )}
-                                                            :{' '}
-                                                            <span className="font-medium tabular-nums">
-                                                                {
-                                                                    lease
-                                                                        .payment_details
-                                                                        .paybill_number
-                                                                }
-                                                            </span>
-                                                            {lease
-                                                                .payment_details
-                                                                .account_reference && (
-                                                                <>
-                                                                    {' '}
-                                                                    ·{' '}
-                                                                    {t(
-                                                                        'tenant.account',
-                                                                    )}{' '}
-                                                                    <span className="font-medium">
-                                                                        {
-                                                                            lease
-                                                                                .payment_details
-                                                                                .account_reference
-                                                                        }
-                                                                    </span>
-                                                                </>
-                                                            )}
-                                                        </p>
-                                                    )}
-                                                    {lease.payment_details
-                                                        .till_number && (
-                                                        <p>
-                                                            {t('tenant.till')}:{' '}
-                                                            <span className="font-medium tabular-nums">
-                                                                {
-                                                                    lease
-                                                                        .payment_details
-                                                                        .till_number
-                                                                }
-                                                            </span>
-                                                        </p>
-                                                    )}
-                                                    {lease.payment_details
-                                                        .notes && (
-                                                        <p className="text-muted-foreground">
-                                                            {
-                                                                lease
-                                                                    .payment_details
-                                                                    .notes
-                                                            }
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-                                </CardContent>
-                            </Card>
+                            <LeasePaymentCard key={lease.id} lease={lease} />
                         ))}
                     </div>
                 )}
@@ -255,5 +156,211 @@ export default function SearcherPayments({ leases, receipts }: Props) {
                 </section>
             </div>
         </>
+    );
+}
+
+function LeasePaymentCard({ lease }: { lease: LeaseRow }) {
+    const t = useT();
+    const plan = lease.payment_plan;
+    const suggested = String(
+        Math.ceil(Number(plan?.next_amount ?? lease.outstanding)),
+    );
+    const [amount, setAmount] = useState(suggested);
+    const [submitting, setSubmitting] = useState(false);
+    const canPay = lease.can_stk && Number(lease.outstanding) > 0;
+
+    function pay() {
+        setSubmitting(true);
+        router.post(
+            payRent(lease.id).url,
+            { amount },
+            {
+                preserveScroll: true,
+                onFinish: () => setSubmitting(false),
+            },
+        );
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">
+                    {lease.unit_name ?? t('tenant.unit')}
+                    {lease.property_name ? (
+                        <span className="font-normal text-muted-foreground">
+                            {' '}
+                            · {lease.property_name}
+                        </span>
+                    ) : null}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+                <div className="flex items-end justify-between gap-3">
+                    <div>
+                        <p className="text-muted-foreground">
+                            {t('tenant.balance_due')}
+                        </p>
+                        <p className="text-xl font-semibold tabular-nums">
+                            {Number(lease.outstanding) > 0
+                                ? formatMoney(lease.outstanding, lease.currency)
+                                : t('tenant.paid_up')}
+                        </p>
+                    </div>
+                    {lease.due_on && (
+                        <p className="text-xs text-muted-foreground">
+                            {t('tenant.due_on', { date: lease.due_on })}
+                        </p>
+                    )}
+                </div>
+
+                {plan && (
+                    <div className="space-y-2 rounded-lg border border-border p-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-medium">
+                                {t('plan.progress', {
+                                    paid: plan.paid_count,
+                                    count: plan.installments_count,
+                                })}
+                            </p>
+                            {plan.next_due && plan.next_amount && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('plan.next', {
+                                        amount: formatMoney(
+                                            plan.next_amount,
+                                            plan.currency,
+                                        ),
+                                        date: plan.next_due,
+                                    })}
+                                </p>
+                            )}
+                        </div>
+                        <div className="max-h-44 space-y-1 overflow-y-auto">
+                            {plan.schedule.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-2 text-xs"
+                                >
+                                    <span className="text-muted-foreground">
+                                        {item.sequence}. {item.due_on}
+                                    </span>
+                                    <span className="tabular-nums">
+                                        {formatMoney(
+                                            item.amount,
+                                            plan.currency,
+                                        )}
+                                    </span>
+                                    <Badge
+                                        variant={
+                                            item.status === 'paid'
+                                                ? 'success'
+                                                : item.status === 'partial'
+                                                  ? 'warning'
+                                                  : 'neutral'
+                                        }
+                                    >
+                                        {t(`plan.status.${item.status}`)}
+                                    </Badge>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {canPay && (
+                    <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+                        <div className="grid gap-1">
+                            <Label htmlFor={`pay-amount-${lease.id}`}>
+                                {t('plan.pay_amount')}
+                            </Label>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                    {lease.currency}
+                                </span>
+                                <Input
+                                    id={`pay-amount-${lease.id}`}
+                                    type="number"
+                                    min="1"
+                                    max={lease.outstanding}
+                                    step="1"
+                                    inputMode="numeric"
+                                    value={amount}
+                                    onChange={(event) =>
+                                        setAmount(event.target.value)
+                                    }
+                                />
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('plan.amount_hint')}
+                            </p>
+                        </div>
+                        <Button
+                            type="button"
+                            onClick={pay}
+                            disabled={
+                                submitting ||
+                                Number(amount) <= 0 ||
+                                Number(amount) > Number(lease.outstanding)
+                            }
+                            className="w-full sm:w-auto"
+                        >
+                            <Smartphone className="size-4" />
+                            {submitting
+                                ? t('plan.paying')
+                                : t('tenant.pay_now')}
+                        </Button>
+                    </div>
+                )}
+
+                {lease.payment_details &&
+                    (lease.payment_details.paybill_number ||
+                        lease.payment_details.till_number ||
+                        lease.payment_details.notes) && (
+                        <div className="rounded-lg bg-muted/50 p-3">
+                            <p className="mb-1 text-xs font-medium text-muted-foreground uppercase">
+                                {t('tenant.how_to_pay')}
+                            </p>
+                            <div className="space-y-1 text-sm">
+                                {lease.payment_details.paybill_number && (
+                                    <p>
+                                        {t('tenant.paybill')}:{' '}
+                                        <span className="font-medium tabular-nums">
+                                            {
+                                                lease.payment_details
+                                                    .paybill_number
+                                            }
+                                        </span>
+                                        {lease.payment_details
+                                            .account_reference && (
+                                            <>
+                                                {' '}
+                                                · {t('tenant.account')}{' '}
+                                                <span className="font-medium">
+                                                    {
+                                                        lease.payment_details
+                                                            .account_reference
+                                                    }
+                                                </span>
+                                            </>
+                                        )}
+                                    </p>
+                                )}
+                                {lease.payment_details.till_number && (
+                                    <p>
+                                        {t('tenant.till')}:{' '}
+                                        <span className="font-medium tabular-nums">
+                                            {lease.payment_details.till_number}
+                                        </span>
+                                    </p>
+                                )}
+                                {lease.payment_details.notes && (
+                                    <p className="text-muted-foreground">
+                                        {lease.payment_details.notes}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+            </CardContent>
+        </Card>
     );
 }

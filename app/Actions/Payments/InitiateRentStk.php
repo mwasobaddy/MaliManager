@@ -27,7 +27,7 @@ class InitiateRentStk extends Service
         private RentArrearsService $arrears,
     ) {}
 
-    public function handle(Lease $lease, User $actor, string $phone): RentPaymentIntent
+    public function handle(Lease $lease, User $actor, string $phone, ?string $amount = null): RentPaymentIntent
     {
         abort_unless($lease->status === 'active' && $lease->isActive(), 422, 'This tenancy is not active.');
 
@@ -48,9 +48,20 @@ class InitiateRentStk extends Service
 
         abort_unless(preg_match('/^254[17]\d{8}$/', $normalized) === 1, 422, 'Enter a valid M-Pesa phone number.');
 
-        $amount = (int) round((float) $outstanding);
+        $requested = $amount !== null && trim($amount) !== ''
+            ? number_format((float) $amount, 2, '.', '')
+            : $outstanding;
 
-        abort_unless($amount >= 1, 422, 'The outstanding amount is below the M-Pesa minimum.');
+        abort_unless(bccomp($requested, '0', 2) === 1, 422, 'Enter an amount to pay.');
+        abort_if(
+            bccomp($requested, $outstanding, 2) === 1,
+            422,
+            'The amount cannot be more than the outstanding balance.',
+        );
+
+        $minor = (int) round((float) $requested);
+
+        abort_unless($minor >= 1, 422, 'The amount is below the M-Pesa minimum.');
 
         $callback = $this->billing->callbackUrl($lease->organization, 'tenant.payments.stk.callback');
         $reference = Str::upper(Str::limit(preg_replace('/[^A-Za-z0-9]/', '', (string) ($lease->unit?->name ?? 'RENT'.$lease->id)) ?: 'RENT'.$lease->id, 12, ''));
@@ -60,7 +71,7 @@ class InitiateRentStk extends Service
             'lease_id' => $lease->id,
             'occupant_id' => $lease->occupant_id,
             'user_id' => $actor->id,
-            'amount' => $outstanding,
+            'amount' => $requested,
             'currency' => $lease->currency ?? 'KES',
             'phone' => $normalized,
             'status' => RentPaymentIntent::STATUS_PENDING,
@@ -68,7 +79,7 @@ class InitiateRentStk extends Service
 
         $response = $this->clients->for($lease->organization)->stkPush([
             'BusinessShortCode' => $shortcode,
-            'Amount' => $amount,
+            'Amount' => $minor,
             'PhoneNumber' => $normalized,
             'CallBackURL' => $callback,
             'AccountReference' => $reference,

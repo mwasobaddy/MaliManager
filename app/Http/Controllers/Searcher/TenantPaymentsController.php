@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Searcher;
 use App\Http\Controllers\Controller;
 use App\Models\Lease;
 use App\Models\Payment;
+use App\Models\PaymentPlan;
 use App\Models\Person;
 use App\Services\RentArrearsService;
 use App\Support\DocumentLinks;
+use App\Support\PaymentPlanPresenter;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,9 +34,16 @@ class TenantPaymentsController extends Controller
             : collect();
 
         $balances = $arrears->balancesFor($leases);
+        $plans = PaymentPlan::query()
+            ->whereIn('lease_id', $leases->modelKeys())
+            ->where('status', PaymentPlan::STATUS_ACTIVE)
+            ->with('installments')
+            ->get()
+            ->keyBy('lease_id');
 
-        $rows = $leases->map(function (Lease $lease) use ($balances): array {
+        $rows = $leases->map(function (Lease $lease) use ($balances, $plans): array {
             $balance = $balances[$lease->id] ?? null;
+            $plan = $plans->get($lease->id);
 
             return [
                 'id' => $lease->id,
@@ -47,6 +56,12 @@ class TenantPaymentsController extends Controller
                     && bccomp((string) ($balance['outstanding'] ?? '0.00'), '0', 2) === 1
                     && filled($lease->person?->phone ?? $user->phone),
                 'payment_details' => $lease->organization?->paymentDetails(),
+                'payment_plan' => $plan !== null
+                    ? [
+                        ...PaymentPlanPresenter::summary($plan),
+                        'schedule' => PaymentPlanPresenter::schedule($plan),
+                    ]
+                    : null,
             ];
         })->all();
 
