@@ -32,6 +32,8 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'client_uuid' => ['nullable', 'uuid'],
+            'recorded_offline_at' => ['nullable', 'date'],
             'lease_id' => ['required', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'currency' => ['nullable', 'string', 'size:3'],

@@ -275,6 +275,8 @@ class SimpleWorkspaceService extends Service
                 'method' => $payment->method,
                 'status' => $payment->status,
                 'reference' => $payment->reference,
+                'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                'synced_at' => $payment->created_at?->toDateTimeString(),
             ])->values()->all(),
             'handover' => $handover !== null ? $this->handoverRow($handover) : null,
             'payment_context' => $payLeaseId !== null
@@ -476,6 +478,8 @@ class SimpleWorkspaceService extends Service
                 'method' => $payment->method,
                 'status' => $payment->status,
                 'reference' => $payment->reference,
+                'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                'synced_at' => $payment->created_at?->toDateTimeString(),
             ])
             ->all();
 

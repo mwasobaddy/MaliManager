@@ -52,6 +52,7 @@ class Payment extends Model
     ];
 
     protected $fillable = [
+        'client_uuid',
         'tenant_id',
         'organization_id',
         'lease_id',
@@ -59,6 +60,7 @@ class Payment extends Model
         'amount',
         'currency',
         'paid_on',
+        'recorded_offline_at',
         'period_start',
         'period_end',
         'method',
@@ -77,6 +79,7 @@ class Payment extends Model
         return [
             'amount' => 'decimal:2',
             'paid_on' => 'date',
+            'recorded_offline_at' => 'datetime',
             'period_start' => 'date',
             'period_end' => 'date',
         ];

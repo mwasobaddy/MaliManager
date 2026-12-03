@@ -147,7 +147,7 @@ class PaymentController extends Controller
         return back();
     }
 
-    public function store(StorePaymentRequest $request, PaymentService $service, StaffService $staff): RedirectResponse
+    public function store(StorePaymentRequest $request, PaymentService $service, StaffService $staff): RedirectResponse|JsonResponse
     {
         $organization = TenancyContext::organization();
         $actor = $request->user();
@@ -163,6 +163,15 @@ class PaymentController extends Controller
             TenancyContext::organization()?->id,
             $request->validated(),
         );
+
+        // The Simple sheet and the offline replay queue post JSON; the
+        // response carries the id so the client can open the receipt.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'payment_id' => $payment->id,
+                'duplicate' => ! $payment->wasRecentlyCreated,
+            ], $payment->wasRecentlyCreated ? 201 : 200);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Payment recorded.']);
 

@@ -172,6 +172,20 @@ cross-property tenant add, move-out, charges.
   submission confirmation, billing reminders and maintenance status updates
   render in the recipient's language.
 
+## 0l. Phase 1l — offline cash recording and pending sync (landed)
+
+- Every Simple payment now carries a **client UUID**. The server treats a
+  replay of the same UUID in the same organization as the same payment, so a
+  retry or double tap cannot double-post.
+- When the phone is offline (or the request fails), the sheet writes the
+  payment to a **local queue**. The Simple shell shows a *Pending sync* banner
+  with the waiting rows and a **Sync now** action; reconnecting retries
+  automatically.
+- Queued payloads send `recorded_offline_at`; the server stores it beside the
+  sync time. Today and Money show the offline trail on the payment row.
+- The JSON payment endpoint returns the payment id (and a duplicate flag) so
+  the sheet and the replay queue can both open the receipt.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

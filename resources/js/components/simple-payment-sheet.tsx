@@ -1,6 +1,8 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { Banknote, CalendarDays } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
@@ -9,7 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
+import {
+    enqueueOfflinePayment,
+    newClientUuid
+    
+} from '@/lib/offline-payments';
+import type {OfflinePaymentPayload} from '@/lib/offline-payments';
 import { cn } from '@/lib/utils';
+import { overview as overviewIndex } from '@/routes/tenant';
 import { store as storePaymentRoute } from '@/routes/tenant/payments';
 
 export type SimplePaymentContext = {
@@ -40,6 +49,8 @@ const METHODS = [
 
 export function SimplePaymentSheet({ context, open, onClose }: Props) {
     const t = useT();
+    const [submitting, setSubmitting] = useState(false);
+    const [clientUuid] = useState(() => newClientUuid());
     const form = useForm({
         lease_id: String(context.lease_id),
         amount: context.amount,
@@ -53,12 +64,100 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
         notes: '',
     });
 
-    function submit(event: FormEvent) {
+    function csrfToken(): string {
+        return (
+            document
+                .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+                ?.getAttribute('content') ?? ''
+        );
+    }
+
+    async function submit(event: FormEvent) {
         event.preventDefault();
 
-        form.post(storePaymentRoute().url, {
-            preserveScroll: true,
-        });
+        if (submitting) {
+            return;
+        }
+
+        setSubmitting(true);
+
+        const payload: OfflinePaymentPayload = {
+            client_uuid: clientUuid,
+            lease_id: form.data.lease_id,
+            amount: form.data.amount,
+            currency: form.data.currency,
+            paid_on: form.data.paid_on,
+            period_start: form.data.period_start,
+            period_end: form.data.period_end,
+            method: form.data.method,
+            reference: form.data.reference,
+            status: form.data.status,
+            notes: form.data.notes,
+            recorded_offline_at: null,
+        };
+        const display = {
+            tenant_name: context.tenant_name,
+            unit_name: context.unit_name,
+            property_name: context.property_name,
+        };
+
+        if (!navigator.onLine) {
+            enqueueOfflinePayment(payload, display);
+            toast.success(t('offline.saved'));
+            onClose();
+            setSubmitting(false);
+
+            return;
+        }
+
+        try {
+            const response = await fetch(storePaymentRoute().url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (response.status === 422) {
+                const data = (await response.json()) as {
+                    errors?: Record<string, string | string[]>;
+                };
+
+                Object.entries(data.errors ?? {}).forEach(([key, value]) => {
+                    form.setError(
+                        key as keyof typeof form.data,
+                        Array.isArray(value) ? value[0] : value,
+                    );
+                });
+                setSubmitting(false);
+
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error('Payment could not be recorded.');
+            }
+
+            const data = (await response.json()) as { payment_id: number };
+            onClose();
+            router.visit(
+                overviewIndex({ query: { receipt: data.payment_id } }).url,
+            );
+        } catch {
+            enqueueOfflinePayment(
+                { ...payload, recorded_offline_at: new Date().toISOString() },
+                display,
+            );
+            toast.success(t('offline.saved'));
+            onClose();
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     const showReference = form.data.method !== 'cash';
@@ -78,13 +177,13 @@ export function SimplePaymentSheet({ context, open, onClose }: Props) {
                     onCancel={onClose}
                     actions={[
                         {
-                            label: form.processing
+                            label: submitting
                                 ? t('sheet.recording')
                                 : t('sheet.record'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'simple-payment-form',
-                            disabled: form.processing,
+                            disabled: submitting,
                         },
                     ]}
                 />

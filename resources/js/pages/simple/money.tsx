@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
+import { formatDateTime } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
@@ -20,6 +21,8 @@ type PaymentRow = {
     method: string;
     status: string;
     reference: string | null;
+    recorded_offline_at?: string | null;
+    synced_at?: string | null;
 };
 
 type UnmatchedRow = {
@@ -364,6 +367,17 @@ export default function SimpleMoney({
                                             {payment.reference
                                                 ? ` · ${payment.reference}`
                                                 : ''}
+                                            {payment.recorded_offline_at
+                                                ? ` · ${t(
+                                                      'offline.recorded_label',
+                                                      {
+                                                          date: formatDateTime(
+                                                              payment.synced_at ??
+                                                                  payment.recorded_offline_at,
+                                                          ),
+                                                      },
+                                                  )}`
+                                                : ''}
                                         </p>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-2">
@@ -380,7 +394,7 @@ export default function SimpleMoney({
                                             }
                                             className="capitalize"
                                         >
-                                            {payment.status}
+                                            {t(`status.${payment.status}`)}
                                         </Badge>
                                     </div>
                                 </div>
