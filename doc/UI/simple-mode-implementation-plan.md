@@ -355,6 +355,19 @@ cross-property tenant add, move-out, charges.
 - Close and reopen are recorded in the `statements` activity log.
 - Ended tenancies with a snapshot still appear on the closed month page.
 
+## 1a. Phase 2a — close-aware reporting and bulk close (landed)
+
+- Owner statements for a closed month read the lease snapshots: collections
+  by payment type, tenant rent due / paid / outstanding and arrears are the
+  frozen figures. Expenses remain live for that month.
+- Rent arrears and ageing now use the latest closed snapshot as their
+  expected baseline, adding only post-close rent and utility. A later rent
+  edit no longer reprices a closed month.
+- The close sheet previews tenancy count, charges, paid and closing balance
+  before freezing.
+- Owners can close an inclusive range of up to 36 past months in one action;
+  already closed months are skipped and later closes are refused upfront.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

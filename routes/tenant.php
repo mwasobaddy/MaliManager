@@ -706,6 +706,9 @@ Route::middleware([
         Route::post('/statements/period/close', [TenantStatementController::class, 'closePeriod'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.statements.period.close');
+        Route::post('/statements/period/close-range', [TenantStatementController::class, 'closePeriods'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.period.close-range');
         Route::post('/statements/period/reopen', [TenantStatementController::class, 'reopenPeriod'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.statements.period.reopen');

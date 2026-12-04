@@ -6,6 +6,7 @@ use App\Models\Lease;
 use App\Models\LeaseRentChange;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\StatementSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -48,9 +49,15 @@ class RentArrearsService extends Service
         $balances = [];
 
         $ratesByLease = $this->ratesByLeases($leases);
+        $snapshots = $this->latestSnapshots($leases);
 
         foreach ($leases as $lease) {
-            $balances[$lease->id] = $this->balanceFor($lease, (string) ($paidByLease->get($lease->id) ?? '0.00'), $ratesByLease[$lease->id] ?? null);
+            $balances[$lease->id] = $this->balanceFor(
+                $lease,
+                (string) ($paidByLease->get($lease->id) ?? '0.00'),
+                $ratesByLease[$lease->id] ?? null,
+                $snapshots[$lease->id] ?? null,
+            );
         }
 
         return $balances;
@@ -68,7 +75,7 @@ class RentArrearsService extends Service
      * @param  list<array{date: string, amount: string}>|null  $rates
      * @return array{lease: Lease, expected: string, expected_utility: string, paid: string, outstanding: string, overdue: bool, days_overdue: int, latest_due_date: ?string}
      */
-    public function balanceFor(Lease $lease, ?string $paid = null, ?array $rates = null): array
+    public function balanceFor(Lease $lease, ?string $paid = null, ?array $rates = null, ?StatementSnapshot $snapshot = null): array
     {
         $paid ??= (string) $lease->payments()->where('status', 'received')->where('type', '!=', 'deposit')->sum('amount');
 
@@ -82,6 +89,27 @@ class RentArrearsService extends Service
         }
 
         $expectedUtility = $this->expectedUtility($lease, $dueDates);
+
+        // A closed month is the baseline: its frozen total replaces the
+        // historical recomputation, and only post-close rent/utility is
+        // added. Payments after close already sit in the live total.
+        $snapshot ??= $this->latestSnapshotFor($lease);
+
+        if ($snapshot !== null) {
+            $snapshotEnd = CarbonImmutable::create($snapshot->year, $snapshot->month, 1)->endOfMonth();
+            $closedDueDates = $this->dueDates($lease, $snapshotEnd);
+            $closedRent = '0.00';
+
+            foreach ($closedDueDates as $due) {
+                $closedRent = bcadd($closedRent, $this->rateFor($rates, $due, $lease), 2);
+            }
+
+            $closedUtility = $this->expectedUtility($lease, $closedDueDates, $snapshotEnd);
+
+            $expected = bcadd((string) $snapshot->expected, bcsub($expected, $closedRent, 2), 2);
+            $expectedUtility = bcsub($expectedUtility, $closedUtility, 2);
+        }
+
         $outstanding = bcsub(bcadd($expected, $expectedUtility, 2), number_format((float) $paid, 2, '.', ''), 2);
         // Only active leases can be overdue: ended ones keep their final
         // balance for display, but nothing is due anymore.
@@ -99,6 +127,53 @@ class RentArrearsService extends Service
             'days_overdue' => $overdue && $latest !== null ? (int) $latest->diffInDays(now()) : 0,
             'latest_due_date' => $latest?->toDateString(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, Lease>  $leases
+     * @return array<int, StatementSnapshot>
+     */
+    private function latestSnapshots(Collection $leases): array
+    {
+        if ($leases->isEmpty()) {
+            return [];
+        }
+
+        $snapshots = [];
+
+        foreach (StatementSnapshot::query()
+            ->whereIn('lease_id', $leases->modelKeys())
+            ->orderBy('year')
+            ->orderBy('month')
+            ->get() as $snapshot) {
+            $snapshots[$snapshot->lease_id] = $snapshot;
+        }
+
+        return $snapshots;
+    }
+
+    private function latestSnapshotFor(Lease $lease): ?StatementSnapshot
+    {
+        return StatementSnapshot::query()
+            ->where('lease_id', $lease->id)
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->first();
+    }
+
+    private function latestSnapshotOnOrBefore(Lease $lease, CarbonImmutable $asOf): ?StatementSnapshot
+    {
+        return StatementSnapshot::query()
+            ->where('lease_id', $lease->id)
+            ->where(function ($query) use ($asOf): void {
+                $query->where('year', '<', $asOf->year)
+                    ->orWhere(function ($query) use ($asOf): void {
+                        $query->where('year', $asOf->year)->where('month', '<=', $asOf->month);
+                    });
+            })
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->first();
     }
 
     /**
@@ -218,6 +293,29 @@ class RentArrearsService extends Service
     public function balanceAt(Lease $lease, CarbonImmutable $asOf): array
     {
         $allocation = $this->allocationFor($lease, $asOf->endOfDay());
+        $snapshot = $this->latestSnapshotOnOrBefore($lease, $asOf);
+
+        if ($snapshot !== null) {
+            $snapshotEnd = CarbonImmutable::create($snapshot->year, $snapshot->month, 1)->endOfMonth();
+
+            if ($snapshotEnd->lessThan($asOf)) {
+                $closed = $this->allocationFor($lease, $snapshotEnd->endOfDay());
+                $expected = bcadd(
+                    (string) $snapshot->expected,
+                    bcsub($allocation['expected_total'], $closed['expected_total'], 2),
+                    2,
+                );
+                $paid = $allocation['paid_total'];
+                $outstanding = bcsub($expected, $paid, 2);
+
+                return [
+                    'expected' => $expected,
+                    'paid' => $paid,
+                    'outstanding' => bccomp($outstanding, '0', 2) === 1 ? $outstanding : '0.00',
+                    'advance' => bccomp($outstanding, '0', 2) === -1 ? bcmul($outstanding, '-1', 2) : '0.00',
+                ];
+            }
+        }
 
         return [
             'expected' => $allocation['expected_total'],

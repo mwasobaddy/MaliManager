@@ -32,6 +32,7 @@ type OwnerStatement = {
     };
     occupancy: { units: number; occupied: number; rate: number };
     sections: Section[];
+    frozen: boolean;
     share_url: string;
     pdf_url: string;
     revoke_url: string;
@@ -164,6 +165,11 @@ export default function SimpleOwnerStatements({
                                         <Badge variant="neutral">
                                             {t('owner.occupancy')}
                                         </Badge>
+                                        {statement.frozen && (
+                                            <Badge variant="neutral">
+                                                {t('statement.frozen')}
+                                            </Badge>
+                                        )}
                                         {t('owner.occupied', {
                                             occupied:
                                                 statement.occupancy.occupied,

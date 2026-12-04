@@ -109,4 +109,60 @@ class CloseStatementPeriod extends Service
             return ['period' => $period, 'snapshots' => $count];
         });
     }
+
+    /**
+     * Close every open month in an inclusive range, oldest first. Later
+     * closed months are refused upfront so no half-applied range can
+     * invalidate an existing snapshot.
+     *
+     * @return array{months: int, snapshots: int}
+     */
+    public function handleRange(
+        User $actor,
+        Organization $organization,
+        int $fromYear,
+        int $fromMonth,
+        int $toYear,
+        int $toMonth,
+    ): array {
+        $from = CarbonImmutable::create($fromYear, max(1, min(12, $fromMonth)), 1)->startOfMonth();
+        $to = CarbonImmutable::create($toYear, max(1, min(12, $toMonth)), 1)->startOfMonth();
+
+        abort_if($from->greaterThan($to), 422, 'The start month must be before the end month.');
+        abort_if(
+            $this->periods->hasClosedAfter($organization->id, $to->year, $to->month),
+            422,
+            'A later month is already closed. Reopen it before closing this range.',
+        );
+        abort_if(
+            ! $this->periods->monthHasEnded($to->year, $to->month),
+            422,
+            'The end month has not ended yet.',
+        );
+
+        $months = [];
+        $cursor = $from;
+
+        while ($cursor->lessThanOrEqualTo($to)) {
+            $months[] = [$cursor->year, $cursor->month];
+            $cursor = $cursor->addMonthNoOverflow();
+        }
+
+        abort_if(count($months) > 36, 422, 'Close at most 36 months at a time.');
+
+        $closed = 0;
+        $snapshots = 0;
+
+        foreach ($months as [$year, $month]) {
+            if ($this->periods->isClosed($organization->id, $year, $month)) {
+                continue;
+            }
+
+            $result = $this->handle($actor, $organization, $year, $month);
+            $closed++;
+            $snapshots += $result['snapshots'];
+        }
+
+        return ['months' => $closed, 'snapshots' => $snapshots];
+    }
 }

@@ -45,6 +45,7 @@ type Props = {
     branding: Branding;
     occupancy: { units: number; occupied: number; rate: number };
     sections: Section[];
+    frozen: boolean;
     pdfUrl: string;
 };
 
@@ -55,6 +56,7 @@ export default function SharedOwnerStatement({
     branding,
     occupancy,
     sections,
+    frozen,
     pdfUrl,
 }: Props) {
     const t = useT();
@@ -122,6 +124,12 @@ export default function SharedOwnerStatement({
                             </p>
                         </div>
                     </header>
+
+                    {frozen && (
+                        <p className="mb-4 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                            {t('statement.period_closed_note')}
+                        </p>
+                    )}
 
                     <p className="mb-4 text-xs text-muted-foreground">
                         {t('owner.occupancy')}:{' '}

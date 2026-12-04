@@ -9,13 +9,14 @@ use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\StatementSnapshot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
  * One property's month for its owner: money collected by type, expenses,
  * net, closing arrears and each tenancy's rent due / paid / outstanding.
- * A statement is a read model; it never changes payments or expenses.
+ * A closed month reads the lease snapshots instead of live payments.
  */
 class OwnerStatementService extends Service
 {
@@ -23,6 +24,7 @@ class OwnerStatementService extends Service
         private RentArrearsService $arrears,
         private StatementBrandingService $branding,
         private StaffService $staff,
+        private StatementPeriodService $periods,
     ) {}
 
     /**
@@ -32,25 +34,36 @@ class OwnerStatementService extends Service
     {
         $start = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
         $end = $start->endOfMonth();
+        $closed = $this->periods->isClosed($organization->id, $year, $month);
 
-        $leases = Lease::query()
-            ->where('organization_id', $organization->id)
-            ->where('property_id', $property->id)
-            ->whereDate('starts_at', '<=', $end->toDateString())
-            ->where(function ($query) use ($start): void {
-                $query->whereNull('ends_at')->orWhereDate('ends_at', '>=', $start->toDateString());
-            })
-            ->with(['person', 'unit'])
-            ->orderBy('unit_id')
-            ->orderBy('id')
-            ->get();
+        $snapshots = $closed
+            ? StatementSnapshot::query()
+                ->where('organization_id', $organization->id)
+                ->where('year', $year)
+                ->where('month', $month)
+                ->whereHas('lease', fn ($query) => $query->where('property_id', $property->id))
+                ->with(['lease.person', 'lease.unit'])
+                ->get()
+            : collect();
 
-        $leaseIds = $leases->modelKeys();
+        $leases = $closed
+            ? collect()
+            : Lease::query()
+                ->where('organization_id', $organization->id)
+                ->where('property_id', $property->id)
+                ->whereDate('starts_at', '<=', $end->toDateString())
+                ->where(function ($query) use ($start): void {
+                    $query->whereNull('ends_at')->orWhereDate('ends_at', '>=', $start->toDateString());
+                })
+                ->with(['person', 'unit'])
+                ->orderBy('unit_id')
+                ->orderBy('id')
+                ->get();
 
-        $payments = $leaseIds === []
+        $payments = $closed || $leases->isEmpty()
             ? collect()
             : Payment::query()
-                ->whereIn('lease_id', $leaseIds)
+                ->whereIn('lease_id', $leases->modelKeys())
                 ->where('status', 'received')
                 ->whereIn('type', ['rent', 'utility', 'fee'])
                 ->whereBetween('paid_on', [$start->toDateString(), $end->toDateString()])
@@ -71,35 +84,73 @@ class OwnerStatementService extends Service
 
         $sections = [];
 
-        foreach ($leases as $lease) {
-            $currency = strtoupper((string) ($lease->currency ?? 'KES'));
-            $section = $this->section($sections, $currency);
+        if ($closed) {
+            foreach ($snapshots as $snapshot) {
+                $payload = $snapshot->payload;
+                $currency = strtoupper((string) ($snapshot->currency ?: ($payload['currency'] ?? 'KES')));
+                $section = $this->section($sections, $currency);
 
-            $leasePayments = $payments->where('lease_id', $lease->id);
-            $paid = '0.00';
-            foreach ($leasePayments as $payment) {
-                $amount = number_format((float) $payment->amount, 2, '.', '');
-                $paid = bcadd($paid, $amount, 2);
-                $section[strtolower((string) $payment->type).'_collected'] = bcadd(
-                    $section[strtolower((string) $payment->type).'_collected'],
-                    $amount,
-                    2,
-                );
+                foreach ($payload['payments'] ?? [] as $payment) {
+                    $type = strtolower((string) ($payment['type'] ?? 'rent'));
+
+                    if (! in_array($type, ['rent', 'utility', 'fee'], true)) {
+                        $type = 'rent';
+                    }
+
+                    $section[$type.'_collected'] = bcadd(
+                        $section[$type.'_collected'],
+                        number_format((float) ($payment['amount'] ?? 0), 2, '.', ''),
+                        2,
+                    );
+                }
+
+                $outstanding = bccomp((string) $snapshot->outstanding, '0', 2) === -1
+                    ? '0.00'
+                    : (string) $snapshot->outstanding;
+
+                $section['outstanding'] = bcadd($section['outstanding'], $outstanding, 2);
+                $section['tenants'][] = [
+                    'name' => (string) ($payload['tenant_name'] ?? $snapshot->lease?->person?->full_name ?? 'Tenant'),
+                    'unit' => $payload['unit_name'] ?? $snapshot->lease?->unit?->name,
+                    'rent_due' => (string) ($payload['rent_due'] ?? $payload['rent'] ?? '0.00'),
+                    'paid' => (string) ($payload['paid_total'] ?? '0.00'),
+                    'outstanding' => $outstanding,
+                ];
+
+                $sections[$currency] = $section;
             }
+        } else {
+            foreach ($leases as $lease) {
+                $currency = strtoupper((string) ($lease->currency ?? 'KES'));
+                $section = $this->section($sections, $currency);
 
-            $closing = $this->arrears->balanceAt($lease, $end->endOfDay());
-            $outstanding = bccomp($closing['outstanding'], '0', 2) === -1 ? '0.00' : $closing['outstanding'];
+                $leasePayments = $payments->where('lease_id', $lease->id);
+                $paid = '0.00';
 
-            $section['outstanding'] = bcadd($section['outstanding'], $outstanding, 2);
-            $section['tenants'][] = [
-                'name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
-                'unit' => $lease->unit?->name,
-                'rent_due' => $this->arrears->rentDueInRange($lease, $start, $end),
-                'paid' => $paid,
-                'outstanding' => $outstanding,
-            ];
+                foreach ($leasePayments as $payment) {
+                    $amount = number_format((float) $payment->amount, 2, '.', '');
+                    $paid = bcadd($paid, $amount, 2);
+                    $section[strtolower((string) $payment->type).'_collected'] = bcadd(
+                        $section[strtolower((string) $payment->type).'_collected'],
+                        $amount,
+                        2,
+                    );
+                }
 
-            $sections[$currency] = $section;
+                $closing = $this->arrears->balanceAt($lease, $end->endOfDay());
+                $outstanding = bccomp($closing['outstanding'], '0', 2) === -1 ? '0.00' : $closing['outstanding'];
+
+                $section['outstanding'] = bcadd($section['outstanding'], $outstanding, 2);
+                $section['tenants'][] = [
+                    'name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+                    'unit' => $lease->unit?->name,
+                    'rent_due' => $this->arrears->rentDueInRange($lease, $start, $end),
+                    'paid' => $paid,
+                    'outstanding' => $outstanding,
+                ];
+
+                $sections[$currency] = $section;
+            }
         }
 
         foreach ($expenses as $expense) {
@@ -127,7 +178,9 @@ class OwnerStatementService extends Service
         }
 
         $totalUnits = $property->units()->count();
-        $occupiedUnits = $leases->pluck('unit_id')->filter()->unique()->count();
+        $occupiedUnits = $closed
+            ? $snapshots->map(fn (StatementSnapshot $snapshot): ?string => $snapshot->payload['unit_name'] ?? null)->filter()->unique()->count()
+            : $leases->pluck('unit_id')->filter()->unique()->count();
 
         return [
             'property' => $property->only('id', 'name', 'address', 'city'),
@@ -135,6 +188,7 @@ class OwnerStatementService extends Service
             'month_label' => $start->translatedFormat('F Y'),
             'period' => ['year' => $year, 'month' => (int) $month],
             'branding' => $this->branding->forProperty($organization, $property, $withPdfBranding),
+            'frozen' => $closed,
             'occupancy' => [
                 'units' => $totalUnits,
                 'occupied' => $occupiedUnits,

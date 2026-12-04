@@ -95,13 +95,14 @@ class TenantStatementService extends Service
             ->whereBetween('paid_on', [$start->toDateString(), $end->toDateString()])
             ->orderBy('paid_on')
             ->orderBy('id')
-            ->get(['amount', 'currency', 'paid_on', 'method', 'reference'])
+            ->get(['amount', 'currency', 'paid_on', 'method', 'reference', 'type'])
             ->map(fn (Payment $payment): array => [
                 'amount' => $payment->amount,
                 'currency' => $payment->currency,
                 'paid_on' => $payment->paid_on?->toDateString(),
                 'method' => $payment->method,
                 'reference' => $payment->reference,
+                'type' => $payment->type,
             ])
             ->all();
 
@@ -142,6 +143,7 @@ class TenantStatementService extends Service
             'fixed_charges' => $fixed,
             'one_time_charges' => $oneTime,
             'charges_total' => $charges,
+            'rent_due' => $this->arrears->rentDueInRange($lease, $start, $end),
             'payments' => $payments,
             'paid_total' => $paid,
             'balance_now' => $balanceNow,

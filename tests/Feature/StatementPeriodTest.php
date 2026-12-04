@@ -15,8 +15,11 @@ use App\Models\Property;
 use App\Models\StatementPeriod;
 use App\Models\StatementSnapshot;
 use App\Models\User;
+use App\Services\OwnerStatementService;
+use App\Services\RentArrearsService;
 use App\Services\TenantService;
 use App\Services\TenantStatementService;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,7 +106,7 @@ function periodLease(Organization $organization, User $owner): array
     return [$property, $lease];
 }
 
-function periodPayment(User $actor, Organization $organization, Lease $lease, string $amount, string $paidOn): Payment
+function periodPayment(User $actor, Organization $organization, Lease $lease, string $amount, string $paidOn, string $type = 'rent'): Payment
 {
     return app(CreatePayment::class)->handle($actor, $organization->id, [
         'lease_id' => $lease->id,
@@ -112,7 +115,7 @@ function periodPayment(User $actor, Organization $organization, Lease $lease, st
         'paid_on' => $paidOn,
         'method' => 'cash',
         'status' => 'received',
-        'type' => 'rent',
+        'type' => $type,
     ]);
 }
 
@@ -258,4 +261,95 @@ test('closing out of order and the current month are refused', function () {
     $period = app(ReopenStatementPeriod::class)->handle($owner, $organization, 2026, 2);
 
     expect($period->status)->toBe(StatementPeriod::STATUS_REOPENED);
+});
+
+test('a closed owner statement keeps the frozen lease figures', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    [$property, $lease] = periodLease($organization, $owner);
+
+    periodPayment($owner, $organization, $lease, '10000.00', '2026-01-10');
+    periodPayment($owner, $organization, $lease, '1500.00', '2026-01-12', 'utility');
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 1);
+    // A backdated row written past the guard must not move the frozen
+    // owner statement.
+    Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '5000.00',
+        'currency' => 'KES',
+        'paid_on' => '2026-01-20',
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $statement = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+
+    expect($statement['frozen'])->toBeTrue()
+        ->and($statement['sections'][0]['rent_collected'])->toBe('10000.00')
+        ->and($statement['sections'][0]['utility_collected'])->toBe('1500.00')
+        ->and($statement['sections'][0]['collected'])->toBe('11500.00')
+        ->and($statement['sections'][0]['outstanding'])->toBe('0.00')
+        ->and($statement['sections'][0]['tenants'][0]['rent_due'])->toBe('10000.00')
+        ->and($statement['sections'][0]['tenants'][0]['paid'])->toBe('11500.00');
+});
+
+test('balances and ageing keep the closed expected total after a rent edit', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    [, $lease] = periodLease($organization, $owner);
+
+    periodPayment($owner, $organization, $lease, '4000.00', '2026-01-10');
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 1);
+
+    // A later rent change must not reprice the frozen January.
+    $lease->forceFill(['rent_amount' => 20000])->save();
+    $lease = $lease->fresh();
+
+    $this->travelTo(CarbonImmutable::create(2026, 2, 28, 12));
+
+    $february = app(RentArrearsService::class)
+        ->balanceAt($lease, CarbonImmutable::create(2026, 2, 28)->endOfDay());
+
+    expect($february['expected'])->toBe('30000.00')
+        ->and($february['paid'])->toBe('4000.00')
+        ->and($february['outstanding'])->toBe('26000.00');
+
+    $ageing = app(RentArrearsService::class)->ageingFor($organization);
+
+    $outstanding = (float) $ageing['current']['outstanding']
+        + (float) $ageing['30']['outstanding']
+        + (float) $ageing['60']['outstanding']
+        + (float) $ageing['90+']['outstanding'];
+
+    expect($outstanding)->toBe(26000.0);
+});
+
+test('an owner can close a range of months and already closed months are skipped', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    periodLease($organization, $owner);
+
+    $this->actingAs($owner)
+        ->post(periodUrl($organization, '/statements/period/close-range'), [
+            'from_year' => 2026,
+            'from_month' => 1,
+            'to_year' => 2026,
+            'to_month' => 2,
+        ])
+        ->assertRedirect();
+
+    expect(StatementPeriod::query()->where('status', StatementPeriod::STATUS_CLOSED)->count())->toBe(2)
+        ->and(StatementSnapshot::query()->count())->toBe(2);
+
+    $again = app(CloseStatementPeriod::class)
+        ->handleRange($owner, $organization, 2026, 1, 2026, 2);
+
+    expect($again['months'])->toBe(0)
+        ->and($again['snapshots'])->toBe(0);
 });

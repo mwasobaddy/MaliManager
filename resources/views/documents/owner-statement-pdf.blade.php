@@ -49,6 +49,10 @@
         </tr>
     </table>
 
+    @if($frozen)
+        <p class="muted">Frozen at month-end close.</p>
+    @endif
+
     <p class="muted">
         Occupancy: {{ $occupancy['occupied'] }} of {{ $occupancy['units'] }} units · {{ $occupancy['rate'] }}%
     </p>

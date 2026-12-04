@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { StatementLetterheadSheet } from '@/components/statement-letterhead-sheet';
 import type { BrandingOptions } from '@/components/statement-letterhead-sheet';
+import { StatementPeriodRangeSheet } from '@/components/statement-period-range-sheet';
 import { StatementPeriodSheet } from '@/components/statement-period-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,6 +81,7 @@ type Props = {
         closed_by: string | null;
         can_close: boolean;
         can_reopen: boolean;
+        can_bulk_close: boolean;
     };
 };
 
@@ -104,6 +106,18 @@ export default function SimpleStatements({
         periodParam === 'close' || periodParam === 'reopen'
             ? periodParam
             : null;
+    const rangeSheetOpen = periodParam === 'range';
+    const closePreview = {
+        tenants: statements.length,
+        charges: totals.charges,
+        paid: totals.paid,
+        arrears: statements
+            .reduce(
+                (total, statement) => total + Number(statement.closing_balance),
+                0,
+            )
+            .toFixed(2),
+    };
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
 
@@ -237,6 +251,20 @@ export default function SimpleStatements({
                             >
                                 <Lock className="size-4" />
                                 {t('statement.close_month')}
+                            </Button>
+                        )}
+                        {period_meta.can_bulk_close && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                    setOverlayParam('period', 'range', {
+                                        replace: true,
+                                    })
+                                }
+                            >
+                                {t('statement.bulk_close')}
                             </Button>
                         )}
                         {period_meta.can_reopen && (
@@ -496,11 +524,23 @@ export default function SimpleStatements({
                 </section>
             </div>
 
+            {rangeSheetOpen && (
+                <StatementPeriodRangeSheet
+                    open
+                    period={period}
+                    onClose={() =>
+                        setOverlayParam('period', null, { replace: true })
+                    }
+                />
+            )}
+
             {periodSheetMode && (
                 <StatementPeriodSheet
                     open
                     mode={periodSheetMode}
                     period={period}
+                    preview={closePreview}
+                    currency={currency}
                     onClose={() =>
                         setOverlayParam('period', null, { replace: true })
                     }
