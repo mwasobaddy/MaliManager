@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Actions\Statements\QueueOwnerStatements;
 use App\Models\Organization;
 use App\Models\OwnerStatementDelivery;
-use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 class SendOwnerStatements extends Command
@@ -30,33 +30,55 @@ class SendOwnerStatements extends Command
                         continue;
                     }
 
-                    if ((int) ($settings['owner_statement_send_day'] ?? 1) !== (int) $today->day) {
+                    if ((int) $today->day < (int) ($settings['owner_statement_send_day'] ?? 1)) {
                         continue;
                     }
 
-                    $exists = OwnerStatementDelivery::query()
-                        ->where('organization_id', $organization->id)
-                        ->where('year', $period->year)
-                        ->where('month', $period->month)
-                        ->whereIn('status', [OwnerStatementDelivery::STATUS_QUEUED, OwnerStatementDelivery::STATUS_SENT])
-                        ->exists();
+                    $didQueue = false;
 
-                    if ($exists) {
+                    foreach ($organization->properties()->orderBy('name')->get(['id', 'name']) as $property) {
+                        $latest = OwnerStatementDelivery::query()
+                            ->where('organization_id', $organization->id)
+                            ->where('property_id', $property->id)
+                            ->where('kind', 'property')
+                            ->whereIn('status', [OwnerStatementDelivery::STATUS_QUEUED, OwnerStatementDelivery::STATUS_SENT])
+                            ->orderByDesc('year')
+                            ->orderByDesc('month')
+                            ->first();
+
+                        $start = $latest
+                            ? CarbonImmutable::create($latest->year, $latest->month, 1)->addMonthNoOverflow()
+                            : $period->copy()->startOfMonth();
+
+                        if ($start->greaterThan($period)) {
+                            continue;
+                        }
+
+                        $cursor = $start;
+
+                        while ($cursor->lessThanOrEqualTo($period)) {
+                            $exists = OwnerStatementDelivery::query()
+                                ->where('organization_id', $organization->id)
+                                ->where('property_id', $property->id)
+                                ->where('kind', 'property')
+                                ->where('year', $cursor->year)
+                                ->where('month', $cursor->month)
+                                ->whereIn('status', [OwnerStatementDelivery::STATUS_QUEUED, OwnerStatementDelivery::STATUS_SENT])
+                                ->exists();
+
+                            if (! $exists) {
+                                $queue->handle($organization, $cursor->year, $cursor->month, [$property->id]);
+                                $didQueue = true;
+                            }
+
+                            $cursor = $cursor->addMonthNoOverflow();
+                        }
+                    }
+
+                    if (! $didQueue) {
                         continue;
                     }
 
-                    $owner = User::query()
-                        ->whereHas('organizations', fn ($query) => $query
-                            ->where('organizations.id', $organization->id)
-                            ->where('organization_user.is_owner', true))
-                        ->orderBy('id')
-                        ->first();
-
-                    if ($owner === null) {
-                        continue;
-                    }
-
-                    $queue->handle($organization, (int) $period->year, (int) $period->month);
                     $queuedOrganizations++;
                 }
             });

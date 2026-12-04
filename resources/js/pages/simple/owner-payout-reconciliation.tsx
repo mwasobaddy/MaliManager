@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -6,7 +6,10 @@ import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
 import { reconciliation } from '@/routes/tenant/owner-statements/payouts';
-import { csv } from '@/routes/tenant/owner-statements/payouts/reconciliation';
+import {
+    csv,
+    pdf,
+} from '@/routes/tenant/owner-statements/payouts/reconciliation';
 
 type Row = {
     property_id: number;
@@ -29,24 +32,38 @@ type Props = {
     period: { year: number; month: number; label: string };
     rows: Row[];
     totals: Totals;
+    filters: { property: number | null; currency: string | null };
+    properties: Array<{ id: number; name: string }>;
+    currencies: string[];
 };
 
 export default function OwnerPayoutReconciliation({
     period,
     rows,
     totals,
+    filters,
+    properties,
+    currencies,
 }: Props) {
     const t = useT();
 
+    function go(overrides: Record<string, string | number | null>) {
+        router.get(
+            reconciliation().url,
+            {
+                year: period.year,
+                month: period.month,
+                property: filters.property ?? '',
+                currency: filters.currency ?? '',
+                ...overrides,
+            },
+            { preserveState: true, preserveScroll: true },
+        );
+    }
+
     function moveMonth(offset: number) {
         const date = new Date(period.year, period.month - 1 + offset, 1);
-
-        window.location.href = reconciliation({
-            query: {
-                year: date.getFullYear(),
-                month: date.getMonth() + 1,
-            },
-        }).url;
+        go({ year: date.getFullYear(), month: date.getMonth() + 1 });
     }
 
     return (
@@ -69,25 +86,49 @@ export default function OwnerPayoutReconciliation({
                                 {t('owner.reconciliation_subtitle')}
                             </p>
                         </div>
-                        <Button asChild variant="outline">
-                            <a
-                                href={
-                                    csv({
-                                        query: {
-                                            year: period.year,
-                                            month: period.month,
-                                        },
-                                    }).url
-                                }
-                            >
-                                <Download className="size-4" />
-                                {t('owner.reconciliation_export')}
-                            </a>
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <a
+                                    href={
+                                        csv({
+                                            query: {
+                                                year: period.year,
+                                                month: period.month,
+                                                property:
+                                                    filters.property ?? '',
+                                                currency:
+                                                    filters.currency ?? '',
+                                            },
+                                        }).url
+                                    }
+                                >
+                                    <Download className="size-4" />
+                                    {t('owner.reconciliation_export')}
+                                </a>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <a
+                                    href={
+                                        pdf({
+                                            query: {
+                                                year: period.year,
+                                                month: period.month,
+                                                property:
+                                                    filters.property ?? '',
+                                                currency:
+                                                    filters.currency ?? '',
+                                            },
+                                        }).url
+                                    }
+                                >
+                                    {t('owner.reconciliation_pdf')}
+                                </a>
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-end gap-2">
                     <Button
                         type="button"
                         size="icon"
@@ -107,6 +148,40 @@ export default function OwnerPayoutReconciliation({
                     >
                         <ChevronRight className="size-4" />
                     </Button>
+                    <select
+                        value={filters.property ?? ''}
+                        onChange={(event) =>
+                            go({
+                                property: event.target.value,
+                            })
+                        }
+                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                    >
+                        <option value="">
+                            {t('owner.reconciliation_all_properties')}
+                        </option>
+                        {properties.map((property) => (
+                            <option key={property.id} value={property.id}>
+                                {property.name}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={filters.currency ?? ''}
+                        onChange={(event) =>
+                            go({ currency: event.target.value })
+                        }
+                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                    >
+                        <option value="">
+                            {t('owner.rule_all_currencies')}
+                        </option>
+                        {currencies.map((currency) => (
+                            <option key={currency} value={currency}>
+                                {currency}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 {Object.entries(totals).map(([currency, total]) => (

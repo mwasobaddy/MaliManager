@@ -750,6 +750,9 @@ Route::middleware([
         Route::get('/owner-statements/payouts/reconciliation.csv', [OwnerStatementController::class, 'payoutReconciliationCsv'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts.reconciliation.csv');
+        Route::get('/owner-statements/payouts/reconciliation.pdf', [OwnerStatementController::class, 'payoutReconciliationPdf'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.reconciliation.pdf');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

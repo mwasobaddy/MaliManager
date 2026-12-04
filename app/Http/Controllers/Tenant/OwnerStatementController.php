@@ -12,6 +12,7 @@ use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateOwnerFeeRulesRequest;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
+use App\Models\Lease;
 use App\Models\OwnerPayout;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
@@ -24,6 +25,7 @@ use App\Services\OwnerStatementTermsService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -320,7 +322,16 @@ class OwnerStatementController extends Controller
         $year = $request->integer('year') ?: (int) now()->year;
         $month = $request->integer('month') ?: (int) now()->month;
         $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        $reconciliation = $service->forOrganization($organization, $year, $month, $propertyIds);
+        $propertyFilter = $request->integer('property') ?: null;
+        $currencyFilter = strtoupper((string) $request->query('currency', '')) ?: null;
+        $reconciliation = $service->forOrganization(
+            $organization,
+            $year,
+            $month,
+            $propertyIds,
+            $propertyFilter,
+            $currencyFilter,
+        );
 
         return Inertia::render('simple/owner-payout-reconciliation', [
             'period' => [
@@ -330,6 +341,15 @@ class OwnerStatementController extends Controller
             ],
             'rows' => $reconciliation['rows'],
             'totals' => $reconciliation['totals'],
+            'filters' => ['property' => $propertyFilter, 'currency' => $currencyFilter],
+            'properties' => $organization->properties()->orderBy('name')->get(['id', 'name'])->all(),
+            'currencies' => Lease::query()
+                ->where('organization_id', $organization->id)
+                ->pluck('currency')
+                ->map(fn ($currency): string => strtoupper((string) $currency))
+                ->unique()
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -344,7 +364,16 @@ class OwnerStatementController extends Controller
         $year = $request->integer('year') ?: (int) now()->year;
         $month = $request->integer('month') ?: (int) now()->month;
         $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        $rows = $service->forOrganization($organization, $year, $month, $propertyIds)['rows'];
+        $propertyFilter = $request->integer('property') ?: null;
+        $currencyFilter = strtoupper((string) $request->query('currency', '')) ?: null;
+        $rows = $service->forOrganization(
+            $organization,
+            $year,
+            $month,
+            $propertyIds,
+            $propertyFilter,
+            $currencyFilter,
+        )['rows'];
 
         return response()->streamDownload(function () use ($rows): void {
             $handle = fopen('php://output', 'w');
@@ -367,6 +396,37 @@ class OwnerStatementController extends Controller
         }, 'owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.csv', [
             'Content-Type' => 'text/csv',
         ]);
+    }
+
+    public function payoutReconciliationPdf(
+        Request $request,
+        OwnerPayoutReconciliationService $service,
+    ): \Illuminate\Http\Response {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $year = $request->integer('year') ?: (int) now()->year;
+        $month = $request->integer('month') ?: (int) now()->month;
+        $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $propertyFilter = $request->integer('property') ?: null;
+        $currencyFilter = strtoupper((string) $request->query('currency', '')) ?: null;
+        $reconciliation = $service->forOrganization(
+            $organization,
+            $year,
+            $month,
+            $propertyIds,
+            $propertyFilter,
+            $currencyFilter,
+        );
+
+        return Pdf::loadView('documents.owner-payout-reconciliation-pdf', [
+            'organizationName' => $organization->name,
+            'periodLabel' => CarbonImmutable::create($year, $month, 1)->translatedFormat('F Y'),
+            'branding' => app(StatementBrandingService::class)->forProperty($organization, null, true),
+            'rows' => $reconciliation['rows'],
+            'totals' => $reconciliation['totals'],
+        ])->download('owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf');
     }
 
     public function updateCombinedSettings(Request $request): RedirectResponse

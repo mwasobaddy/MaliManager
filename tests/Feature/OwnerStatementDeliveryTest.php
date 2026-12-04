@@ -576,3 +576,45 @@ test('combined scheduling catches up multiple missed months', function () {
             ->exists())->toBeTrue();
     }
 });
+
+test('property owner sends catch up multiple missed months', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $last = now()->subMonthsNoOverflow(3);
+
+    OwnerStatementDelivery::create([
+        'organization_id' => $organization->id,
+        'kind' => 'property',
+        'property_id' => $property->id,
+        'year' => $last->year,
+        'month' => $last->month,
+        'run_id' => 'legacy',
+        'channel' => 'email',
+        'address' => $owner->email,
+        'status' => OwnerStatementDelivery::STATUS_SENT,
+        'sent_at' => $last,
+    ]);
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'owner_statement_auto_send' => true,
+        'owner_statement_send_day' => 1,
+    ];
+    $organization->save();
+
+    $this->artisan('statements:send-owner-scheduled')->assertSuccessful();
+
+    foreach ([2, 1] as $monthsAgo) {
+        $period = now()->subMonthsNoOverflow($monthsAgo);
+
+        expect(OwnerStatementDelivery::query()
+            ->where('organization_id', $organization->id)
+            ->where('kind', 'property')
+            ->where('property_id', $property->id)
+            ->where('year', $period->year)
+            ->where('month', $period->month)
+            ->exists())->toBeTrue();
+    }
+});

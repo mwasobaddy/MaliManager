@@ -74,7 +74,7 @@ class UpdateOwnerFeeRulesRequest extends FormRequest
                     $currency = filled($rule['currency'] ?? null) ? strtoupper((string) $rule['currency']) : null;
                     $otherCurrency = filled($other['currency'] ?? null) ? strtoupper((string) $other['currency']) : null;
 
-                    if ($currency !== $otherCurrency) {
+                    if ($currency !== null && $otherCurrency !== null && $currency !== $otherCurrency) {
                         continue;
                     }
 

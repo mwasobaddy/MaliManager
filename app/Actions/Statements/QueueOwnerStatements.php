@@ -28,13 +28,20 @@ class QueueOwnerStatements extends Service
     /**
      * @return array{queued: int, skipped: int}
      */
-    public function handle(Organization $organization, int $year, int $month): array
+    /**
+     * @param  list<int>|null  $propertyIds
+     * @return array{queued: int, skipped: int}
+     */
+    public function handle(Organization $organization, int $year, int $month, ?array $propertyIds = null): array
     {
         $runId = (string) Str::ulid();
         $queued = 0;
         $skipped = 0;
 
-        foreach ($organization->properties()->orderBy('name')->get() as $property) {
+        foreach ($organization->properties()
+            ->when($propertyIds !== null, fn ($query) => $query->whereIn('id', $propertyIds))
+            ->orderBy('name')
+            ->get() as $property) {
             $this->pdfs->forget($organization, $property, $year, $month);
 
             $recipients = $this->recipients->forProperty($organization, $property);

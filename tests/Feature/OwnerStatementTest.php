@@ -600,6 +600,14 @@ test('owner payouts can be recorded and corrected for a month', function () {
             ->where('payouts.0.amount', '9500.00')
             ->where('payouts.0.status', 'pending')
             ->where('payouts.1.amount', '500.00'));
+
+    $second = OwnerPayout::query()->orderByDesc('id')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->delete(ownerStatementUrl($organization, '/owner-statements/payouts/'.$second->id))
+        ->assertRedirect();
+
+    expect(OwnerPayout::query()->count())->toBe(1);
 });
 
 test('fees and reserves can be set per currency', function () {
@@ -695,4 +703,30 @@ test('payout reconciliation shows variance and exports csv', function () {
         ->streamedContent();
 
     expect($csv)->toContain('Property,Currency,Distribution,Paid,Pending,Variance,Payouts,Status');
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation?year=2026&month=1&currency=USD'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('rows', 0));
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation.pdf?year=2026&month=1'))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
+test('an all-currency fee rule cannot overlap a specific-currency rule', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/owner-statements/fee-rules'), [
+            'property_id' => $property->id,
+            'rules' => [
+                ['from' => '2026-01-01', 'until' => null, 'currency' => null, 'percent' => '10', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+                ['from' => '2026-02-01', 'until' => null, 'currency' => 'KES', 'percent' => '5', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+            ],
+        ])
+        ->assertSessionHasErrors('rules.1.from');
 });

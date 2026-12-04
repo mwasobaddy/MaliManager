@@ -470,6 +470,18 @@ cross-property tenant add, move-out, charges.
 - Combined scheduled sending catches up every month after the last combined
   send through the previous month.
 
+## 1j. Phase 2j — payout editing and reconciliation exports (landed)
+
+- Payout sheet lists recorded payouts for the selected property/currency and
+  allows editing or deleting them; new payouts default to the remaining
+  distribution.
+- Property-level owner statements catch up every month after the last send,
+  matching combined scheduling.
+- Fee overlap validation treats an all-currency rule as overlapping every
+  specific-currency rule.
+- Payout reconciliation filters by property and currency and exports CSV or
+  PDF with the organization letterhead.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

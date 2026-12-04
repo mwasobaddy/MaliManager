@@ -21,11 +21,18 @@ class OwnerPayoutReconciliationService extends Service
      * @param  array<int>  $propertyIds
      * @return array{rows: list<array<string, string|int>>, totals: array<string, array<string, string>>}
      */
-    public function forOrganization(Organization $organization, int $year, int $month, array $propertyIds): array
-    {
+    public function forOrganization(
+        Organization $organization,
+        int $year,
+        int $month,
+        array $propertyIds,
+        ?int $propertyId = null,
+        ?string $currency = null,
+    ): array {
         $properties = Property::query()
             ->where('organization_id', $organization->id)
             ->whereIn('id', $propertyIds)
+            ->when($propertyId !== null, fn ($query) => $query->whereKey($propertyId))
             ->orderBy('name')
             ->get(['id', 'name', 'address', 'city', 'settings', 'organization_id']);
 
@@ -43,9 +50,14 @@ class OwnerPayoutReconciliationService extends Service
             $statement = $this->statements->forProperty($organization, $property, $year, $month);
 
             foreach ($statement['sections'] as $section) {
-                $currency = strtoupper((string) $section['currency']);
+                $sectionCurrency = strtoupper((string) $section['currency']);
+
+                if ($currency !== null && $sectionCurrency !== strtoupper($currency)) {
+                    continue;
+                }
+
                 $distribution = (string) ($section['distribution'] ?? '0.00');
-                $group = $payouts->get($property->id.'|'.$currency, collect());
+                $group = $payouts->get($property->id.'|'.$sectionCurrency, collect());
                 $paid = $this->sumByStatus($group, OwnerPayout::STATUS_PAID);
                 $pending = $this->sumByStatus($group, OwnerPayout::STATUS_PENDING);
                 $variance = bcsub($distribution, $paid, 2);
@@ -53,7 +65,7 @@ class OwnerPayoutReconciliationService extends Service
                 $rows[] = [
                     'property_id' => $property->id,
                     'property' => $property->name,
-                    'currency' => $currency,
+                    'currency' => $sectionCurrency,
                     'distribution' => $distribution,
                     'paid' => $paid,
                     'pending' => $pending,
@@ -62,11 +74,11 @@ class OwnerPayoutReconciliationService extends Service
                     'status' => bccomp($variance, '0', 2) === 0 ? 'settled' : (bccomp($variance, '0', 2) === 1 ? 'unpaid' : 'overpaid'),
                 ];
 
-                $totals[$currency] ??= ['distribution' => '0.00', 'paid' => '0.00', 'pending' => '0.00', 'variance' => '0.00'];
-                $totals[$currency]['distribution'] = bcadd($totals[$currency]['distribution'], $distribution, 2);
-                $totals[$currency]['paid'] = bcadd($totals[$currency]['paid'], $paid, 2);
-                $totals[$currency]['pending'] = bcadd($totals[$currency]['pending'], $pending, 2);
-                $totals[$currency]['variance'] = bcadd($totals[$currency]['variance'], $variance, 2);
+                $totals[$sectionCurrency] ??= ['distribution' => '0.00', 'paid' => '0.00', 'pending' => '0.00', 'variance' => '0.00'];
+                $totals[$sectionCurrency]['distribution'] = bcadd($totals[$sectionCurrency]['distribution'], $distribution, 2);
+                $totals[$sectionCurrency]['paid'] = bcadd($totals[$sectionCurrency]['paid'], $paid, 2);
+                $totals[$sectionCurrency]['pending'] = bcadd($totals[$sectionCurrency]['pending'], $pending, 2);
+                $totals[$sectionCurrency]['variance'] = bcadd($totals[$sectionCurrency]['variance'], $variance, 2);
             }
         }
 

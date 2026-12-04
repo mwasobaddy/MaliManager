@@ -1,9 +1,10 @@
-import { useForm } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -16,6 +17,10 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
 import { payouts as payoutsRoute } from '@/routes/tenant/owner-statements';
+import {
+    destroy as destroyPayout,
+    update as updatePayout,
+} from '@/routes/tenant/owner-statements/payouts';
 
 export type OwnerPayout = {
     id: number;
@@ -78,6 +83,7 @@ export function OwnerPayoutSheet({
         paid_on: new Date().toISOString().slice(0, 10),
         notes: '',
     });
+    const [editingId, setEditingId] = useState<number | null>(null);
 
     const selectedProperty = properties.find(
         (property) => property.id === form.data.property_id,
@@ -90,6 +96,9 @@ export function OwnerPayoutSheet({
         if (!open) {
             return;
         }
+
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setEditingId(null);
 
         const propertyId = initial?.propertyId ?? firstProperty?.id ?? 0;
         const property = properties.find((item) => item.id === propertyId);
@@ -124,6 +133,7 @@ export function OwnerPayoutSheet({
     }, [open, initial?.propertyId, initial?.currency]);
 
     function chooseProperty(value: string) {
+        setEditingId(null);
         const property = properties.find((item) => item.id === Number(value));
         const section = property?.sections[0];
         const paid = (section?.payouts ?? [])
@@ -148,6 +158,7 @@ export function OwnerPayoutSheet({
     }
 
     function chooseCurrency(value: string) {
+        setEditingId(null);
         const section = selectedProperty?.sections.find(
             (item) => item.currency === value,
         );
@@ -171,8 +182,37 @@ export function OwnerPayoutSheet({
         });
     }
 
+    function editPayout(payout: OwnerPayout) {
+        setEditingId(payout.id);
+        form.setData({
+            ...form.data,
+            property_id: payout.property_id,
+            currency: payout.currency,
+            amount: payout.amount,
+            method: payout.method,
+            reference: payout.reference ?? '',
+            status: payout.status,
+            paid_on: payout.paid_on ?? new Date().toISOString().slice(0, 10),
+            notes: payout.notes ?? '',
+        });
+    }
+
+    function removePayout(payout: OwnerPayout) {
+        router.delete(destroyPayout(payout.id).url, { preserveScroll: true });
+    }
+
     function submit(event: FormEvent) {
         event.preventDefault();
+
+        if (editingId !== null) {
+            form.put(updatePayout(editingId).url, {
+                preserveScroll: true,
+                onSuccess: onClose,
+            });
+
+            return;
+        }
+
         form.post(payoutsRoute().url, {
             preserveScroll: true,
             onSuccess: onClose,
@@ -355,6 +395,65 @@ export function OwnerPayoutSheet({
                         }
                     />
                 </div>
+
+                {(selectedSection?.payouts.length ?? 0) > 0 && (
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">
+                            {t('owner.payout_existing')}
+                        </p>
+                        <div className="divide-y divide-border rounded-lg border border-border text-sm">
+                            {selectedSection?.payouts.map((payout) => (
+                                <div
+                                    key={payout.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                                >
+                                    <div>
+                                        <p className="font-medium tabular-nums">
+                                            {payout.amount} {payout.currency}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {payout.status}
+                                            {payout.reference
+                                                ? ` · ${payout.reference}`
+                                                : ''}
+                                            {payout.paid_on
+                                                ? ` · ${payout.paid_on}`
+                                                : ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => editPayout(payout)}
+                                        >
+                                            {t('owner.payout_edit')}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => removePayout(payout)}
+                                        >
+                                            {t('owner.payout_delete')}
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        {editingId !== null && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingId(null)}
+                            >
+                                {t('owner.payout_new')}
+                            </Button>
+                        )}
+                    </div>
+                )}
             </form>
         </ResponsiveOverlay>
     );
