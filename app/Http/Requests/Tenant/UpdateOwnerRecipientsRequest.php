@@ -43,6 +43,12 @@ class UpdateOwnerRecipientsRequest extends FormRequest
             ],
             'recipients' => ['nullable', 'string', 'max:2000'],
             'management_fee_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'management_fee_fixed' => ['nullable', 'numeric', 'min:0'],
+            'management_fee_vat_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'management_fee_minimum' => ['nullable', 'numeric', 'min:0'],
+            'management_fee_from' => ['nullable', 'date'],
+            'owner_reserve' => ['nullable', 'numeric', 'min:0'],
+            'owner_opening_balance' => ['nullable', 'numeric'],
         ];
     }
 

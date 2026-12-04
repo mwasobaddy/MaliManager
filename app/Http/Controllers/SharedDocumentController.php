@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
 use App\Services\StatementBrandingService;
 use App\Services\TenantStatementService;
@@ -77,12 +78,17 @@ class SharedDocumentController extends Controller
         }
 
         if ($document instanceof Organization && $share->kind === 'owner_statement_combined') {
-            return Pdf::loadView('documents.owner-statement-combined-pdf', $this->combinedProps(
+            $store = app(OwnerStatementPdfStore::class);
+            $path = $store->combinedPath(
                 $document,
                 (int) ($share->meta['year'] ?? now()->year),
                 (int) ($share->meta['month'] ?? now()->month),
-                true,
-            ))->download('owner-statement-combined-'.$document->id.'.pdf');
+            );
+
+            return response($store->contents($path), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="owner-statement-combined-'.$document->id.'.pdf"',
+            ]);
         }
 
         if ($document instanceof Property && $share->kind === 'owner_statement') {

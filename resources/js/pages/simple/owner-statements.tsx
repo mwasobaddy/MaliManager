@@ -25,6 +25,7 @@ import {
     send as sendOwnerStatements,
     settings as ownerStatementSettings,
 } from '@/routes/tenant/owner-statements';
+import { send as sendCombinedStatement } from '@/routes/tenant/owner-statements/combined';
 import { retry as retryOwnerStatement } from '@/routes/tenant/owner-statements/deliveries';
 import { resend as resendOwnerRun } from '@/routes/tenant/owner-statements/runs';
 import { index as statementsIndex } from '@/routes/tenant/statements';
@@ -214,6 +215,25 @@ export default function SimpleOwnerStatements({
                                 <Button type="button" onClick={sendAll}>
                                     <Send className="size-4" />
                                     {t('owner.send_all')}
+                                </Button>
+                            )}
+                            {can_send && combined.sections.length > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        router.post(
+                                            sendCombinedStatement().url,
+                                            {
+                                                year: period.year,
+                                                month: period.month,
+                                            },
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    <Send className="size-4" />
+                                    {t('owner.send_combined')}
                                 </Button>
                             )}
                         </div>

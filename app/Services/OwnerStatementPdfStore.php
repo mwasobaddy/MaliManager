@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class OwnerStatementPdfStore extends Service
 {
-    public function __construct(private OwnerStatementService $statements) {}
+    public function __construct(
+        private OwnerStatementService $statements,
+        private CombinedOwnerStatementService $combined,
+    ) {}
 
     public function path(Organization $organization, Property $property, int $year, int $month, bool $refresh = false): string
     {
@@ -44,6 +47,28 @@ class OwnerStatementPdfStore extends Service
     public function pathFor(Organization $organization, Property $property, int $year, int $month): string
     {
         return 'owner-statements/'.$organization->id.'/'.$property->id.'-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf';
+    }
+
+    public function combinedPath(Organization $organization, int $year, int $month, bool $refresh = false): string
+    {
+        $path = 'owner-statements/'.$organization->id.'/combined-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf';
+        $disk = Storage::disk(StorageLayout::disk());
+
+        if (! $refresh && $disk->exists($path)) {
+            return $path;
+        }
+
+        Cache::lock('owner-statement-pdf:'.$path, 30)->block(15, function () use ($organization, $year, $month, $path, $disk, $refresh): void {
+            if (! $refresh && $disk->exists($path)) {
+                return;
+            }
+
+            $statement = $this->combined->forOrganization($organization, $year, $month, [], true);
+            $pdf = Pdf::loadView('documents.owner-statement-combined-pdf', $statement)->output();
+            $disk->put($path, $pdf);
+        });
+
+        return $path;
     }
 
     public function contents(string $path): string

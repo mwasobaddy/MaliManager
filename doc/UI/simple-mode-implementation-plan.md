@@ -424,6 +424,17 @@ cross-property tenant add, move-out, charges.
   are generated under a cache lock, so multiple recipients/workers share one
   file.
 
+## 1f. Phase 2f — combined delivery and fee rules (landed)
+
+- The combined all-property statement can be emailed to the organization's
+  owner accounts as its own delivery run, with per-recipient rows and the
+  same retry/resend controls.
+- Property terms now support a percentage fee, fixed fee, minimum fee, VAT,
+  an effective-from date, a monthly reserve and a carried opening balance.
+  Each owner section shows fee, reserve, opening balance and distribution.
+- Combined PDFs are cached and locked like property PDFs, and the combined
+  shared PDF reads the same cache.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

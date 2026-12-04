@@ -345,3 +345,45 @@ test('a combined statement totals fees and distributions across properties', fun
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
 });
+
+test('fee rules apply fixed, minimum, vat, reserve and opening balance', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    $property->forceFill([
+        'settings' => [
+            OwnerStatementTermsService::FEE_PERCENT_KEY => '10',
+            OwnerStatementTermsService::FEE_FIXED_KEY => '2000',
+            OwnerStatementTermsService::FEE_VAT_KEY => '16',
+            OwnerStatementTermsService::FEE_MINIMUM_KEY => '3000',
+            OwnerStatementTermsService::RESERVE_KEY => '500',
+            OwnerStatementTermsService::OPENING_BALANCE_KEY => '250',
+        ],
+    ])->save();
+
+    ownerStatementPayment($organization, $lease, '15000.00', 'rent', '2026-01-10');
+
+    $statement = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+
+    expect($statement['sections'][0]['management_fee_base'])->toBe('3000.00')
+        ->and($statement['sections'][0]['management_fee_vat'])->toBe('480.00')
+        ->and($statement['sections'][0]['management_fee'])->toBe('3480.00')
+        ->and($statement['sections'][0]['reserve'])->toBe('500.00')
+        ->and($statement['sections'][0]['opening_balance'])->toBe('250.00')
+        ->and($statement['sections'][0]['distribution'])->toBe('11270.00');
+
+    $property->forceFill([
+        'settings' => [
+            ...$property->settings,
+            OwnerStatementTermsService::FEE_FROM_KEY => '2027-01-01',
+        ],
+    ])->save();
+
+    $future = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+
+    expect($future['sections'][0]['management_fee'])->toBe('0.00')
+        ->and($future['sections'][0]['distribution'])->toBe('14750.00');
+});

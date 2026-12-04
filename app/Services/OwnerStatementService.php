@@ -191,15 +191,25 @@ class OwnerStatementService extends Service
 
         $feePercent = $this->terms->feePercent($property);
 
+        $reserve = $this->terms->reserve($property);
+        $openingBalance = $this->terms->openingBalance($property);
+
         foreach ($sections as $currency => $section) {
             $collected = bcadd(bcadd($section['rent_collected'], $section['utility_collected'], 2), $section['fee_collected'], 2);
+            $fees = $this->terms->fees($property, $collected, $year, $month);
             $section['collected'] = $collected;
             $section['net'] = bcsub($collected, $section['expenses'], 2);
-            $section['management_fee'] = $this->terms->fee($collected, $feePercent);
+            $section['management_fee_base'] = $fees['base'];
+            $section['management_fee_vat'] = $fees['vat'];
+            $section['management_fee'] = $fees['total'];
+            $section['reserve'] = $reserve;
+            $section['opening_balance'] = $openingBalance;
             $section['distribution'] = $this->terms->distribution(
                 $collected,
                 $section['expenses'],
-                $section['management_fee'],
+                $fees['total'],
+                $reserve,
+                $openingBalance,
             );
             $sections[$currency] = $section;
         }
@@ -290,7 +300,11 @@ class OwnerStatementService extends Service
                 'expenses' => '0.00',
                 'net' => '0.00',
                 'outstanding' => '0.00',
+                'management_fee_base' => '0.00',
+                'management_fee_vat' => '0.00',
                 'management_fee' => '0.00',
+                'reserve' => '0.00',
+                'opening_balance' => '0.00',
                 'distribution' => '0.00',
                 'expense_categories' => [],
                 'tenants' => [],

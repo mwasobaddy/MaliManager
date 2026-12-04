@@ -12,7 +12,8 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $organization_id
- * @property int $property_id
+ * @property string $kind
+ * @property int|null $property_id
  * @property int $year
  * @property int $month
  * @property string|null $run_id
@@ -37,6 +38,7 @@ class OwnerStatementDelivery extends Model
 
     protected $fillable = [
         'organization_id',
+        'kind',
         'property_id',
         'year',
         'month',

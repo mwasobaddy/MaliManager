@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Statements\QueueCombinedOwnerStatements;
 use App\Actions\Statements\QueueOwnerStatements;
 use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Enums\SubPermissionKey;
@@ -115,7 +116,7 @@ class OwnerStatementController extends Controller
 
             return [
                 'id' => $delivery->id,
-                'property_name' => $delivery->property?->name ?? 'Property',
+                'property_name' => $delivery->kind === 'combined' ? 'All properties' : ($delivery->property?->name ?? 'Property'),
                 'channel' => $delivery->channel,
                 'address' => $delivery->address,
                 'run_id' => $delivery->run_id,
@@ -210,6 +211,28 @@ class OwnerStatementController extends Controller
         return back();
     }
 
+    public function sendCombined(Request $request, QueueCombinedOwnerStatements $queue): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $result = $queue->handle($organization, (int) $validated['year'], (int) $validated['month']);
+
+        Inertia::flash('toast', [
+            'type' => $result['queued'] > 0 ? 'success' : 'warning',
+            'message' => $result['queued'].' combined statement'.($result['queued'] === 1 ? '' : 's').' queued'
+                .($result['skipped'] > 0 ? ', no owner email on the organization.' : '.'),
+        ]);
+
+        return back();
+    }
+
     public function updateRecipients(UpdateOwnerRecipientsRequest $request): RedirectResponse
     {
         $organization = TenancyContext::organization();
@@ -219,8 +242,21 @@ class OwnerStatementController extends Controller
         $settings = $property->settings ?? [];
         $settings[OwnerRecipientService::SETTINGS_KEY] = app(OwnerRecipientService::class)
             ->parse((string) $request->input('recipients', ''));
-        $settings[OwnerStatementTermsService::FEE_PERCENT_KEY] = number_format(
-            (float) $request->input('management_fee_percent', 0),
+        foreach ([
+            OwnerStatementTermsService::FEE_PERCENT_KEY => 'management_fee_percent',
+            OwnerStatementTermsService::FEE_FIXED_KEY => 'management_fee_fixed',
+            OwnerStatementTermsService::FEE_VAT_KEY => 'management_fee_vat_percent',
+            OwnerStatementTermsService::FEE_MINIMUM_KEY => 'management_fee_minimum',
+            OwnerStatementTermsService::RESERVE_KEY => 'owner_reserve',
+        ] as $key => $input) {
+            $settings[$key] = number_format((float) $request->input($input, 0), 2, '.', '');
+        }
+
+        $settings[OwnerStatementTermsService::FEE_FROM_KEY] = $request->filled('management_fee_from')
+            ? (string) $request->input('management_fee_from')
+            : null;
+        $settings[OwnerStatementTermsService::OPENING_BALANCE_KEY] = number_format(
+            (float) $request->input('owner_opening_balance', 0),
             2,
             '.',
             '',

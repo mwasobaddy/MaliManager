@@ -2,6 +2,7 @@
 
 use App\Actions\Statements\QueueOwnerStatements;
 use App\Actions\Statements\RetryOwnerStatementDelivery;
+use App\Jobs\SendCombinedOwnerStatementJob;
 use App\Jobs\SendOwnerStatementJob;
 use App\Mail\OwnerStatementMail;
 use App\Models\Organization;
@@ -9,6 +10,7 @@ use App\Models\OwnerStatementDelivery;
 use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\CombinedOwnerStatementService;
 use App\Services\NotificationService;
 use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementPdfStore;
@@ -361,4 +363,55 @@ test('a phone delivery exposes a whatsapp forwarding link', function () {
             ->where('deliveries.0.channel', 'sms')
             ->where('deliveries.0.address', '+254722000111')
             ->where('deliveries.0.whatsapp_url', fn ($url) => str_contains($url, 'https://wa.me/254722000111')));
+});
+
+test('the combined statement can be emailed to owners with its own run', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $this->actingAs($owner)
+        ->post(ownerDeliveryUrl($organization, '/owner-statements/combined/send'), [
+            'year' => 2026,
+            'month' => 1,
+        ])
+        ->assertRedirect();
+
+    $delivery = OwnerStatementDelivery::query()->firstOrFail();
+
+    expect($delivery->kind)->toBe('combined')
+        ->and($delivery->property_id)->toBeNull()
+        ->and($delivery->channel)->toBe('email')
+        ->and($delivery->address)->toBe($owner->email)
+        ->and($delivery->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED);
+
+    Queue::assertPushed(SendCombinedOwnerStatementJob::class, 1);
+
+    Mail::fake();
+
+    (new SendCombinedOwnerStatementJob($delivery->id))->handle(
+        app(CombinedOwnerStatementService::class),
+        app(OwnerStatementPdfStore::class),
+    );
+
+    Mail::assertSent(OwnerStatementMail::class, fn (OwnerStatementMail $mail): bool => $mail->hasTo($owner->email));
+
+    expect($delivery->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_SENT)
+        ->and($delivery->fresh()->share_id)->not->toBeNull();
+});
+
+test('the combined pdf is cached like a property pdf', function () {
+    Storage::fake('local');
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $store = app(OwnerStatementPdfStore::class);
+    $first = $store->combinedPath($organization, 2026, 1);
+
+    Storage::disk('local')->put($first, 'cached-combined');
+
+    $second = $store->combinedPath($organization, 2026, 1);
+
+    expect($second)->toBe($first)
+        ->and(Storage::disk('local')->get($second))->toBe('cached-combined');
 });
