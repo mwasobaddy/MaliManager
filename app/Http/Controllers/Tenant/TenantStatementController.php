@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
-use App\Actions\Statements\SendTenantStatements;
+use App\Actions\Statements\QueueTenantStatements;
+use App\Actions\Statements\RetryStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Models\Lease;
+use App\Models\StatementDelivery;
 use App\Services\DocumentSharing;
 use App\Services\TenantStatementService;
 use App\Support\TenancyContext;
@@ -53,10 +55,35 @@ class TenantStatementController extends Controller
         $payload['can_send'] = $request->user()->isOwnerOf($organization)
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PaymentManage);
 
+        $payload['deliveries'] = StatementDelivery::query()
+            ->where('organization_id', $organization->id)
+            ->where('year', $year)
+            ->where('month', $month)
+            ->with(['lease.person:id,first_name,last_name', 'lease.unit:id,name'])
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (StatementDelivery $delivery): array => [
+                'id' => $delivery->id,
+                'tenant_name' => $delivery->lease?->person?->full_name ?? 'Tenant',
+                'unit_name' => $delivery->lease?->unit?->name,
+                'status' => $delivery->status,
+                'channel' => $delivery->channel,
+                'error' => $delivery->error,
+                'attempts' => $delivery->attempts,
+                'sent_at' => $delivery->sent_at?->toDateTimeString(),
+            ])
+            ->all();
+
+        $payload['settings'] = [
+            'auto_send' => (bool) ($organization->settings['statement_auto_send'] ?? false),
+            'send_day' => (int) ($organization->settings['statement_send_day'] ?? 1),
+        ];
+
         return Inertia::render('simple/statements', $payload);
     }
 
-    public function send(Request $request, SendTenantStatements $send): RedirectResponse
+    public function send(Request $request, QueueTenantStatements $queue): RedirectResponse
     {
         $organization = TenancyContext::organization();
         abort_if($organization === null, 404);
@@ -66,7 +93,7 @@ class TenantStatementController extends Controller
             'month' => ['required', 'integer', 'min:1', 'max:12'],
         ]);
 
-        $result = $send->handle(
+        $result = $queue->handle(
             $request->user(),
             $organization,
             (int) $validated['year'],
@@ -74,10 +101,43 @@ class TenantStatementController extends Controller
         );
 
         Inertia::flash('toast', [
-            'type' => $result['sent'] > 0 ? 'success' : 'warning',
-            'message' => "{$result['sent']} statement".($result['sent'] === 1 ? '' : 's').' sent'
+            'type' => $result['queued'] > 0 ? 'success' : 'warning',
+            'message' => "{$result['queued']} statement".($result['queued'] === 1 ? '' : 's').' queued'
                 .($result['skipped'] > 0 ? ", {$result['skipped']} skipped (no contact)." : '.'),
         ]);
+
+        return back();
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $validated = $request->validate([
+            'auto_send' => ['required', 'boolean'],
+            'send_day' => ['required', 'integer', 'min:1', 'max:28'],
+        ]);
+
+        $settings = $organization->settings ?? [];
+        $settings['statement_auto_send'] = (bool) $validated['auto_send'];
+        $settings['statement_send_day'] = (int) $validated['send_day'];
+        $organization->settings = $settings;
+        $organization->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Statement schedule saved.']);
+
+        return back();
+    }
+
+    public function retry(StatementDelivery $delivery, RetryStatementDelivery $retry): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $retry->handle($delivery, $organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Statement queued again.']);
 
         return back();
     }

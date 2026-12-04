@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\PaymentPlans\CreatePaymentPlan;
+use App\Jobs\SendTenantStatementJob;
 use App\Models\Lease;
 use App\Models\LeaseAdditionalCharge;
 use App\Models\Notification;
@@ -9,13 +10,17 @@ use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
+use App\Models\StatementDelivery;
 use App\Models\User;
 use App\Services\DocumentSharing;
+use App\Services\NotificationService;
 use App\Services\TenantService;
+use App\Services\TenantStatementService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -177,8 +182,9 @@ test('a statement share link opens and downloads a pdf', function () {
         ->assertHeader('content-type', 'application/pdf');
 });
 
-test('an owner can send the month statement to every reachable tenant', function () {
+test('an owner queues the month statement for every reachable tenant', function () {
     Mail::fake();
+    Queue::fake();
 
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = statementOrganization($owner);
@@ -193,11 +199,95 @@ test('an owner can send the month statement to every reachable tenant', function
         ])
         ->assertRedirect();
 
+    Queue::assertPushed(SendTenantStatementJob::class, 1);
+
+    $delivery = StatementDelivery::query()
+        ->where('recipient_user_id', $reachable->id)
+        ->firstOrFail();
+    $skipped = StatementDelivery::query()
+        ->where('status', StatementDelivery::STATUS_SKIPPED)
+        ->firstOrFail();
+
+    expect($delivery->status)->toBe(StatementDelivery::STATUS_QUEUED)
+        ->and($skipped->error)->toContain('No phone or email');
+
+    (new SendTenantStatementJob($delivery->id))->handle(
+        app(TenantStatementService::class),
+        app(NotificationService::class),
+    );
+
     $notice = Notification::query()
         ->where('user_id', $reachable->id)
         ->where('event', 'operational_notice')
         ->firstOrFail();
 
     expect($notice->body)->toContain('statement is ready')
-        ->and($notice->body)->toContain('/share/');
+        ->and($notice->body)->toContain('/share/')
+        ->and($delivery->fresh()->status)->toBe(StatementDelivery::STATUS_SENT)
+        ->and($delivery->fresh()->share_id)->not->toBeNull();
+});
+
+test('statement schedule settings and retry are wired', function () {
+    Queue::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = statementOrganization($owner);
+    $lease = statementLease($organization, $owner, null, 'S-1');
+
+    $this->actingAs($owner)
+        ->put(statementUrl($organization, '/statements/settings'), [
+            'auto_send' => true,
+            'send_day' => 5,
+        ])
+        ->assertRedirect();
+
+    expect($organization->fresh()->settings['statement_auto_send'])->toBeTrue()
+        ->and($organization->fresh()->settings['statement_send_day'])->toBe(5);
+
+    $delivery = StatementDelivery::create([
+        'organization_id' => $organization->id,
+        'lease_id' => $lease->id,
+        'year' => now()->year,
+        'month' => now()->month,
+        'status' => StatementDelivery::STATUS_FAILED,
+        'error' => 'Gateway rejected.',
+        'attempts' => 1,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(statementUrl($organization, '/statements/deliveries/'.$delivery->id.'/retry'))
+        ->assertRedirect();
+
+    Queue::assertPushed(SendTenantStatementJob::class, 1);
+
+    expect($delivery->fresh()->status)->toBe(StatementDelivery::STATUS_QUEUED)
+        ->and($delivery->fresh()->error)->toBeNull();
+});
+
+test('the scheduled command queues last month on the configured day', function () {
+    Queue::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = statementOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    statementLease($organization, $owner, $tenant, 'S-1');
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'statement_auto_send' => true,
+        'statement_send_day' => now()->day,
+    ];
+    $organization->save();
+
+    $this->artisan('statements:send-scheduled')->assertSuccessful();
+
+    Queue::assertPushed(SendTenantStatementJob::class, 1);
+
+    $previous = now()->subMonthNoOverflow();
+
+    expect(StatementDelivery::query()
+        ->where('organization_id', $organization->id)
+        ->where('year', $previous->year)
+        ->where('month', $previous->month)
+        ->exists())->toBeTrue();
 });

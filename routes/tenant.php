@@ -696,6 +696,13 @@ Route::middleware([
         Route::post('/statements/send', [TenantStatementController::class, 'send'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.statements.send');
+        Route::put('/statements/settings', [TenantStatementController::class, 'updateSettings'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.settings');
+        Route::post('/statements/deliveries/{delivery}/retry', [TenantStatementController::class, 'retry'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('delivery')
+            ->name('tenant.statements.deliveries.retry');
 
         Route::delete('/document-shares/{share}', [DocumentShareController::class, 'destroy'])
             ->middleware('sub-permission:payment.manage')

@@ -305,6 +305,16 @@ cross-property tenant add, move-out, charges.
   holders route by their channel preference; unregistered tenants with a
   phone get SMS. Tenants with no contact are skipped and reported.
 
+## 0w. Phase 1w — scheduled statements and delivery tracking (landed)
+
+- Each organization can auto-send statements on a chosen day (1–28); the
+  daily `statements:send-scheduled` command queues last month for those
+  organizations and skips months already queued or sent.
+- Sending now creates one `statement_deliveries` row per tenancy and queues a
+  job per row. The job owns the share token, channel and delivery result.
+- The Statements page shows the month's delivery log with status, channel,
+  attempts, error and a Retry action for failed or skipped rows.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

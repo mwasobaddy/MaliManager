@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format-money';
@@ -9,7 +11,9 @@ import { index as paymentsIndex } from '@/routes/tenant/payments';
 import {
     index as statementsIndex,
     send as sendStatements,
+    settings as statementSettings,
 } from '@/routes/tenant/statements';
+import { retry as retryStatement } from '@/routes/tenant/statements/deliveries';
 
 type Plan = {
     paid_count: number;
@@ -34,12 +38,25 @@ type Statement = {
     revoke_url: string;
 };
 
+type Delivery = {
+    id: number;
+    tenant_name: string;
+    unit_name: string | null;
+    status: string;
+    channel: string | null;
+    error: string | null;
+    attempts: number;
+    sent_at: string | null;
+};
+
 type Props = {
     period: { year: number; month: number; label: string };
     statements: Statement[];
     totals: { charges: string; paid: string; count: number };
     currency: string;
     can_send: boolean;
+    deliveries: Delivery[];
+    settings: { auto_send: boolean; send_day: number };
 };
 
 export default function SimpleStatements({
@@ -48,8 +65,12 @@ export default function SimpleStatements({
     totals,
     currency,
     can_send,
+    deliveries,
+    settings,
 }: Props) {
     const t = useT();
+    const [autoSend, setAutoSend] = useState(settings.auto_send);
+    const [sendDay, setSendDay] = useState(String(settings.send_day));
 
     function moveMonth(offset: number) {
         const date = new Date(period.year, period.month - 1 + offset, 1);
@@ -66,6 +87,24 @@ export default function SimpleStatements({
             { year: period.year, month: period.month },
             { preserveScroll: true },
         );
+    }
+
+    function saveSchedule() {
+        router.put(
+            statementSettings().url,
+            { auto_send: autoSend, send_day: Number(sendDay) },
+            { preserveScroll: true },
+        );
+    }
+
+    function statusVariant(status: string) {
+        return status === 'sent'
+            ? 'success'
+            : status === 'failed'
+              ? 'danger'
+              : status === 'skipped'
+                ? 'neutral'
+                : 'warning';
     }
 
     return (
@@ -224,6 +263,126 @@ export default function SimpleStatements({
                         ))}
                     </div>
                 )}
+
+                {can_send && (
+                    <Card>
+                        <CardContent className="space-y-3 pt-6">
+                            <h2 className="text-sm font-semibold">
+                                {t('statement.schedule')}
+                            </h2>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={autoSend}
+                                    onChange={(event) =>
+                                        setAutoSend(event.target.checked)
+                                    }
+                                    className="size-4 accent-primary"
+                                />
+                                {t('statement.auto_send')}
+                            </label>
+                            <div className="flex flex-wrap items-end gap-2">
+                                <div className="grid gap-1">
+                                    <span className="text-xs text-muted-foreground">
+                                        {t('statement.send_day')}
+                                    </span>
+                                    <select
+                                        value={sendDay}
+                                        onChange={(event) =>
+                                            setSendDay(event.target.value)
+                                        }
+                                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                                    >
+                                        {Array.from(
+                                            { length: 28 },
+                                            (_, index) => index + 1,
+                                        ).map((day) => (
+                                            <option key={day} value={day}>
+                                                {day}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveSchedule}
+                                >
+                                    {t('statement.save_schedule')}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        {t('statement.delivery_log')}
+                    </h2>
+                    {deliveries.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                                {t('statement.no_deliveries')}
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {deliveries.map((delivery) => (
+                                <div
+                                    key={delivery.id}
+                                    className="flex items-center gap-3 p-3 text-sm"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {delivery.unit_name ?? 'Unit'} ·{' '}
+                                            {delivery.tenant_name}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {delivery.channel
+                                                ? `${t('statement.channel')}: ${delivery.channel} · `
+                                                : ''}
+                                            {t('statement.attempts')}:{' '}
+                                            {delivery.attempts}
+                                            {delivery.sent_at
+                                                ? ` · ${delivery.sent_at}`
+                                                : ''}
+                                        </p>
+                                        {delivery.error && (
+                                            <p className="truncate text-xs text-status-danger-fg">
+                                                {delivery.error}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <Badge
+                                        variant={statusVariant(delivery.status)}
+                                    >
+                                        {t(
+                                            `statement.delivery_status.${delivery.status}`,
+                                        )}
+                                    </Badge>
+                                    {delivery.status !== 'sent' && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.post(
+                                                    retryStatement(delivery.id)
+                                                        .url,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            {t('statement.retry')}
+                                        </Button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
         </>
     );

@@ -45,6 +45,9 @@ Schedule::command('maintenance:escalate')->dailyAt('04:00')->timezone('Africa/Na
 // Weekly portfolio digest (numbers + AI narrative) to owners and managers.
 Schedule::command('ai:send-digest')->weeklyOn(1, '08:00');
 
+// Monthly tenant statements on each organization's chosen day.
+Schedule::command('statements:send-scheduled')->dailyAt('08:00')->timezone('Africa/Nairobi');
+
 // Board packs (PDF: collection, arrears, P&L) to owners and managers.
 // Each pack carries its own cadence in org settings; the command sends
 // whatever is due that morning and stamps it so reruns stay quiet.
