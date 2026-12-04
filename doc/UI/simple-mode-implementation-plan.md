@@ -368,6 +368,22 @@ cross-property tenant add, move-out, charges.
 - Owners can close an inclusive range of up to 36 past months in one action;
   already closed months are skipped and later closes are refused upfront.
 
+## 1b. Phase 2b — owner statement freeze and delivery (landed)
+
+- Closing a month also writes an `owner_statement_snapshots` row per
+  property, freezing collections, expenses, net, arrears and the tenant
+  table. Reopening deletes them.
+- Bulk close runs in one transaction, skips already closed months and
+  reports which months were skipped.
+- The close sheet uses a server-side preview with warnings: month not ended,
+  already closed, later close, no tenancies, pending payments.
+- Owner statements can be queued per property to every organization owner's
+  email, with one delivery row per property, a PDF attachment and a
+  revocable share link. The owner statements page shows the delivery log and
+  a retry action.
+- Organizations can auto-send owner statements on a chosen day; the daily
+  `statements:send-owner-scheduled` command queues the previous month.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

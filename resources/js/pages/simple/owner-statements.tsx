@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Paintbrush } from 'lucide-react';
+import {
+    ArrowLeft,
+    ChevronLeft,
+    ChevronRight,
+    Paintbrush,
+    Send,
+} from 'lucide-react';
+import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { StatementLetterheadSheet } from '@/components/statement-letterhead-sheet';
 import type { BrandingOptions } from '@/components/statement-letterhead-sheet';
@@ -7,9 +14,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
+import { formatDateTime } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
-import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
+import {
+    index as ownerStatementsIndex,
+    send as sendOwnerStatements,
+    settings as ownerStatementSettings,
+} from '@/routes/tenant/owner-statements';
+import { retry as retryOwnerStatement } from '@/routes/tenant/owner-statements/deliveries';
 import { index as statementsIndex } from '@/routes/tenant/statements';
 
 type Section = {
@@ -38,12 +51,25 @@ type OwnerStatement = {
     revoke_url: string;
 };
 
+type Delivery = {
+    id: number;
+    property_name: string;
+    status: string;
+    recipients: number;
+    error: string | null;
+    attempts: number;
+    sent_at: string | null;
+};
+
 type Props = {
     period: { year: number; month: number; label: string };
     statements: OwnerStatement[];
     branding: BrandingOptions;
     can_manage_branding: boolean;
     can_manage_organization_branding: boolean;
+    can_send: boolean;
+    deliveries: Delivery[];
+    settings: { auto_send: boolean; send_day: number };
 };
 
 export default function SimpleOwnerStatements({
@@ -52,10 +78,41 @@ export default function SimpleOwnerStatements({
     branding,
     can_manage_branding,
     can_manage_organization_branding,
+    can_send,
+    deliveries,
+    settings,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const letterheadOpen = query.get('brand') === '1';
+    const [autoSend, setAutoSend] = useState(settings.auto_send);
+    const [sendDay, setSendDay] = useState(String(settings.send_day));
+
+    function sendAll() {
+        router.post(
+            sendOwnerStatements().url,
+            { year: period.year, month: period.month },
+            { preserveScroll: true },
+        );
+    }
+
+    function saveSchedule() {
+        router.put(
+            ownerStatementSettings().url,
+            { auto_send: autoSend, send_day: Number(sendDay) },
+            { preserveScroll: true },
+        );
+    }
+
+    function statusVariant(status: string) {
+        return status === 'sent'
+            ? 'success'
+            : status === 'failed'
+              ? 'danger'
+              : status === 'skipped'
+                ? 'neutral'
+                : 'warning';
+    }
 
     function moveMonth(offset: number) {
         const date = new Date(period.year, period.month - 1 + offset, 1);
@@ -87,20 +144,28 @@ export default function SimpleOwnerStatements({
                                 {t('owner.subtitle')}
                             </p>
                         </div>
-                        {can_manage_branding && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() =>
-                                    setOverlayParam('brand', '1', {
-                                        replace: true,
-                                    })
-                                }
-                            >
-                                <Paintbrush className="size-4" />
-                                {t('branding.button')}
-                            </Button>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {can_manage_branding && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setOverlayParam('brand', '1', {
+                                            replace: true,
+                                        })
+                                    }
+                                >
+                                    <Paintbrush className="size-4" />
+                                    {t('branding.button')}
+                                </Button>
+                            )}
+                            {can_send && statements.length > 0 && (
+                                <Button type="button" onClick={sendAll}>
+                                    <Send className="size-4" />
+                                    {t('owner.send_all')}
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -233,6 +298,125 @@ export default function SimpleOwnerStatements({
                         ))}
                     </div>
                 )}
+
+                {can_send && (
+                    <Card>
+                        <CardContent className="space-y-3 pt-6">
+                            <h2 className="text-sm font-semibold">
+                                {t('owner.schedule')}
+                            </h2>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={autoSend}
+                                    onChange={(event) =>
+                                        setAutoSend(event.target.checked)
+                                    }
+                                    className="size-4 accent-primary"
+                                />
+                                {t('owner.auto_send')}
+                            </label>
+                            <div className="flex flex-wrap items-end gap-2">
+                                <div className="grid gap-1">
+                                    <span className="text-xs text-muted-foreground">
+                                        {t('owner.send_day')}
+                                    </span>
+                                    <select
+                                        value={sendDay}
+                                        onChange={(event) =>
+                                            setSendDay(event.target.value)
+                                        }
+                                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                                    >
+                                        {Array.from(
+                                            { length: 28 },
+                                            (_, index) => index + 1,
+                                        ).map((day) => (
+                                            <option key={day} value={day}>
+                                                {day}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveSchedule}
+                                >
+                                    {t('owner.save_schedule')}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <section>
+                    <h2 className="mb-2 text-sm font-semibold">
+                        {t('owner.delivery_log')}
+                    </h2>
+                    {deliveries.length === 0 ? (
+                        <Card>
+                            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                                {t('owner.no_deliveries')}
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {deliveries.map((delivery) => (
+                                <div
+                                    key={delivery.id}
+                                    className="flex items-center gap-3 p-3 text-sm"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {delivery.property_name}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {delivery.recipients}{' '}
+                                            {t('owner.recipients')} ·{' '}
+                                            {t('statement.attempts')}:{' '}
+                                            {delivery.attempts}
+                                            {delivery.sent_at
+                                                ? ` · ${formatDateTime(delivery.sent_at)}`
+                                                : ''}
+                                        </p>
+                                        {delivery.error && (
+                                            <p className="truncate text-xs text-status-danger-fg">
+                                                {delivery.error}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <Badge
+                                        variant={statusVariant(delivery.status)}
+                                    >
+                                        {t(
+                                            `statement.delivery_status.${delivery.status}`,
+                                        )}
+                                    </Badge>
+                                    {delivery.status !== 'sent' && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.post(
+                                                    retryOwnerStatement(
+                                                        delivery.id,
+                                                    ).url,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            {t('statement.retry')}
+                                        </Button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
 
             {can_manage_branding && (

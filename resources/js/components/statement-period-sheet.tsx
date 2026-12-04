@@ -12,6 +12,7 @@ type Preview = {
     charges: string;
     paid: string;
     arrears: string;
+    warnings: string[];
 };
 
 type Props = {
@@ -131,6 +132,14 @@ export function StatementPeriodSheet({
                             </span>
                         </div>
                     </div>
+                )}
+
+                {mode === 'close' && preview.warnings.length > 0 && (
+                    <ul className="border-status-warning-border space-y-1 rounded-lg border bg-status-warning-bg p-3 text-sm text-status-warning-fg">
+                        {preview.warnings.map((warning) => (
+                            <li key={warning}>{warning}</li>
+                        ))}
+                    </ul>
                 )}
 
                 <p className="text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Statements;
 
 use App\Models\Organization;
+use App\Models\OwnerStatementSnapshot;
 use App\Models\StatementPeriod;
 use App\Models\StatementSnapshot;
 use App\Models\User;
@@ -34,6 +35,12 @@ class ReopenStatementPeriod extends Service
 
         return $this->transaction(function () use ($actor, $organization, $year, $month, $period): StatementPeriod {
             StatementSnapshot::query()
+                ->where('organization_id', $organization->id)
+                ->where('year', $year)
+                ->where('month', $month)
+                ->delete();
+
+            OwnerStatementSnapshot::query()
                 ->where('organization_id', $organization->id)
                 ->where('year', $year)
                 ->where('month', $month)

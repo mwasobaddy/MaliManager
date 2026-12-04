@@ -17,6 +17,7 @@ use App\Services\DocumentSharing;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Services\StatementPeriodService;
+use App\Services\StatementPreviewService;
 use App\Services\TenantStatementService;
 use App\Support\TenancyContext;
 use Illuminate\Http\RedirectResponse;
@@ -106,6 +107,7 @@ class TenantStatementController extends Controller
             'can_bulk_close' => $isOwner,
         ];
 
+        $payload['close_preview'] = app(StatementPreviewService::class)->forOrganization($request->user(), $organization, $year, $month);
         $payload['branding'] = app(StatementBrandingService::class)->optionsFor($organization, $propertyIds);
         $payload['can_manage_branding'] = $isOwner
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
@@ -212,7 +214,8 @@ class TenantStatementController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $result['months'].' month'.($result['months'] === 1 ? '' : 's')
-                .' closed. '.$result['snapshots'].' statement'.($result['snapshots'] === 1 ? '' : 's').' frozen.',
+                .' closed. '.$result['snapshots'].' statement'.($result['snapshots'] === 1 ? '' : 's').' frozen.'
+                .($result['skipped'] !== [] ? ' Skipped: '.implode(', ', $result['skipped']).'.' : ''),
         ]);
 
         return back();

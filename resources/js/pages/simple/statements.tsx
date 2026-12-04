@@ -83,6 +83,13 @@ type Props = {
         can_reopen: boolean;
         can_bulk_close: boolean;
     };
+    close_preview: {
+        tenants: number;
+        charges: string;
+        paid: string;
+        arrears: string;
+        warnings: string[];
+    };
 };
 
 export default function SimpleStatements({
@@ -97,6 +104,7 @@ export default function SimpleStatements({
     can_manage_branding,
     can_manage_organization_branding,
     period_meta,
+    close_preview,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
@@ -107,17 +115,6 @@ export default function SimpleStatements({
             ? periodParam
             : null;
     const rangeSheetOpen = periodParam === 'range';
-    const closePreview = {
-        tenants: statements.length,
-        charges: totals.charges,
-        paid: totals.paid,
-        arrears: statements
-            .reduce(
-                (total, statement) => total + Number(statement.closing_balance),
-                0,
-            )
-            .toFixed(2),
-    };
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
 
@@ -539,7 +536,7 @@ export default function SimpleStatements({
                     open
                     mode={periodSheetMode}
                     period={period}
-                    preview={closePreview}
+                    preview={close_preview}
                     currency={currency}
                     onClose={() =>
                         setOverlayParam('period', null, { replace: true })

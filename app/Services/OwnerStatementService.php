@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Expense;
 use App\Models\Lease;
 use App\Models\Organization;
+use App\Models\OwnerStatementSnapshot;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\StatementSnapshot;
@@ -32,6 +33,23 @@ class OwnerStatementService extends Service
      */
     public function forProperty(Organization $organization, Property $property, int $year, int $month, bool $withPdfBranding = false): array
     {
+        $snapshot = OwnerStatementSnapshot::query()
+            ->where('property_id', $property->id)
+            ->where('year', $year)
+            ->where('month', $month)
+            ->first();
+
+        if ($snapshot !== null) {
+            $payload = $snapshot->payload;
+            $payload['frozen'] = true;
+
+            if ($withPdfBranding) {
+                $payload['branding'] = $this->branding->forProperty($organization, $property, true);
+            }
+
+            return $payload;
+        }
+
         $start = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
         $end = $start->endOfMonth();
         $closed = $this->periods->isClosed($organization->id, $year, $month);

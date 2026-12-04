@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Statements\QueueOwnerStatements;
+use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
+use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
 use App\Services\DocumentSharing;
 use App\Services\OwnerStatementService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -64,7 +68,93 @@ class OwnerStatementController extends Controller
         $payload['can_manage_branding'] = $isOwner
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
         $payload['can_manage_organization_branding'] = $isOwner;
+        $payload['can_send'] = $isOwner;
+
+        $payload['deliveries'] = OwnerStatementDelivery::query()
+            ->where('organization_id', $organization->id)
+            ->where('year', $year)
+            ->where('month', $month)
+            ->with('property:id,name')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (OwnerStatementDelivery $delivery): array => [
+                'id' => $delivery->id,
+                'property_name' => $delivery->property?->name ?? 'Property',
+                'status' => $delivery->status,
+                'recipients' => count($delivery->recipients ?? []),
+                'error' => $delivery->error,
+                'attempts' => $delivery->attempts,
+                'sent_at' => $delivery->sent_at?->toDateTimeString(),
+            ])
+            ->all();
+
+        $payload['settings'] = [
+            'auto_send' => (bool) ($organization->settings['owner_statement_auto_send'] ?? false),
+            'send_day' => (int) ($organization->settings['owner_statement_send_day'] ?? 1),
+        ];
 
         return Inertia::render('simple/owner-statements', $payload);
+    }
+
+    public function send(Request $request, QueueOwnerStatements $queue): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $result = $queue->handle(
+            $organization,
+            (int) $validated['year'],
+            (int) $validated['month'],
+        );
+
+        Inertia::flash('toast', [
+            'type' => $result['queued'] > 0 ? 'success' : 'warning',
+            'message' => $result['queued'].' property statement'.($result['queued'] === 1 ? '' : 's').' queued'
+                .($result['skipped'] > 0 ? ", {$result['skipped']} skipped (no owner email)." : '.'),
+        ]);
+
+        return back();
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'auto_send' => ['required', 'boolean'],
+            'send_day' => ['required', 'integer', 'min:1', 'max:28'],
+        ]);
+
+        $settings = $organization->settings ?? [];
+        $settings['owner_statement_auto_send'] = (bool) $validated['auto_send'];
+        $settings['owner_statement_send_day'] = (int) $validated['send_day'];
+        $organization->settings = $settings;
+        $organization->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner statement schedule saved.']);
+
+        return back();
+    }
+
+    public function retry(Request $request, OwnerStatementDelivery $delivery, RetryOwnerStatementDelivery $retry): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $retry->handle($delivery, $organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner statement queued again.']);
+
+        return back();
     }
 }

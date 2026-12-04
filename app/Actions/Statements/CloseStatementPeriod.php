@@ -6,9 +6,11 @@ namespace App\Actions\Statements;
 
 use App\Models\Lease;
 use App\Models\Organization;
+use App\Models\OwnerStatementSnapshot;
 use App\Models\StatementPeriod;
 use App\Models\StatementSnapshot;
 use App\Models\User;
+use App\Services\OwnerStatementService;
 use App\Services\RentArrearsService;
 use App\Services\Service;
 use App\Services\StatementPeriodService;
@@ -26,10 +28,11 @@ class CloseStatementPeriod extends Service
         private TenantStatementService $statements,
         private RentArrearsService $arrears,
         private StatementPeriodService $periods,
+        private OwnerStatementService $ownerStatements,
     ) {}
 
     /**
-     * @return array{period: StatementPeriod, snapshots: int}
+     * @return array{period: StatementPeriod, snapshots: int, owner_statements: int}
      */
     public function handle(User $actor, Organization $organization, int $year, int $month): array
     {
@@ -84,6 +87,24 @@ class CloseStatementPeriod extends Service
                 $count++;
             }
 
+            $ownerStatements = 0;
+
+            foreach ($organization->properties()->get() as $property) {
+                OwnerStatementSnapshot::query()->updateOrCreate(
+                    [
+                        'property_id' => $property->id,
+                        'year' => $year,
+                        'month' => $month,
+                    ],
+                    [
+                        'organization_id' => $organization->id,
+                        'payload' => $this->ownerStatements->forProperty($organization, $property, $year, $month),
+                    ],
+                );
+
+                $ownerStatements++;
+            }
+
             $period = StatementPeriod::query()->updateOrCreate(
                 [
                     'organization_id' => $organization->id,
@@ -106,7 +127,7 @@ class CloseStatementPeriod extends Service
                 ->withProperties(['year' => $year, 'month' => $month, 'snapshots' => $count])
                 ->log('Closed statements for '.$start->translatedFormat('F Y'));
 
-            return ['period' => $period, 'snapshots' => $count];
+            return ['period' => $period, 'snapshots' => $count, 'owner_statements' => $ownerStatements];
         });
     }
 
@@ -115,7 +136,7 @@ class CloseStatementPeriod extends Service
      * closed months are refused upfront so no half-applied range can
      * invalidate an existing snapshot.
      *
-     * @return array{months: int, snapshots: int}
+     * @return array{months: int, snapshots: int, skipped: list<string>}
      */
     public function handleRange(
         User $actor,
@@ -150,19 +171,24 @@ class CloseStatementPeriod extends Service
 
         abort_if(count($months) > 36, 422, 'Close at most 36 months at a time.');
 
-        $closed = 0;
-        $snapshots = 0;
+        return $this->transaction(function () use ($actor, $organization, $months): array {
+            $closed = 0;
+            $snapshots = 0;
+            $skipped = [];
 
-        foreach ($months as [$year, $month]) {
-            if ($this->periods->isClosed($organization->id, $year, $month)) {
-                continue;
+            foreach ($months as [$year, $month]) {
+                if ($this->periods->isClosed($organization->id, $year, $month)) {
+                    $skipped[] = CarbonImmutable::create($year, $month, 1)->translatedFormat('F Y');
+
+                    continue;
+                }
+
+                $result = $this->handle($actor, $organization, $year, $month);
+                $closed++;
+                $snapshots += $result['snapshots'];
             }
 
-            $result = $this->handle($actor, $organization, $year, $month);
-            $closed++;
-            $snapshots += $result['snapshots'];
-        }
-
-        return ['months' => $closed, 'snapshots' => $snapshots];
+            return ['months' => $closed, 'snapshots' => $snapshots, 'skipped' => $skipped];
+        });
     }
 }

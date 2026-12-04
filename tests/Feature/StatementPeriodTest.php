@@ -5,9 +5,11 @@ use App\Actions\Payments\DeletePayment;
 use App\Actions\Payments\UpdatePayment;
 use App\Actions\Statements\CloseStatementPeriod;
 use App\Actions\Statements\ReopenStatementPeriod;
+use App\Models\Expense;
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
+use App\Models\OwnerStatementSnapshot;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
@@ -351,5 +353,95 @@ test('an owner can close a range of months and already closed months are skipped
         ->handleRange($owner, $organization, 2026, 1, 2026, 2);
 
     expect($again['months'])->toBe(0)
-        ->and($again['snapshots'])->toBe(0);
+        ->and($again['snapshots'])->toBe(0)
+        ->and($again['skipped'])->toBe(['January 2026', 'February 2026']);
+});
+
+test('owner statement expenses are frozen at close', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    [$property, $lease] = periodLease($organization, $owner);
+
+    periodPayment($owner, $organization, $lease, '10000.00', '2026-01-10');
+
+    Expense::create([
+        'organization_id' => $organization->id,
+        'expenseable_type' => Property::class,
+        'expenseable_id' => $property->id,
+        'category' => 'maintenance',
+        'amount' => '2000.00',
+        'currency' => 'KES',
+        'spent_on' => '2026-01-20',
+        'status' => 'paid',
+        'created_by' => $owner->id,
+    ]);
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 1);
+
+    // An expense added after close must not move the frozen owner statement.
+    Expense::create([
+        'organization_id' => $organization->id,
+        'expenseable_type' => Property::class,
+        'expenseable_id' => $property->id,
+        'category' => 'maintenance',
+        'amount' => '5000.00',
+        'currency' => 'KES',
+        'spent_on' => '2026-01-25',
+        'status' => 'paid',
+        'created_by' => $owner->id,
+    ]);
+
+    $statement = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+
+    expect($statement['frozen'])->toBeTrue()
+        ->and($statement['sections'][0]['expenses'])->toBe('2000.00')
+        ->and($statement['sections'][0]['net'])->toBe('8000.00')
+        ->and(OwnerStatementSnapshot::query()->count())->toBe(1);
+});
+
+test('the close preview is server-side and warns about open or pending months', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    [, $lease] = periodLease($organization, $owner);
+
+    Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '1500.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'cash',
+        'status' => 'pending',
+        'type' => 'rent',
+    ]);
+
+    $this->actingAs($owner)
+        ->get(periodUrl($organization, '/statements?year='.now()->year.'&month='.now()->month))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('close_preview.tenants', 1)
+            ->where('close_preview.warnings', fn ($warnings) => collect($warnings)->contains('This month has not ended yet.')
+                && collect($warnings)->contains('1 pending payment is not counted.')));
+});
+
+test('a range close aborts atomically when a later month is already closed', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = periodOrganization($owner);
+    periodLease($organization, $owner);
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 2);
+
+    expect(fn () => app(CloseStatementPeriod::class)
+        ->handleRange($owner, $organization, 2026, 1, 2026, 2))
+        ->toThrow(HttpException::class);
+
+    expect(StatementPeriod::query()
+        ->where('organization_id', $organization->id)
+        ->where('year', 2026)
+        ->where('month', 1)
+        ->where('status', StatementPeriod::STATUS_CLOSED)
+        ->exists())->toBeFalse();
 });
