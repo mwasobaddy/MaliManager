@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Statements\QueueCombinedOwnerStatements;
 use App\Actions\Statements\QueueOwnerStatements;
 use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Jobs\SendCombinedOwnerStatementJob;
@@ -392,6 +393,7 @@ test('the combined statement can be emailed to owners with its own run', functio
     (new SendCombinedOwnerStatementJob($delivery->id))->handle(
         app(CombinedOwnerStatementService::class),
         app(OwnerStatementPdfStore::class),
+        app(NotificationService::class),
     );
 
     Mail::assertSent(OwnerStatementMail::class, fn (OwnerStatementMail $mail): bool => $mail->hasTo($owner->email));
@@ -414,4 +416,75 @@ test('the combined pdf is cached like a property pdf', function () {
 
     expect($second)->toBe($first)
         ->and(Storage::disk('local')->get($second))->toBe('cached-combined');
+});
+
+test('the combined statement can also go by sms', function () {
+    Queue::fake();
+
+    $fake = new class extends SmsClient
+    {
+        /** @var list<array{to: string, message: string}> */
+        public array $sent = [];
+
+        public function send(string $to, string $message): array
+        {
+            $this->sent[] = ['to' => $to, 'message' => $message];
+
+            return ['status' => 'success', 'data' => []];
+        }
+
+        public function succeeded(array $result): bool
+        {
+            return true;
+        }
+    };
+
+    app()->instance(SmsClient::class, $fake);
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+    $owner->forceFill(['phone' => '+254733000111'])->save();
+
+    app(QueueCombinedOwnerStatements::class)->handle($organization, 2026, 1);
+
+    $sms = OwnerStatementDelivery::query()
+        ->where('kind', 'combined')
+        ->where('channel', 'sms')
+        ->firstOrFail();
+
+    (new SendCombinedOwnerStatementJob($sms->id))->handle(
+        app(CombinedOwnerStatementService::class),
+        app(OwnerStatementPdfStore::class),
+        app(NotificationService::class),
+    );
+
+    expect($fake->sent)->toHaveCount(1)
+        ->and($fake->sent[0]['to'])->toBe('+254733000111')
+        ->and($fake->sent[0]['message'])->toContain('/share/')
+        ->and($sms->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_SENT);
+});
+
+test('the combined schedule queues the previous month', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'owner_combined_auto_send' => true,
+        'owner_combined_send_day' => now()->day,
+    ];
+    $organization->save();
+
+    $this->artisan('statements:send-owner-combined-scheduled')->assertSuccessful();
+
+    $previous = now()->subMonthNoOverflow();
+
+    expect(OwnerStatementDelivery::query()
+        ->where('organization_id', $organization->id)
+        ->where('kind', 'combined')
+        ->where('year', $previous->year)
+        ->where('month', $previous->month)
+        ->exists())->toBeTrue();
+
+    Queue::assertPushed(SendCombinedOwnerStatementJob::class, 1);
 });

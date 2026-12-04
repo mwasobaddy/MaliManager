@@ -721,6 +721,9 @@ Route::middleware([
         Route::post('/owner-statements/combined/send', [OwnerStatementController::class, 'sendCombined'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.combined.send');
+        Route::put('/owner-statements/combined/settings', [OwnerStatementController::class, 'updateCombinedSettings'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.combined.settings');
         Route::put('/owner-statements/settings', [OwnerStatementController::class, 'updateSettings'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.settings');

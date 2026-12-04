@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Statements\CloseStatementPeriod;
 use App\Enums\SubPermissionKey;
 use App\Models\Expense;
 use App\Models\Lease;
@@ -386,4 +387,49 @@ test('fee rules apply fixed, minimum, vat, reserve and opening balance', functio
 
     expect($future['sections'][0]['management_fee'])->toBe('0.00')
         ->and($future['sections'][0]['distribution'])->toBe('14750.00');
+});
+
+test('the previous closed distribution becomes the next opening balance', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+
+    $january = app(OwnerStatementService::class)
+        ->forProperty($organization, $property, 2026, 1);
+
+    expect($january['sections'][0]['distribution'])->toBe('10000.00');
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 1);
+
+    $february = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 2);
+
+    expect($february['sections'][0]['opening_balance'])->toBe('10000.00');
+});
+
+test('a fee with an end date stops applying after that month', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    $property->forceFill([
+        'settings' => [
+            OwnerStatementTermsService::FEE_PERCENT_KEY => '10',
+            OwnerStatementTermsService::FEE_FROM_KEY => '2026-01-01',
+            OwnerStatementTermsService::FEE_UNTIL_KEY => '2026-01-31',
+        ],
+    ])->save();
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-02-10');
+
+    $january = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+    $february = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 2);
+
+    expect($january['sections'][0]['management_fee'])->toBe('1000.00')
+        ->and($february['sections'][0]['management_fee'])->toBe('0.00');
 });

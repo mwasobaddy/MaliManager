@@ -435,6 +435,17 @@ cross-property tenant add, move-out, charges.
 - Combined PDFs are cached and locked like property PDFs, and the combined
   shared PDF reads the same cache.
 
+## 1g. Phase 2g — carry-forward, fee ranges and combined scheduling (landed)
+
+- When the previous month has a closed owner snapshot, its per-currency
+  distribution becomes the next month's opening balance. A manual opening
+  balance remains the fallback for months without a prior close.
+- Management fee ranges add an until date alongside the from date.
+- Combined statements can be sent by email or SMS to owner accounts, and
+  scheduled on a chosen day through statements:send-owner-combined-scheduled.
+- The combined card has its own schedule controls; delivery runs include
+  combined rows with WhatsApp forwarding links.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

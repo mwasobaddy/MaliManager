@@ -28,13 +28,19 @@ class QueueCombinedOwnerStatements extends Service
         $runId = (string) Str::ulid();
         $this->pdfs->forgetMonth($organization, $year, $month);
 
-        $recipients = $organization->owner()
-            ->whereNotNull('users.email')
-            ->pluck('users.email')
-            ->map(fn ($email): string => (string) $email)
-            ->unique()
-            ->values()
-            ->all();
+        $recipients = [];
+
+        foreach ($organization->owner()->get() as $owner) {
+            if (filled($owner->email)) {
+                $recipients[] = ['channel' => 'email', 'address' => (string) $owner->email];
+            }
+
+            if (filled($owner->phone)) {
+                $recipients[] = ['channel' => 'sms', 'address' => (string) $owner->phone];
+            }
+        }
+
+        $recipients = collect($recipients)->unique(fn (array $recipient): string => $recipient['channel'].':'.$recipient['address'])->values()->all();
 
         if ($recipients === []) {
             OwnerStatementDelivery::create([
@@ -54,7 +60,7 @@ class QueueCombinedOwnerStatements extends Service
             return ['queued' => 0, 'skipped' => 1];
         }
 
-        foreach ($recipients as $email) {
+        foreach ($recipients as $recipient) {
             $delivery = OwnerStatementDelivery::create([
                 'organization_id' => $organization->id,
                 'kind' => 'combined',
@@ -62,8 +68,8 @@ class QueueCombinedOwnerStatements extends Service
                 'year' => $year,
                 'month' => $month,
                 'run_id' => $runId,
-                'channel' => 'email',
-                'address' => $email,
+                'channel' => $recipient['channel'],
+                'address' => $recipient['address'],
                 'status' => OwnerStatementDelivery::STATUS_QUEUED,
                 'error' => null,
                 'sent_at' => null,

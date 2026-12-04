@@ -104,19 +104,22 @@ class OwnerStatementController extends Controller
             ->limit(100)
             ->get();
 
-        $mapDelivery = function (OwnerStatementDelivery $delivery) use ($shareUrls, $periodLabel): array {
+        $combinedShareUrl = (string) ($payload['combined']['share_url'] ?? '');
+        $mapDelivery = function (OwnerStatementDelivery $delivery) use ($shareUrls, $combinedShareUrl, $periodLabel): array {
             $whatsapp = null;
+            $isCombined = $delivery->kind === 'combined';
+            $propertyName = $isCombined ? 'All properties' : ($delivery->property?->name ?? 'Property');
+            $shareUrl = $isCombined ? $combinedShareUrl : ($shareUrls[$delivery->property_id] ?? '');
 
             if ($delivery->channel === 'sms' && filled($delivery->address)) {
-                $text = 'Owner statement — '.($delivery->property?->name ?? 'Property')
-                    .' · '.$periodLabel.': '.($shareUrls[$delivery->property_id] ?? '');
+                $text = 'Owner statement — '.$propertyName.' · '.$periodLabel.': '.$shareUrl;
                 $whatsapp = 'https://wa.me/'.preg_replace('/\D/', '', (string) $delivery->address)
                     .'?text='.rawurlencode($text);
             }
 
             return [
                 'id' => $delivery->id,
-                'property_name' => $delivery->kind === 'combined' ? 'All properties' : ($delivery->property?->name ?? 'Property'),
+                'property_name' => $propertyName,
                 'channel' => $delivery->channel,
                 'address' => $delivery->address,
                 'run_id' => $delivery->run_id,
@@ -149,6 +152,10 @@ class OwnerStatementController extends Controller
         $payload['settings'] = [
             'auto_send' => (bool) ($organization->settings['owner_statement_auto_send'] ?? false),
             'send_day' => (int) ($organization->settings['owner_statement_send_day'] ?? 1),
+        ];
+        $payload['combined_settings'] = [
+            'auto_send' => (bool) ($organization->settings['owner_combined_auto_send'] ?? false),
+            'send_day' => (int) ($organization->settings['owner_combined_send_day'] ?? 1),
         ];
 
         return Inertia::render('simple/owner-statements', $payload);
@@ -211,6 +218,28 @@ class OwnerStatementController extends Controller
         return back();
     }
 
+    public function updateCombinedSettings(Request $request): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'auto_send' => ['required', 'boolean'],
+            'send_day' => ['required', 'integer', 'min:1', 'max:28'],
+        ]);
+
+        $settings = $organization->settings ?? [];
+        $settings['owner_combined_auto_send'] = (bool) $validated['auto_send'];
+        $settings['owner_combined_send_day'] = (int) $validated['send_day'];
+        $organization->settings = $settings;
+        $organization->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Combined statement schedule saved.']);
+
+        return back();
+    }
+
     public function sendCombined(Request $request, QueueCombinedOwnerStatements $queue): RedirectResponse
     {
         $organization = TenancyContext::organization();
@@ -254,6 +283,9 @@ class OwnerStatementController extends Controller
 
         $settings[OwnerStatementTermsService::FEE_FROM_KEY] = $request->filled('management_fee_from')
             ? (string) $request->input('management_fee_from')
+            : null;
+        $settings[OwnerStatementTermsService::FEE_UNTIL_KEY] = $request->filled('management_fee_until')
+            ? (string) $request->input('management_fee_until')
             : null;
         $settings[OwnerStatementTermsService::OPENING_BALANCE_KEY] = number_format(
             (float) $request->input('owner_opening_balance', 0),

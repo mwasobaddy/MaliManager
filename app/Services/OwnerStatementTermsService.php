@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\OwnerStatementSnapshot;
 use App\Models\Property;
 use Carbon\CarbonImmutable;
 
@@ -25,6 +26,8 @@ class OwnerStatementTermsService extends Service
     public const FEE_MINIMUM_KEY = 'owner_management_fee_minimum';
 
     public const FEE_FROM_KEY = 'owner_management_fee_from';
+
+    public const FEE_UNTIL_KEY = 'owner_management_fee_until';
 
     public const RESERVE_KEY = 'owner_reserve';
 
@@ -68,8 +71,28 @@ class OwnerStatementTermsService extends Service
         return $this->decimal($property, self::RESERVE_KEY);
     }
 
-    public function openingBalance(Property $property): string
+    public function openingBalance(Property $property, int $year, int $month, string $currency): string
     {
+        $previous = CarbonImmutable::create($year, max(1, min(12, $month)), 1)
+            ->startOfMonth()
+            ->subMonthNoOverflow();
+
+        $snapshot = OwnerStatementSnapshot::query()
+            ->where('property_id', $property->id)
+            ->where('year', $previous->year)
+            ->where('month', $previous->month)
+            ->first();
+
+        if ($snapshot !== null) {
+            foreach ($snapshot->payload['sections'] ?? [] as $section) {
+                if (strtoupper((string) ($section['currency'] ?? '')) === strtoupper($currency)) {
+                    return number_format((float) ($section['distribution'] ?? 0), 2, '.', '');
+                }
+            }
+
+            return '0.00';
+        }
+
         return $this->decimal($property, self::OPENING_BALANCE_KEY, allowNegative: true);
     }
 
@@ -81,7 +104,7 @@ class OwnerStatementTermsService extends Service
     }
 
     /**
-     * @return array{percent: string, fixed: string, vat_percent: string, minimum: string, from: string|null, reserve: string, opening_balance: string}
+     * @return array{percent: string, fixed: string, vat_percent: string, minimum: string, from: string|null, until: string|null, reserve: string, opening_balance: string}
      */
     public function settingsFor(Property $property): array
     {
@@ -95,6 +118,9 @@ class OwnerStatementTermsService extends Service
             'from' => filled($settings[self::FEE_FROM_KEY] ?? null)
                 ? (string) $settings[self::FEE_FROM_KEY]
                 : null,
+            'until' => filled($settings[self::FEE_UNTIL_KEY] ?? null)
+                ? (string) $settings[self::FEE_UNTIL_KEY]
+                : null,
             'reserve' => $this->decimal($property, self::RESERVE_KEY),
             'opening_balance' => $this->decimal($property, self::OPENING_BALANCE_KEY, allowNegative: true),
         ];
@@ -107,14 +133,21 @@ class OwnerStatementTermsService extends Service
 
     private function applies(Property $property, int $year, int $month): bool
     {
-        $from = $this->settingsFor($property)['from'];
+        $settings = $this->settingsFor($property);
+        $monthStart = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
+        $monthEnd = $monthStart->endOfMonth();
 
-        if ($from === null) {
-            return true;
+        if ($settings['from'] !== null
+            && CarbonImmutable::parse($settings['from'])->startOfDay()->greaterThan($monthEnd)) {
+            return false;
         }
 
-        return CarbonImmutable::parse($from)->startOfDay()
-            ->lessThanOrEqualTo(CarbonImmutable::create($year, max(1, min(12, $month)), 1)->endOfMonth());
+        if ($settings['until'] !== null
+            && CarbonImmutable::parse($settings['until'])->endOfDay()->lessThan($monthStart)) {
+            return false;
+        }
+
+        return true;
     }
 
     private function decimal(Property $property, string $key, bool $allowNegative = false): string

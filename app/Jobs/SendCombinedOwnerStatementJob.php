@@ -7,6 +7,7 @@ use App\Models\Notification;
 use App\Models\OwnerStatementDelivery;
 use App\Services\CombinedOwnerStatementService;
 use App\Services\DocumentSharing;
+use App\Services\NotificationService;
 use App\Services\OwnerStatementPdfStore;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,6 +43,7 @@ class SendCombinedOwnerStatementJob implements ShouldBeUnique, ShouldQueue
     public function handle(
         CombinedOwnerStatementService $statements,
         OwnerStatementPdfStore $pdfStore,
+        NotificationService $notifications,
     ): void {
         $delivery = OwnerStatementDelivery::query()
             ->with('organization')
@@ -74,6 +76,26 @@ class SendCombinedOwnerStatementJob implements ShouldBeUnique, ShouldQueue
             );
             $url = app(DocumentSharing::class)->url($share);
             $subject = "Combined owner statement — {$delivery->organization->name} · {$statement['month_label']}";
+
+            if ($delivery->channel === 'sms') {
+                $notifications->sendSmsTo(
+                    $delivery->address,
+                    "{$delivery->organization->name} {$statement['month_label']} combined owner statement is ready. View: {$url}",
+                    'owner_statement_combined',
+                    $delivery->organization,
+                    ['year' => $delivery->year, 'month' => $delivery->month],
+                );
+
+                $delivery->fill([
+                    'share_id' => $share->id,
+                    'status' => OwnerStatementDelivery::STATUS_SENT,
+                    'error' => null,
+                    'sent_at' => now(),
+                ])->save();
+
+                return;
+            }
+
             $pdf = $pdfStore->contents($pdfStore->combinedPath(
                 $delivery->organization,
                 $delivery->year,

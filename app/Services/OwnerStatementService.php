@@ -192,10 +192,10 @@ class OwnerStatementService extends Service
         $feePercent = $this->terms->feePercent($property);
 
         $reserve = $this->terms->reserve($property);
-        $openingBalance = $this->terms->openingBalance($property);
 
         foreach ($sections as $currency => $section) {
             $collected = bcadd(bcadd($section['rent_collected'], $section['utility_collected'], 2), $section['fee_collected'], 2);
+            $openingBalance = $this->terms->openingBalance($property, $year, $month, $currency);
             $fees = $this->terms->fees($property, $collected, $year, $month);
             $section['collected'] = $collected;
             $section['net'] = bcsub($collected, $section['expenses'], 2);

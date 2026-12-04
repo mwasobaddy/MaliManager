@@ -33,6 +33,7 @@ export type OwnerRecipientOptions = {
             vat_percent: string;
             minimum: string;
             from: string | null;
+            until: string | null;
             reserve: string;
             opening_balance: string;
         };
@@ -55,6 +56,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
         management_fee_vat_percent: string;
         management_fee_minimum: string;
         management_fee_from: string;
+        management_fee_until: string;
         owner_reserve: string;
         owner_opening_balance: string;
     }>({
@@ -65,6 +67,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
         management_fee_vat_percent: '0.00',
         management_fee_minimum: '0.00',
         management_fee_from: '',
+        management_fee_until: '',
         owner_reserve: '0.00',
         owner_opening_balance: '0.00',
     });
@@ -86,6 +89,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
             management_fee_vat_percent: selected.terms.vat_percent,
             management_fee_minimum: selected.terms.minimum,
             management_fee_from: selected.terms.from ?? '',
+            management_fee_until: selected.terms.until ?? '',
             owner_reserve: selected.terms.reserve,
             owner_opening_balance: selected.terms.opening_balance,
         });
@@ -259,6 +263,23 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                         />
                     </div>
                     <div className="grid gap-2">
+                        <Label htmlFor="management-fee-until">
+                            {t('owner.management_fee_until')}
+                        </Label>
+                        <Input
+                            id="management-fee-until"
+                            type="date"
+                            value={form.data.management_fee_until}
+                            min={form.data.management_fee_from}
+                            onChange={(event) =>
+                                form.setData(
+                                    'management_fee_until',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-2">
                         <Label htmlFor="owner-reserve">
                             {t('owner.reserve')}
                         </Label>
@@ -304,6 +325,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                 <InputError message={form.errors.management_fee_vat_percent} />
                 <InputError message={form.errors.management_fee_minimum} />
                 <InputError message={form.errors.management_fee_from} />
+                <InputError message={form.errors.management_fee_until} />
                 <InputError message={form.errors.owner_reserve} />
                 <InputError message={form.errors.owner_opening_balance} />
 

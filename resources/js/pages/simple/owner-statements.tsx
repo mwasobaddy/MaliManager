@@ -25,7 +25,10 @@ import {
     send as sendOwnerStatements,
     settings as ownerStatementSettings,
 } from '@/routes/tenant/owner-statements';
-import { send as sendCombinedStatement } from '@/routes/tenant/owner-statements/combined';
+import {
+    send as sendCombinedStatement,
+    settings as combinedStatementSettings,
+} from '@/routes/tenant/owner-statements/combined';
 import { retry as retryOwnerStatement } from '@/routes/tenant/owner-statements/deliveries';
 import { resend as resendOwnerRun } from '@/routes/tenant/owner-statements/runs';
 import { index as statementsIndex } from '@/routes/tenant/statements';
@@ -101,6 +104,7 @@ type Props = {
     deliveries: Delivery[];
     delivery_runs: DeliveryRun[];
     settings: { auto_send: boolean; send_day: number };
+    combined_settings: { auto_send: boolean; send_day: number };
     recipients: OwnerRecipientOptions;
     can_manage_recipients: boolean;
     combined: Combined;
@@ -115,6 +119,7 @@ export default function SimpleOwnerStatements({
     can_send,
     delivery_runs,
     settings,
+    combined_settings,
     recipients,
     can_manage_recipients,
     combined,
@@ -125,6 +130,12 @@ export default function SimpleOwnerStatements({
     const recipientsOpen = query.get('recipients') === '1';
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
+    const [combinedAutoSend, setCombinedAutoSend] = useState(
+        combined_settings.auto_send,
+    );
+    const [combinedSendDay, setCombinedSendDay] = useState(
+        String(combined_settings.send_day),
+    );
 
     function sendAll() {
         router.post(
@@ -138,6 +149,17 @@ export default function SimpleOwnerStatements({
         router.put(
             ownerStatementSettings().url,
             { auto_send: autoSend, send_day: Number(sendDay) },
+            { preserveScroll: true },
+        );
+    }
+
+    function saveCombinedSchedule() {
+        router.put(
+            combinedStatementSettings().url,
+            {
+                auto_send: combinedAutoSend,
+                send_day: Number(combinedSendDay),
+            },
             { preserveScroll: true },
         );
     }
@@ -532,6 +554,62 @@ export default function SimpleOwnerStatements({
                                     onClick={saveSchedule}
                                 >
                                     {t('owner.save_schedule')}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {can_send && (
+                    <Card>
+                        <CardContent className="space-y-3 pt-6">
+                            <h2 className="text-sm font-semibold">
+                                {t('owner.combined_schedule')}
+                            </h2>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={combinedAutoSend}
+                                    onChange={(event) =>
+                                        setCombinedAutoSend(
+                                            event.target.checked,
+                                        )
+                                    }
+                                    className="size-4 accent-primary"
+                                />
+                                {t('owner.combined_auto_send')}
+                            </label>
+                            <div className="flex flex-wrap items-end gap-2">
+                                <div className="grid gap-1">
+                                    <span className="text-xs text-muted-foreground">
+                                        {t('owner.combined_send_day')}
+                                    </span>
+                                    <select
+                                        value={combinedSendDay}
+                                        onChange={(event) =>
+                                            setCombinedSendDay(
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                                    >
+                                        {Array.from(
+                                            { length: 28 },
+                                            (_, index) => index + 1,
+                                        ).map((day) => (
+                                            <option key={day} value={day}>
+                                                {day}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveCombinedSchedule}
+                                >
+                                    {t('owner.combined_save_schedule')}
                                 </Button>
                             </div>
                         </CardContent>
