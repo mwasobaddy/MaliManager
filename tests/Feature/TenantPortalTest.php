@@ -447,3 +447,38 @@ test('a swahili owner reads the move-out notice in swahili', function () {
 
     expect($notice->subject)->toContain('Taarifa ya kuhamisha');
 });
+
+test('tenant receipt history paginates beyond twenty', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = portalOrganization($owner);
+    $property = portalProperty($organization, $owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    [, $lease] = portalLease($organization, $property, $owner, $tenant);
+
+    for ($index = 1; $index <= 25; $index++) {
+        portalPayment($organization, $lease, '1000.00', 'REC-'.$index);
+    }
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.rentals'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('receipts', 20)
+            ->where('receipt_pagination.current_page', 1)
+            ->where('receipt_pagination.last_page', 2)
+            ->where('receipt_pagination.total', 25));
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.rentals', ['receipt_page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('receipts', 5)
+            ->where('receipt_pagination.current_page', 2));
+
+    $this->actingAs($tenant)
+        ->get(route('searcher.payments.index', ['receipt_page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('receipts', 5)
+            ->where('receipt_pagination.total', 25));
+});

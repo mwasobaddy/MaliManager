@@ -66,12 +66,25 @@ type Receipt = {
     pdf_url: string;
 };
 
+type ReceiptPagination = {
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
 type Props = {
     leases: LeaseRow[];
     receipts: Receipt[];
+    receipt_pagination: ReceiptPagination | null;
 };
 
-export default function SearcherPayments({ leases, receipts }: Props) {
+export default function SearcherPayments({
+    leases,
+    receipts,
+    receipt_pagination,
+}: Props) {
     const t = useT();
 
     return (
@@ -153,6 +166,51 @@ export default function SearcherPayments({ leases, receipts }: Props) {
                                     />
                                 </div>
                             ))}
+                        </div>
+                    )}
+                    {receipt_pagination && (
+                        <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span>
+                                {receipt_pagination.current_page}/
+                                {receipt_pagination.last_page} ·{' '}
+                                {receipt_pagination.total}
+                            </span>
+                            <div className="flex gap-2">
+                                {receipt_pagination.prev_url ? (
+                                    <Button asChild size="sm" variant="outline">
+                                        <Link
+                                            href={receipt_pagination.prev_url}
+                                        >
+                                            {t('home.previous_month')}
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled
+                                    >
+                                        {t('home.previous_month')}
+                                    </Button>
+                                )}
+                                {receipt_pagination.next_url ? (
+                                    <Button asChild size="sm" variant="outline">
+                                        <Link
+                                            href={receipt_pagination.next_url}
+                                        >
+                                            {t('home.next_month')}
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled
+                                    >
+                                        {t('home.next_month')}
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     )}
                 </section>

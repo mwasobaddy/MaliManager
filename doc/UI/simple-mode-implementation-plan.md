@@ -547,6 +547,11 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1s. Phase 2s — receipt history pagination (landed)
+
+- Tenant portal rentals and payments pages paginate receipts at 20, so
+  history is no longer capped at the last 20.
+
 ## 1r. Phase 2r — tenant acknowledgement and inspection runs (landed)
 
 - Tenants see their unit inspection reports at `/searcher/inspections` and

@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Services\DocumentSharing;
 use App\Services\RentArrearsService;
 use App\Support\LeaseAgreementTemplate;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -88,38 +89,52 @@ class LeaseController extends Controller
         $leaseIds = $leases->pluck('id')->all();
 
         $receipts = $leaseIds === []
-            ? collect()
+            ? null
             : Payment::query()
                 ->whereIn('lease_id', $leaseIds)
                 ->where('status', 'received')
                 ->with(['lease.unit:id,name', 'lease.property:id,name'])
                 ->orderByDesc('paid_on')
                 ->orderByDesc('id')
-                ->limit(20)
-                ->get()
-                ->map(function (Payment $payment) use ($user): array {
-                    $share = app(DocumentSharing::class)->for($payment, $user);
-
-                    return [
-                        'id' => $payment->id,
-                        'amount' => $payment->amount,
-                        'currency' => $payment->currency,
-                        'paid_on' => $payment->paid_on?->toDateString(),
-                        'method' => $payment->method,
-                        'reference' => $payment->reference,
-                        'unit_name' => $payment->lease?->unit?->name,
-                        'property_name' => $payment->lease?->property?->name,
-                        'receipt_url' => route('searcher.receipts.show', $payment),
-                        'share_id' => $share->id,
-                        'share_url' => app(DocumentSharing::class)->url($share),
-                        'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
-                    ];
-                })
-                ->all();
+                ->paginate(20, ['*'], 'receipt_page')
+                ->withQueryString();
 
         return Inertia::render('searcher/rentals', [
             'leases' => $leases,
-            'receipts' => $receipts,
+            'receipts' => $receipts?->getCollection()->map(function (Payment $payment) use ($user): array {
+                $share = app(DocumentSharing::class)->for($payment, $user);
+
+                return [
+                    'id' => $payment->id,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'paid_on' => $payment->paid_on?->toDateString(),
+                    'method' => $payment->method,
+                    'reference' => $payment->reference,
+                    'unit_name' => $payment->lease?->unit?->name,
+                    'property_name' => $payment->lease?->property?->name,
+                    'receipt_url' => route('searcher.receipts.show', $payment),
+                    'share_id' => $share->id,
+                    'share_url' => app(DocumentSharing::class)->url($share),
+                    'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
+                ];
+            })->all() ?? [],
+            'receipt_pagination' => $this->receiptPagination($receipts),
         ]);
+    }
+
+    private function receiptPagination(?LengthAwarePaginator $paginator): ?array
+    {
+        if ($paginator === null) {
+            return null;
+        }
+
+        return [
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
+            'prev_url' => $paginator->previousPageUrl(),
+            'next_url' => $paginator->nextPageUrl(),
+        ];
     }
 }
