@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tenants;
 
+use App\Actions\Organizations\RegisterC2bUrls;
 use App\Models\Organization;
 use App\Models\Tenant;
 use App\Services\Service;
@@ -81,6 +82,15 @@ class ProvisionEnterpriseTenancy extends Service
 
         if ($ok) {
             $this->writeProvisionedState($tenant, $database);
+        }
+
+        if ($ok && $domain !== null && $domain !== '' && $organization->mpesaSetting?->isConfigured()) {
+            $registration = app(RegisterC2bUrls::class)->handle($organization->fresh());
+            $steps[] = [
+                'label' => 'C2B callback URLs',
+                'ok' => $registration['ok'],
+                'detail' => $registration['message'],
+            ];
         }
 
         return ['ok' => $ok, 'steps' => $steps];

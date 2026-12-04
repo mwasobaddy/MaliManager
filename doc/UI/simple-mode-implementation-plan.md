@@ -547,6 +547,11 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1w. Phase 2w — C2B re-registration on provisioning (landed)
+
+- Enterprise custom-domain provisioning re-registers C2B callback URLs
+  when the organization already has Daraja credentials.
+
 ## 1v. Phase 2v — per-property meter active flag (landed)
 
 - Meter service overrides can now set `is_active`, so a property can switch
