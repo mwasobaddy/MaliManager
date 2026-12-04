@@ -272,6 +272,18 @@ cross-property tenant add, move-out, charges.
 - A **meter replaced** flag accepts a lower reading and sets that row's
   previous value to zero, keeping a visible reset in the history.
 
+## 0t. Phase 1t — automated C2B registration (landed)
+
+- Saving an organization's Daraja credentials now registers its **C2B
+  confirmation and validation URLs** with Daraja, pointing at that
+  organization's tenant domain.
+- The registration outcome, message, URLs and timestamp are stored on the
+  M-Pesa setting. Payment setup shows the status and offers Re-register.
+- A registration failure never rolls back saved credentials; it is recorded
+  and shown as a warning.
+- `/payments/c2b/validate` answers Daraja's validation hook with an accepted
+  result, so unregistered paybills can still enqueue confirmations.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

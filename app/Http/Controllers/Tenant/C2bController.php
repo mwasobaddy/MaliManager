@@ -32,4 +32,17 @@ class C2bController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    /**
+     * Daraja validation hook. The app accepts every C2B payment into the
+     * suspense queue and matches it afterwards, so validation always lets
+     * the payment through.
+     */
+    public function validate(): JsonResponse
+    {
+        return response()->json([
+            'ResultCode' => 0,
+            'ResultDesc' => 'Accepted',
+        ]);
+    }
 }

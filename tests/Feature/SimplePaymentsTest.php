@@ -74,6 +74,10 @@ function fakeSimpleMpesaHttp(): void
             'CheckoutRequestID' => 'ws_CO_RENT_1',
             'MerchantRequestID' => 'm-rent-1',
         ]),
+        '*registerurl*' => Http::response([
+            'ResponseCode' => '0',
+            'ResponseDescription' => 'Success. Request accepted for processing',
+        ]),
     ]);
 }
 
@@ -296,6 +300,8 @@ test('the simple money page branches and the owner can save payment details', fu
 
     expect($organization->fresh()->paymentDetails()['paybill_number'])->toBe('522522');
 
+    fakeSimpleMpesaHttp();
+
     $this->actingAs($owner)
         ->put(simplePayUrl($organization, '/payments/setup/mpesa'), [
             'environment' => 'sandbox',
@@ -307,7 +313,12 @@ test('the simple money page branches and the owner can save payment details', fu
         ])
         ->assertRedirect();
 
-    expect($organization->fresh()->mpesaSetting?->isConfigured())->toBeTrue();
+    $setting = $organization->fresh()->mpesaSetting;
+
+    expect($setting?->isConfigured())->toBeTrue()
+        ->and($setting?->c2bRegistered())->toBeTrue()
+        ->and($setting?->c2b_confirmation_url)->toContain('/payments/c2b/confirm')
+        ->and($setting?->c2b_validation_url)->toContain('/payments/c2b/validate');
 });
 
 test('an owner allocates an unmatched mpesa receipt to a tenant', function () {
@@ -384,4 +395,67 @@ test('an unmatched receipt cannot be allocated to another organization lease', f
 
     expect($payment->fresh()->lease_id)->toBeNull()
         ->and($payment->fresh()->status)->toBe('pending');
+});
+
+test('registration payload points at the tenant domain and can be repeated', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simplePayOrg($owner);
+    configureSimpleMpesa($organization);
+    fakeSimpleMpesaHttp();
+
+    $this->actingAs($owner)
+        ->post(simplePayUrl($organization, '/payments/setup/mpesa/register'))
+        ->assertRedirect();
+
+    $domain = $organization->tenant->domains()->value('domain');
+
+    Http::assertSent(fn ($request): bool => str_contains($request->url(), 'registerurl')
+        && $request['ShortCode'] === '174379'
+        && $request['ConfirmationURL'] === "http://{$domain}/payments/c2b/confirm"
+        && $request['ValidationURL'] === "http://{$domain}/payments/c2b/validate");
+
+    expect($organization->fresh()->mpesaSetting?->c2bRegistered())->toBeTrue();
+});
+
+test('a failed c2b registration leaves the credentials saved with the reason', function () {
+    Http::fake([
+        '*/oauth/v1/generate*' => Http::response([
+            'access_token' => 'rent-token',
+            'expires_in' => 3600,
+        ]),
+        '*registerurl*' => Http::response([
+            'ResponseCode' => '1',
+            'ResponseDescription' => 'Shortcode not allowed.',
+        ], 400),
+    ]);
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simplePayOrg($owner);
+
+    $this->actingAs($owner)
+        ->put(simplePayUrl($organization, '/payments/setup/mpesa'), [
+            'environment' => 'sandbox',
+            'shortcode' => '174379',
+            'shortcode_type' => 'paybill',
+            'consumer_key' => 'key-1',
+            'consumer_secret' => 'secret-1',
+            'passkey' => 'pass-1',
+        ])
+        ->assertRedirect();
+
+    $setting = $organization->fresh()->mpesaSetting;
+
+    expect($setting?->isConfigured())->toBeTrue()
+        ->and($setting?->c2bRegistered())->toBeFalse()
+        ->and($setting?->c2b_registration_status)->toBe('failed')
+        ->and($setting?->c2b_registration_message)->toBe('Shortcode not allowed.');
+});
+
+test('the c2b validation endpoint accepts the payment', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = simplePayOrg($owner);
+
+    $this->postJson(simplePayUrl($organization, '/payments/c2b/validate'))
+        ->assertOk()
+        ->assertJson(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
 });

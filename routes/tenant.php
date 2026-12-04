@@ -112,6 +112,8 @@ Route::middleware([
             ->name('tenant.payments.setup.update');
         Route::put('/payments/setup/mpesa', [SimplePaymentSetupController::class, 'updateMpesa'])
             ->name('tenant.payments.setup.mpesa');
+        Route::post('/payments/setup/mpesa/register', [SimplePaymentSetupController::class, 'registerC2b'])
+            ->name('tenant.payments.setup.mpesa.register');
 
         // Self-serve billing for the organization's plan. Owner-only;
         // BillingController redirects staff. Kept outside has-property so
@@ -716,6 +718,11 @@ Route::middleware([
             ->withoutMiddleware(['auth', 'organization.active'])
             ->middleware('throttle:60,1')
             ->name('tenant.payments.c2b.confirm');
+
+        Route::post('/payments/c2b/validate', [C2bController::class, 'validate'])
+            ->withoutMiddleware(['auth', 'organization.active'])
+            ->middleware('throttle:60,1')
+            ->name('tenant.payments.c2b.validate');
 
         Route::post('/payments/stk/callback', [RentStkCallbackController::class, 'store'])
             ->withoutMiddleware(['auth', 'organization.active'])

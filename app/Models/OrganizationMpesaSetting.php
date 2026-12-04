@@ -23,6 +23,11 @@ class OrganizationMpesaSetting extends Model
         'passkey',
         'status',
         'verified_at',
+        'c2b_registered_at',
+        'c2b_registration_status',
+        'c2b_registration_message',
+        'c2b_confirmation_url',
+        'c2b_validation_url',
     ];
 
     protected function casts(): array
@@ -32,12 +37,18 @@ class OrganizationMpesaSetting extends Model
             'consumer_secret' => 'encrypted',
             'passkey' => 'encrypted',
             'verified_at' => 'datetime',
+            'c2b_registered_at' => 'datetime',
         ];
     }
 
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function c2bRegistered(): bool
+    {
+        return $this->c2b_registration_status === 'registered' && $this->c2b_registered_at !== null;
     }
 
     public function isConfigured(): bool

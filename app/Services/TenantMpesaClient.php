@@ -88,7 +88,16 @@ class TenantMpesaClient implements Client
 
     public function c2bRegister(array $data): Response
     {
-        throw new \BadMethodCallException('Not used for rent payments.');
+        $environment = $this->setting->environment;
+        $baseUrl = rtrim((string) config("mpesa.endpoints.{$environment}.base_url"), '/');
+        $endpoint = (string) config("mpesa.endpoints.{$environment}.c2b_register");
+
+        $response = Http::withToken($this->token($baseUrl))
+            ->acceptJson()
+            ->timeout(60)
+            ->post($baseUrl.$endpoint, $data);
+
+        return new MpesaResponse($response);
     }
 
     public function c2bSimulate(array $data): Response

@@ -17,6 +17,7 @@ import {
     mpesa as updateMpesa,
     update as updatePaymentDetails,
 } from '@/routes/tenant/payments/setup';
+import { register as registerC2b } from '@/routes/tenant/payments/setup/mpesa';
 
 type Props = {
     organization: { id: number; name: string; slug: string };
@@ -32,6 +33,12 @@ type Props = {
         shortcode: string | null;
         shortcode_type: string;
         configured: boolean;
+        c2b_registered: boolean;
+        c2b_status: string | null;
+        c2b_message: string | null;
+        c2b_registered_at: string | null;
+        c2b_confirmation_url: string | null;
+        c2b_validation_url: string | null;
     };
 };
 
@@ -367,6 +374,77 @@ export default function SimplePaymentSetup({
                                                   )}
                                         </Button>
                                     </div>
+
+                                    {mpesa.configured && (
+                                        <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
+                                            <p className="font-medium">
+                                                {mpesa.c2b_registered
+                                                    ? t(
+                                                          'payment_setup.c2b_registered',
+                                                      )
+                                                    : mpesa.c2b_status ===
+                                                        'failed'
+                                                      ? t(
+                                                            'payment_setup.c2b_failed',
+                                                        )
+                                                      : t(
+                                                            'payment_setup.c2b_pending',
+                                                        )}
+                                            </p>
+                                            {mpesa.c2b_message && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {mpesa.c2b_message}
+                                                </p>
+                                            )}
+                                            {mpesa.c2b_registered_at && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'payment_setup.c2b_registered_at',
+                                                        {
+                                                            date: mpesa.c2b_registered_at,
+                                                        },
+                                                    )}
+                                                </p>
+                                            )}
+                                            {mpesa.c2b_confirmation_url && (
+                                                <p className="text-xs break-all text-muted-foreground">
+                                                    {mpesa.c2b_confirmation_url}
+                                                </p>
+                                            )}
+                                            <p className="text-xs text-muted-foreground">
+                                                {t('payment_setup.c2b_hint')}
+                                            </p>
+                                            <Form
+                                                {...registerC2b.form()}
+                                                options={{
+                                                    preserveScroll: true,
+                                                }}
+                                            >
+                                                {({
+                                                    processing: registering,
+                                                }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        disabled={registering}
+                                                    >
+                                                        {registering
+                                                            ? t(
+                                                                  'payment_setup.registering_c2b',
+                                                              )
+                                                            : mpesa.c2b_registered
+                                                              ? t(
+                                                                    'payment_setup.reregister_c2b',
+                                                                )
+                                                              : t(
+                                                                    'payment_setup.register_c2b',
+                                                                )}
+                                                    </Button>
+                                                )}
+                                            </Form>
+                                        </div>
+                                    )}
                                 </>
                             )}
                         </Form>

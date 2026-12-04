@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Tenant;
 
 use App\Actions\Billing\UpdatePaymentDetails;
+use App\Actions\Organizations\RegisterC2bUrls;
 use App\Actions\Organizations\UpdateMpesaCredentials;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateMpesaCredentialsRequest;
@@ -35,6 +36,12 @@ class SimplePaymentSetupController extends Controller
                 'shortcode' => $organization->mpesaSetting?->shortcode,
                 'shortcode_type' => $organization->mpesaSetting?->shortcode_type ?? 'paybill',
                 'configured' => $organization->mpesaSetting?->isConfigured() ?? false,
+                'c2b_registered' => $organization->mpesaSetting?->c2bRegistered() ?? false,
+                'c2b_status' => $organization->mpesaSetting?->c2b_registration_status,
+                'c2b_message' => $organization->mpesaSetting?->c2b_registration_message,
+                'c2b_registered_at' => $organization->mpesaSetting?->c2b_registered_at?->toDateTimeString(),
+                'c2b_confirmation_url' => $organization->mpesaSetting?->c2b_confirmation_url,
+                'c2b_validation_url' => $organization->mpesaSetting?->c2b_validation_url,
             ],
         ]);
     }
@@ -56,7 +63,27 @@ class SimplePaymentSetupController extends Controller
 
         $update->handle($organization, $request->user(), $request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'M-Pesa credentials saved.']);
+        $registration = app(RegisterC2bUrls::class)->handle($organization->refresh());
+
+        Inertia::flash('toast', [
+            'type' => $registration['ok'] ? 'success' : 'warning',
+            'message' => $registration['ok']
+                ? 'M-Pesa credentials saved and C2B URLs registered.'
+                : 'M-Pesa credentials saved, but C2B registration failed: '.$registration['message'],
+        ]);
+
+        return back();
+    }
+
+    public function registerC2b(RegisterC2bUrls $register): RedirectResponse
+    {
+        $organization = $this->ownedOrganization();
+        $result = $register->handle($organization);
+
+        Inertia::flash('toast', [
+            'type' => $result['ok'] ? 'success' : 'error',
+            'message' => $result['ok'] ? 'C2B URLs registered.' : $result['message'],
+        ]);
 
         return back();
     }
