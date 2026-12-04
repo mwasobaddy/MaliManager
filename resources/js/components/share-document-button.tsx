@@ -1,4 +1,5 @@
-import { Copy, MessageCircle, Share2 } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Copy, Download, MessageCircle, Share2, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,13 +14,21 @@ type Props = {
     url: string;
     label: string;
     size?: 'sm' | 'icon';
+    pdfUrl?: string;
+    revokeUrl?: string;
 };
 
 /**
  * Copy or WhatsApp one signed document link. The link is the grant, so a
  * tenant without an account can open the receipt or agreement.
  */
-export function ShareDocumentButton({ url, label, size = 'icon' }: Props) {
+export function ShareDocumentButton({
+    url,
+    label,
+    size = 'icon',
+    pdfUrl,
+    revokeUrl,
+}: Props) {
     const t = useT();
 
     async function copy() {
@@ -60,6 +69,25 @@ export function ShareDocumentButton({ url, label, size = 'icon' }: Props) {
                     <MessageCircle className="size-4" />
                     {t('share.whatsapp')}
                 </DropdownMenuItem>
+                {pdfUrl && (
+                    <DropdownMenuItem asChild>
+                        <a href={pdfUrl} target="_blank" rel="noreferrer">
+                            <Download className="size-4" />
+                            {t('share.download_pdf')}
+                        </a>
+                    </DropdownMenuItem>
+                )}
+                {revokeUrl && (
+                    <DropdownMenuItem
+                        onClick={() => {
+                            router.delete(revokeUrl, { preserveScroll: true });
+                            toast.success(t('share.revoked'));
+                        }}
+                    >
+                        <ShieldOff className="size-4" />
+                        {t('share.revoke')}
+                    </DropdownMenuItem>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

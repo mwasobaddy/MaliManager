@@ -11,6 +11,7 @@ use App\Http\Controllers\Tenant\BranchController;
 use App\Http\Controllers\Tenant\C2bController;
 use App\Http\Controllers\Tenant\CashHandoverController;
 use App\Http\Controllers\Tenant\DepositRefundController;
+use App\Http\Controllers\Tenant\DocumentShareController;
 use App\Http\Controllers\Tenant\DraftingController;
 use App\Http\Controllers\Tenant\EditorImageController;
 use App\Http\Controllers\Tenant\ExpenseController;
@@ -659,6 +660,11 @@ Route::middleware([
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('handover')
             ->name('tenant.handovers.acknowledge');
+
+        Route::delete('/document-shares/{share}', [DocumentShareController::class, 'destroy'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('share')
+            ->name('tenant.document-shares.revoke');
 
         Route::middleware('sub-permission:payment.manage')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index'])

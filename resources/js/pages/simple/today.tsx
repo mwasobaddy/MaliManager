@@ -48,6 +48,7 @@ type TodayPayment = {
     recorded_offline_at: string | null;
     synced_at: string | null;
     share_url: string;
+    pdf_url: string;
 };
 
 type Handover = {
@@ -355,6 +356,7 @@ export default function SimpleToday({
                                         </span>
                                         <ShareDocumentButton
                                             url={payment.share_url}
+                                            pdfUrl={payment.pdf_url}
                                             label={`${t('share.receipt')} · ${payment.tenant_name ?? ''}`}
                                         />
                                         <Badge

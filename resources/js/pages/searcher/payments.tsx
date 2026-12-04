@@ -63,6 +63,7 @@ type Receipt = {
     property_name: string | null;
     receipt_url: string;
     share_url: string;
+    pdf_url: string;
 };
 
 type Props = {
@@ -147,6 +148,7 @@ export default function SearcherPayments({ leases, receipts }: Props) {
                                     </Button>
                                     <ShareDocumentButton
                                         url={receipt.share_url}
+                                        pdfUrl={receipt.pdf_url}
                                         label={`${t('share.receipt')} · ${receipt.unit_name ?? ''} · ${receipt.paid_on ?? ''}`}
                                     />
                                 </div>

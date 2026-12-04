@@ -7,8 +7,8 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Models\Person;
+use App\Services\DocumentSharing;
 use App\Services\RentArrearsService;
-use App\Support\DocumentLinks;
 use App\Support\PaymentPlanPresenter;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -74,18 +74,24 @@ class TenantPaymentsController extends Controller
                 ->orderByDesc('id')
                 ->limit(50)
                 ->get()
-                ->map(fn (Payment $payment): array => [
-                    'id' => $payment->id,
-                    'amount' => $payment->amount,
-                    'currency' => $payment->currency,
-                    'paid_on' => $payment->paid_on?->toDateString(),
-                    'method' => $payment->method,
-                    'reference' => $payment->reference,
-                    'unit_name' => $payment->lease?->unit?->name,
-                    'property_name' => $payment->lease?->property?->name,
-                    'receipt_url' => route('searcher.receipts.show', $payment),
-                    'share_url' => DocumentLinks::receipt($payment),
-                ])
+                ->map(function (Payment $payment) use ($user): array {
+                    $share = app(DocumentSharing::class)->for($payment, $user);
+
+                    return [
+                        'id' => $payment->id,
+                        'amount' => $payment->amount,
+                        'currency' => $payment->currency,
+                        'paid_on' => $payment->paid_on?->toDateString(),
+                        'method' => $payment->method,
+                        'reference' => $payment->reference,
+                        'unit_name' => $payment->lease?->unit?->name,
+                        'property_name' => $payment->lease?->property?->name,
+                        'receipt_url' => route('searcher.receipts.show', $payment),
+                        'share_id' => $share->id,
+                        'share_url' => app(DocumentSharing::class)->url($share),
+                        'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
+                    ];
+                })
                 ->all()
             : [];
 

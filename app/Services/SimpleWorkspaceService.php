@@ -16,7 +16,6 @@ use App\Models\PaymentPlan;
 use App\Models\Property;
 use App\Models\Unit;
 use App\Models\User;
-use App\Support\DocumentLinks;
 use App\Support\PaymentPlanPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -268,20 +267,26 @@ class SimpleWorkspaceService extends Service
                 'recorded' => $recorded,
                 'count' => $receivedCount,
             ],
-            'payments' => $myPayments->map(fn (Payment $payment): array => [
-                'id' => $payment->id,
-                'tenant_name' => $payment->lease?->person?->full_name,
-                'unit_name' => $payment->lease?->unit?->name,
-                'property_name' => $payment->lease?->property?->name,
-                'amount' => $payment->amount,
-                'currency' => $payment->currency,
-                'method' => $payment->method,
-                'status' => $payment->status,
-                'reference' => $payment->reference,
-                'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
-                'synced_at' => $payment->created_at?->toDateTimeString(),
-                'share_url' => DocumentLinks::receipt($payment),
-            ])->values()->all(),
+            'payments' => $myPayments->map(function (Payment $payment) use ($user): array {
+                $share = app(DocumentSharing::class)->for($payment, $user);
+
+                return [
+                    'id' => $payment->id,
+                    'tenant_name' => $payment->lease?->person?->full_name,
+                    'unit_name' => $payment->lease?->unit?->name,
+                    'property_name' => $payment->lease?->property?->name,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'method' => $payment->method,
+                    'status' => $payment->status,
+                    'reference' => $payment->reference,
+                    'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                    'synced_at' => $payment->created_at?->toDateTimeString(),
+                    'share_id' => $share->id,
+                    'share_url' => app(DocumentSharing::class)->url($share),
+                    'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
+                ];
+            })->values()->all(),
             'handover' => $handover !== null ? $this->handoverRow($handover) : null,
             'payment_context' => $payLeaseId !== null
                 ? $this->paymentContext($payLeaseId, $propertyIds, $this->period(null, null), $currency)
@@ -471,21 +476,28 @@ class SimpleWorkspaceService extends Service
             ->orderByDesc('id')
             ->limit(50)
             ->get()
-            ->map(fn (Payment $payment): array => [
-                'id' => $payment->id,
-                'tenant_name' => $payment->lease?->person?->full_name,
-                'unit_name' => $payment->lease?->unit?->name,
-                'property_name' => $payment->lease?->property?->name,
-                'amount' => $payment->amount,
-                'currency' => $payment->currency,
-                'paid_on' => $payment->paid_on?->toDateString(),
-                'method' => $payment->method,
-                'status' => $payment->status,
-                'reference' => $payment->reference,
-                'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
-                'synced_at' => $payment->created_at?->toDateTimeString(),
-                'share_url' => DocumentLinks::receipt($payment),
-            ])
+            ->map(function (Payment $payment) use ($user): array {
+                $share = app(DocumentSharing::class)->for($payment, $user);
+
+                return [
+                    'id' => $payment->id,
+                    'tenant_name' => $payment->lease?->person?->full_name,
+                    'unit_name' => $payment->lease?->unit?->name,
+                    'property_name' => $payment->lease?->property?->name,
+                    'amount' => $payment->amount,
+                    'currency' => $payment->currency,
+                    'paid_on' => $payment->paid_on?->toDateString(),
+                    'method' => $payment->method,
+                    'status' => $payment->status,
+                    'reference' => $payment->reference,
+                    'recorded_offline_at' => $payment->recorded_offline_at?->toDateTimeString(),
+                    'synced_at' => $payment->created_at?->toDateTimeString(),
+                    'share_id' => $share->id,
+                    'share_url' => app(DocumentSharing::class)->url($share),
+                    'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
+                    'revoke_url' => route('tenant.document-shares.revoke', $share),
+                ];
+            })
             ->all();
 
         $received = Payment::query()

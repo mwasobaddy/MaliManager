@@ -7,11 +7,11 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\DocumentSharing;
 use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -87,13 +87,9 @@ function sharedLease(Organization $organization, User $owner, User $tenant): Lea
     ]);
 }
 
-test('a signed receipt link opens without a login', function () {
-    $owner = User::factory()->create(['onboarded_at' => now()]);
-    $organization = sharedOrganization($owner);
-    $tenant = User::factory()->create(['onboarded_at' => now()]);
-    $lease = sharedLease($organization, $owner, $tenant);
-
-    $payment = Payment::create([
+function sharedPayment(Organization $organization, Lease $lease): Payment
+{
+    return Payment::create([
         'organization_id' => $organization->id,
         'tenant_id' => $organization->tenant_id,
         'lease_id' => $lease->id,
@@ -105,95 +101,99 @@ test('a signed receipt link opens without a login', function () {
         'status' => 'received',
         'type' => 'rent',
     ]);
+}
 
-    $url = URL::temporarySignedRoute(
-        'shared.receipts.show',
-        now()->addDay(),
-        ['payment' => $payment->id],
-    );
-
-    $this->get($url)
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('organisation/payments/receipt')
-            ->where('amount', '12000.00'));
-});
-
-test('a signed agreement link renders the merged agreement', function () {
+test('a token receipt opens without a login and exposes a pdf link', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = sharedOrganization($owner);
     $tenant = User::factory()->create(['onboarded_at' => now()]);
     $lease = sharedLease($organization, $owner, $tenant);
+    $payment = sharedPayment($organization, $lease);
+    $share = app(DocumentSharing::class)->for($payment, $owner);
 
-    $url = URL::temporarySignedRoute(
-        'shared.agreements.show',
-        now()->addDay(),
-        ['lease' => $lease->id],
-    );
+    $this->get(route('shared.documents.show', $share->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('organisation/payments/receipt')
+            ->where('amount', '12000.00')
+            ->where('pdfUrl', route('shared.documents.pdf', $share->token)));
+});
 
-    $this->get($url)
+test('a token agreement renders the merged agreement', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = sharedOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = sharedLease($organization, $owner, $tenant);
+    $share = app(DocumentSharing::class)->for($lease, $owner);
+
+    $this->get(route('shared.documents.show', $share->token))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('shared/agreement')
             ->where('agreementHtml', '<p>Shared Tenant rents S-1 at Shared House.</p>'));
 });
 
-test('expired and tampered share links are refused', function () {
+test('revoked and expired tokens are refused', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = sharedOrganization($owner);
     $tenant = User::factory()->create(['onboarded_at' => now()]);
     $lease = sharedLease($organization, $owner, $tenant);
+    $payment = sharedPayment($organization, $lease);
 
-    $payment = Payment::create([
-        'organization_id' => $organization->id,
-        'tenant_id' => $organization->tenant_id,
-        'lease_id' => $lease->id,
-        'occupant_id' => $lease->occupant_id,
-        'amount' => '12000.00',
-        'currency' => 'KES',
-        'paid_on' => now()->toDateString(),
-        'method' => 'cash',
-        'status' => 'received',
-        'type' => 'rent',
-    ]);
+    $revoked = app(DocumentSharing::class)->for($payment, $owner);
+    app(DocumentSharing::class)->revoke($revoked);
 
-    $expired = URL::temporarySignedRoute(
-        'shared.receipts.show',
-        now()->subMinute(),
-        ['payment' => $payment->id],
-    );
+    $this->get(route('shared.documents.show', $revoked->token))->assertNotFound();
 
-    expect($this->get($expired)->status())->not->toBe(200);
+    $expired = app(DocumentSharing::class)->for($payment, $owner);
+    $expired->forceFill(['expires_at' => now()->subMinute()])->save();
 
-    $valid = URL::temporarySignedRoute(
-        'shared.receipts.show',
-        now()->addDay(),
-        ['payment' => $payment->id],
-    );
-
-    expect(
-        $this->get(str_replace('/receipts/'.$payment->id, '/receipts/'.($payment->id + 1), $valid))->status(),
-    )->not->toBe(200);
+    $this->get(route('shared.documents.show', $expired->token))->assertNotFound();
 });
 
-test('share urls are exposed on money and the tenant portal', function () {
+test('an owner can revoke a share link from settings', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = sharedOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = sharedLease($organization, $owner, $tenant);
+    $payment = sharedPayment($organization, $lease);
+    $share = app(DocumentSharing::class)->for($payment, $owner);
+
+    $domain = $organization->tenant->domains()->first()->domain;
+
+    $this->actingAs($owner)
+        ->delete("http://{$domain}/document-shares/{$share->id}")
+        ->assertRedirect();
+
+    $this->get(route('shared.documents.show', $share->token))->assertNotFound();
+});
+
+test('the shared document downloads a real pdf', function () {
     $owner = User::factory()->create(['onboarded_at' => now()]);
     $organization = sharedOrganization($owner);
     $tenant = User::factory()->create(['onboarded_at' => now()]);
     $lease = sharedLease($organization, $owner, $tenant);
 
-    Payment::create([
-        'organization_id' => $organization->id,
-        'tenant_id' => $organization->tenant_id,
-        'lease_id' => $lease->id,
-        'occupant_id' => $lease->occupant_id,
-        'amount' => '12000.00',
-        'currency' => 'KES',
-        'paid_on' => now()->toDateString(),
-        'method' => 'cash',
-        'status' => 'received',
-        'type' => 'rent',
-    ]);
+    $receipt = app(DocumentSharing::class)->for(sharedPayment($organization, $lease), $owner);
+    $receiptResponse = $this->get(route('shared.documents.pdf', $receipt->token));
+
+    $receiptResponse->assertOk();
+    expect($receiptResponse->headers->get('content-type'))->toContain('application/pdf')
+        ->and($receiptResponse->getContent())->toStartWith('%PDF');
+
+    $agreement = app(DocumentSharing::class)->for($lease, $owner);
+    $agreementResponse = $this->get(route('shared.documents.pdf', $agreement->token));
+
+    $agreementResponse->assertOk();
+    expect($agreementResponse->headers->get('content-type'))->toContain('application/pdf');
+});
+
+test('share urls, pdf urls and revoke urls are exposed where they belong', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = sharedOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = sharedLease($organization, $owner, $tenant);
+    sharedPayment($organization, $lease);
 
     $domain = $organization->tenant->domains()->first()->domain;
 
@@ -201,12 +201,15 @@ test('share urls are exposed on money and the tenant portal', function () {
         ->get("http://{$domain}/payments")
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->where('payments.0.share_url', fn ($url) => str_contains($url, '/share/receipts/')));
+            ->where('payments.0.share_url', fn ($url) => str_contains($url, '/share/'))
+            ->where('payments.0.pdf_url', fn ($url) => str_contains($url, '/pdf'))
+            ->where('payments.0.revoke_url', fn ($url) => str_contains($url, '/document-shares/')));
 
     $this->actingAs($tenant)
         ->get(route('searcher.rentals'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->where('receipts.0.share_url', fn ($url) => str_contains($url, '/share/receipts/'))
-            ->where('leases.0.agreement_share_url', fn ($url) => str_contains($url, '/share/agreements/')));
+            ->where('receipts.0.share_url', fn ($url) => str_contains($url, '/share/'))
+            ->where('receipts.0.pdf_url', fn ($url) => str_contains($url, '/pdf'))
+            ->where('leases.0.agreement_pdf_url', fn ($url) => str_contains($url, '/pdf')));
 });

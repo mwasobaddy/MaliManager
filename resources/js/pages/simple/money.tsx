@@ -25,6 +25,8 @@ type PaymentRow = {
     recorded_offline_at?: string | null;
     synced_at?: string | null;
     share_url: string;
+    pdf_url: string;
+    revoke_url: string;
 };
 
 type UnmatchedRow = {
@@ -408,6 +410,8 @@ export default function SimpleMoney({
                                         </span>
                                         <ShareDocumentButton
                                             url={payment.share_url}
+                                            pdfUrl={payment.pdf_url}
+                                            revokeUrl={payment.revoke_url}
                                             label={`${t('share.receipt')} · ${payment.tenant_name ?? ''} · ${payment.paid_on ?? ''}`}
                                         />
                                         <Badge

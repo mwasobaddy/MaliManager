@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 
 type Props = {
     agreementHtml: string;
@@ -9,6 +9,7 @@ type Props = {
     organizationName: string | null;
     startsAt: string | null;
     endsAt: string | null;
+    pdfUrl: string;
 };
 
 export default function SharedAgreement({
@@ -19,13 +20,23 @@ export default function SharedAgreement({
     organizationName,
     startsAt,
     endsAt,
+    pdfUrl,
 }: Props) {
     return (
         <>
             <Head title={`Lease agreement — ${tenantName}`} />
 
             <div className="min-h-screen bg-muted/40 print:bg-white">
-                <div className="mx-auto flex max-w-3xl justify-end px-4 py-4 print:hidden">
+                <div className="mx-auto flex max-w-3xl justify-end gap-2 px-4 py-4 print:hidden">
+                    <a
+                        href={pdfUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+                    >
+                        <Download className="size-4" />
+                        Download PDF
+                    </a>
                     <button
                         type="button"
                         onClick={() => window.print()}

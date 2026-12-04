@@ -7,8 +7,8 @@ use App\Http\Requests\Searcher\LeaseListRequest;
 use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Person;
+use App\Services\DocumentSharing;
 use App\Services\RentArrearsService;
-use App\Support\DocumentLinks;
 use App\Support\LeaseAgreementTemplate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,10 +35,13 @@ class LeaseController extends Controller
 
         $balances = app(RentArrearsService::class)->balancesFor($leases);
         $leases = $leases
-            ->map(function (Lease $lease) use ($balances): array {
+            ->map(function (Lease $lease) use ($balances, $user): array {
                 $balance = $balances[$lease->id] ?? null;
                 $notice = $lease->relationLoaded('pendingMoveOutNotice')
                     ? $lease->pendingMoveOutNotice
+                    : null;
+                $agreementShare = filled($lease->agreement_text)
+                    ? app(DocumentSharing::class)->for($lease, $user)
                     : null;
 
                 return [
@@ -55,8 +58,12 @@ class LeaseController extends Controller
                     'agreement_text' => filled($lease->agreement_text)
                         ? LeaseAgreementTemplate::render((string) $lease->agreement_text, $lease)
                         : null,
-                    'agreement_share_url' => filled($lease->agreement_text)
-                        ? DocumentLinks::agreement($lease)
+                    'agreement_share_id' => $agreementShare?->id,
+                    'agreement_share_url' => $agreementShare !== null
+                        ? app(DocumentSharing::class)->url($agreementShare)
+                        : null,
+                    'agreement_pdf_url' => $agreementShare !== null
+                        ? app(DocumentSharing::class)->pdfUrl($agreementShare)
                         : null,
                     'status' => $lease->status,
                     'duration_in_days' => $lease->durationInDays(),
@@ -90,18 +97,24 @@ class LeaseController extends Controller
                 ->orderByDesc('id')
                 ->limit(20)
                 ->get()
-                ->map(fn (Payment $payment): array => [
-                    'id' => $payment->id,
-                    'amount' => $payment->amount,
-                    'currency' => $payment->currency,
-                    'paid_on' => $payment->paid_on?->toDateString(),
-                    'method' => $payment->method,
-                    'reference' => $payment->reference,
-                    'unit_name' => $payment->lease?->unit?->name,
-                    'property_name' => $payment->lease?->property?->name,
-                    'receipt_url' => route('searcher.receipts.show', $payment),
-                    'share_url' => DocumentLinks::receipt($payment),
-                ])
+                ->map(function (Payment $payment) use ($user): array {
+                    $share = app(DocumentSharing::class)->for($payment, $user);
+
+                    return [
+                        'id' => $payment->id,
+                        'amount' => $payment->amount,
+                        'currency' => $payment->currency,
+                        'paid_on' => $payment->paid_on?->toDateString(),
+                        'method' => $payment->method,
+                        'reference' => $payment->reference,
+                        'unit_name' => $payment->lease?->unit?->name,
+                        'property_name' => $payment->lease?->property?->name,
+                        'receipt_url' => route('searcher.receipts.show', $payment),
+                        'share_id' => $share->id,
+                        'share_url' => app(DocumentSharing::class)->url($share),
+                        'pdf_url' => app(DocumentSharing::class)->pdfUrl($share),
+                    ];
+                })
                 ->all();
 
         return Inertia::render('searcher/rentals', [

@@ -45,6 +45,7 @@ type Lease = {
     deposit: number | null;
     agreement_text: string | null;
     agreement_share_url: string | null;
+    agreement_pdf_url: string | null;
     status: string;
     duration_in_days: number | null;
     total_cost: number | null;
@@ -77,6 +78,7 @@ type Receipt = {
     property_name: string | null;
     receipt_url: string;
     share_url: string;
+    pdf_url: string;
 };
 
 type Props = {
@@ -437,6 +439,10 @@ export default function SearcherRentals({ leases, receipts }: Props) {
                                                         <ShareDocumentButton
                                                             url={
                                                                 lease.agreement_share_url
+                                                            }
+                                                            pdfUrl={
+                                                                lease.agreement_pdf_url ??
+                                                                undefined
                                                             }
                                                             label={`${t('share.agreement')} · ${lease.unit_name ?? ''}`}
                                                         />

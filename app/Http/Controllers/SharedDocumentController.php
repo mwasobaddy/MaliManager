@@ -2,23 +2,79 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DocumentShare;
 use App\Models\Lease;
 use App\Models\Payment;
 use App\Support\LeaseAgreementTemplate;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Public, signed document views. Authorization is the URL signature; these
+ * Public, revocable document views. The token is the authorization; these
  * routes are not behind auth and do not read tenancy context.
  */
 class SharedDocumentController extends Controller
 {
-    public function receipt(Payment $payment): Response
+    public function show(string $token): Response
+    {
+        $share = $this->resolve($token);
+        $document = $share->shareable;
+
+        if ($document instanceof Payment) {
+            return Inertia::render('organisation/payments/receipt', [
+                ...$this->receiptProps($document),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
+        if ($document instanceof Lease) {
+            return Inertia::render('shared/agreement', [
+                ...$this->agreementProps($document),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
+        abort(404);
+    }
+
+    public function pdf(string $token): HttpResponse
+    {
+        $share = $this->resolve($token);
+        $document = $share->shareable;
+
+        if ($document instanceof Payment) {
+            return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document))
+                ->download('receipt-'.$document->id.'.pdf');
+        }
+
+        if ($document instanceof Lease) {
+            return Pdf::loadView('documents.agreement-pdf', $this->agreementProps($document))
+                ->download('agreement-'.$document->id.'.pdf');
+        }
+
+        abort(404);
+    }
+
+    private function resolve(string $token): DocumentShare
+    {
+        $share = DocumentShare::query()->where('token', $token)->firstOrFail();
+
+        abort_unless($share->isActive(), 404);
+
+        return $share;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function receiptProps(Payment $payment): array
     {
         $payment->loadMissing(['lease.person', 'lease.occupant', 'lease.property', 'lease.unit']);
 
-        return Inertia::render('organisation/payments/receipt', [
+        return [
+            'paymentId' => $payment->id,
             'tenantName' => $payment->lease?->person?->full_name
                 ?? $payment->lease?->occupant?->name
                 ?? '—',
@@ -33,14 +89,17 @@ class SharedDocumentController extends Controller
             'reference' => $payment->reference,
             'status' => $payment->status,
             'notes' => $payment->notes,
-        ]);
+        ];
     }
 
-    public function agreement(Lease $lease): Response
+    /**
+     * @return array<string, mixed>
+     */
+    private function agreementProps(Lease $lease): array
     {
         $lease->loadMissing(['person', 'unit', 'property.organization']);
 
-        return Inertia::render('shared/agreement', [
+        return [
             'agreementHtml' => LeaseAgreementTemplate::render((string) $lease->agreement_text, $lease),
             'tenantName' => $lease->person?->full_name ?? '—',
             'propertyName' => $lease->property?->name,
@@ -48,6 +107,6 @@ class SharedDocumentController extends Controller
             'organizationName' => $lease->property?->organization?->name,
             'startsAt' => $lease->starts_at?->toDateString(),
             'endsAt' => $lease->ends_at?->toDateString(),
-        ]);
+        ];
     }
 }

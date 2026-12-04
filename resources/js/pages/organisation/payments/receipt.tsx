@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { formatMoney } from '@/lib/format-money';
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
     reference: string | null;
     status: string;
     notes: string | null;
+    pdfUrl?: string;
 };
 
 /**
@@ -34,6 +35,7 @@ export default function PaymentReceipt({
     reference,
     status,
     notes,
+    pdfUrl,
 }: Props) {
     const methodLabel = method
         .split('-')
@@ -63,15 +65,28 @@ export default function PaymentReceipt({
                     <h1 className="text-lg font-semibold">
                         Rent receipt — {subject}
                     </h1>
-                    <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                        data-test="print-receipt-button"
-                    >
-                        <Printer className="size-4" />
-                        Print / Save as PDF
-                    </button>
+                    <div className="flex items-center gap-2">
+                        {pdfUrl && (
+                            <a
+                                href={pdfUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+                            >
+                                <Download className="size-4" />
+                                Download PDF
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                            data-test="print-receipt-button"
+                        >
+                            <Printer className="size-4" />
+                            Print / Save as PDF
+                        </button>
+                    </div>
                 </div>
 
                 <article className="prose prose-sm max-w-none text-foreground print:text-black">

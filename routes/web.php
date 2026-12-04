@@ -64,16 +64,12 @@ Route::middleware(['auth', 'verified', 'can:managePlans'])->group(function () {
     Route::delete('plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy')->middleware('can:deletePlans');
 });
 
-// Signed document links a landlord can send over WhatsApp. The signature
-// is the authorization; these routes never read tenancy context.
-Route::get('share/receipts/{payment}', [SharedDocumentController::class, 'receipt'])
-    ->middleware('signed')
-    ->whereNumber('payment')
-    ->name('shared.receipts.show');
-Route::get('share/agreements/{lease}', [SharedDocumentController::class, 'agreement'])
-    ->middleware('signed')
-    ->whereNumber('lease')
-    ->name('shared.agreements.show');
+// Revocable public document links a landlord can send over WhatsApp. The
+// token is the authorization; these routes never read tenancy context.
+Route::get('share/{token}', [SharedDocumentController::class, 'show'])
+    ->name('shared.documents.show');
+Route::get('share/{token}/pdf', [SharedDocumentController::class, 'pdf'])
+    ->name('shared.documents.pdf');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])
