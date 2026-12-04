@@ -862,8 +862,24 @@ test('bank statement lines auto-match a paid payout', function () {
         'created_by' => $owner->id,
     ]);
 
+    $near = OwnerPayout::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '3000.00',
+        'method' => 'bank',
+        'reference' => 'NEAR',
+        'status' => OwnerPayout::STATUS_PAID,
+        'paid_on' => '2026-02-02',
+        'created_by' => $owner->id,
+    ]);
+
     $csv = "date,description,reference,amount,currency,source\n"
         ."2026-02-03,Owner payout,PAY-BANK,5000.00,KES,bank\n"
+        ."2026-02-03,Owner payout duplicate,PAY-BANK,5000.00,KES,bank\n"
+        ."2026-02-03,Near amount,NEAR,3020.00,KES,bank\n"
         ."2026-02-04,Unknown line,OTHER,999.00,KES,bank\n";
 
     $this->actingAs($owner)

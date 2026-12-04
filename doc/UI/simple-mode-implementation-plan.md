@@ -547,6 +547,13 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1u. Phase 2u — bank reconciliation hardening (landed)
+
+- Bank matching tolerates up to 1% amount drift (minimum 1.00) and scores
+  exact amounts higher.
+- Duplicate bank lines are skipped on import.
+- Manual match/unmatch/ignore actions write statements activity-log entries.
+
 ## 1t. Phase 2t — lease payment schedule PDF (landed)
 
 - Lease view offers a letterheaded payment schedule PDF for the next 12

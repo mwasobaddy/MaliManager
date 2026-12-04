@@ -522,6 +522,21 @@ class OwnerStatementController extends Controller
                 continue;
             }
 
+            $reference = trim((string) ($data['reference'] ?? ''));
+
+            if ($reference !== '' && BankStatementLine::query()
+                ->where('organization_id', $organization->id)
+                ->where('statement_date', (string) $data['date'])
+                ->where('currency', strtoupper((string) $data['currency']))
+                ->where('reference', $reference)
+                ->where('amount', number_format((float) $data['amount'], 2, '.', ''))
+                ->exists()) {
+                $skipped++;
+                $errors[] = ['row' => $lineNumber, 'message' => 'Duplicate bank line skipped.'];
+
+                continue;
+            }
+
             try {
                 $line = BankStatementLine::create([
                     'organization_id' => $organization->id,
@@ -588,6 +603,10 @@ class OwnerStatementController extends Controller
             'match_score' => 99,
         ])->save();
 
+        activity()->inLog('statements')->performedOn($line)->causedBy($request->user())
+            ->withProperties(['payout_id' => $payout->id])
+            ->log('Matched bank line to owner payout');
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line matched.']);
 
         return back();
@@ -605,6 +624,9 @@ class OwnerStatementController extends Controller
             'status' => BankStatementLine::STATUS_UNMATCHED,
             'match_score' => 0,
         ])->save();
+
+        activity()->inLog('statements')->performedOn($line)->causedBy($request->user())
+            ->log('Unmatched bank line from owner payout');
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line unmatched.']);
 
@@ -685,6 +707,9 @@ class OwnerStatementController extends Controller
         abort_unless($line->organization_id === $organization->id, 404);
 
         $line->forceFill(['status' => BankStatementLine::STATUS_IGNORED])->save();
+
+        activity()->inLog('statements')->performedOn($line)->causedBy($request->user())
+            ->log('Ignored bank line');
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line ignored.']);
 

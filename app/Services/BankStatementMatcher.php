@@ -22,14 +22,19 @@ class BankStatementMatcher extends Service
             ->pluck('matched_payout_id')
             ->all();
 
+        $amount = (string) $line->amount;
+        $tolerance = bccomp(bcmul($amount, '0.01', 2), '1.00', 2) === 1
+            ? bcmul($amount, '0.01', 2)
+            : '1.00';
+
         $candidates = OwnerPayout::query()
             ->where('organization_id', $organization->id)
             ->where('currency', strtoupper($line->currency))
             ->where('status', OwnerPayout::STATUS_PAID)
             ->whereNotIn('id', $matchedIds)
             ->whereBetween('amount', [
-                bcsub((string) $line->amount, '0.01', 2),
-                bcadd((string) $line->amount, '0.01', 2),
+                bcsub($amount, $tolerance, 2),
+                bcadd($amount, $tolerance, 2),
             ])
             ->get();
 
@@ -54,7 +59,7 @@ class BankStatementMatcher extends Service
 
     private function score(BankStatementLine $line, OwnerPayout $payout): int
     {
-        $score = 3; // amount + currency are prerequisites
+        $score = bccomp((string) $line->amount, (string) $payout->amount, 2) === 0 ? 5 : 3;
         $lineReference = $this->normalize((string) $line->reference);
         $payoutReference = $this->normalize((string) $payout->reference);
 
