@@ -35,14 +35,16 @@ class InspectionReportService extends Service
             ?->person?->full_name;
 
         $photos = $inspection->getMedia('photos')
+            ->sortBy(fn ($media): int => (int) ($media->getCustomProperty('sort_order') ?? 999))
+            ->values()
             ->map(function ($media) use ($withPhotoData): array {
                 return [
                     'name' => $media->file_name,
+                    'caption' => $media->getCustomProperty('caption'),
                     'url' => $media->getUrl(),
                     'data_uri' => $withPhotoData ? $this->dataUri($media) : null,
                 ];
             })
-            ->values()
             ->all();
 
         $cover = null;

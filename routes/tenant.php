@@ -378,6 +378,8 @@ Route::middleware([
             Route::post('/{property:slug}/inspections/{inspection}/runs/{run}/resend', [InspectionController::class, 'resendInspectionRun'])
                 ->where('run', '[A-Za-z0-9]+')
                 ->name('tenant.inspections.runs.resend');
+            Route::put('/{property:slug}/inspections/{inspection}/photos', [InspectionController::class, 'updatePhotos'])
+                ->name('tenant.inspections.photos.update');
             Route::delete('/{property:slug}/inspections/{inspection}', [InspectionController::class, 'destroy'])
                 ->name('tenant.inspections.destroy');
         });

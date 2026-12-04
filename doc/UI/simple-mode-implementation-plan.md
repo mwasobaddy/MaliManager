@@ -555,6 +555,8 @@ cross-property tenant add, move-out, charges.
   them and can resend failed/skipped rows for a run.
 - Inspection PDFs are cached and locked per inspection, invalidated on
   regeneration and acknowledgement.
+- Photos can carry a caption and sort order; PDFs and the shared page use
+  both.
 
 ## 1. Recommendation in one paragraph
 

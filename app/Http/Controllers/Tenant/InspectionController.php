@@ -104,10 +104,16 @@ class InspectionController extends Controller
                 'acknowledged_at' => $inspection->acknowledged_at?->toDateTimeString(),
                 'acknowledged_by_name' => $inspection->acknowledged_by_name,
                 'acknowledgement_notes' => $inspection->acknowledgement_notes,
-                'photos' => $inspection->getMedia('photos')->map(fn ($media) => [
-                    'url' => $media->getUrl(),
-                    'name' => $media->file_name,
-                ])->all(),
+                'photos' => $inspection->getMedia('photos')
+                    ->sortBy(fn ($media): int => (int) ($media->getCustomProperty('sort_order') ?? 999))
+                    ->values()
+                    ->map(fn ($media) => [
+                        'id' => $media->id,
+                        'url' => $media->getUrl(),
+                        'name' => $media->file_name,
+                        'caption' => $media->getCustomProperty('caption'),
+                        'sort_order' => (int) ($media->getCustomProperty('sort_order') ?? 0),
+                    ])->all(),
             ],
             'deliveries' => InspectionReportDelivery::query()
                 ->where('inspection_id', $inspection->id)
@@ -167,6 +173,39 @@ class InspectionController extends Controller
         SendInspectionReportJob::dispatch($delivery->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Report queued again.']);
+
+        return back();
+    }
+
+    public function updatePhotos(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+    ): RedirectResponse {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+
+        $validated = $request->validate([
+            'photos' => ['required', 'array'],
+            'photos.*.caption' => ['nullable', 'string', 'max:255'],
+            'photos.*.sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        $media = $inspection->getMedia('photos')->keyBy('id');
+
+        foreach ($validated['photos'] as $id => $values) {
+            $item = $media->get((int) $id);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $item->setCustomProperty('caption', $values['caption'] ?? null);
+            $item->setCustomProperty('sort_order', (int) ($values['sort_order'] ?? 0));
+            $item->save();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Photo details saved.']);
 
         return back();
     }

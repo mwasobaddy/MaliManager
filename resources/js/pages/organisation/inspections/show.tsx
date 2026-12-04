@@ -4,6 +4,7 @@ import { useState } from 'react';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
 import { InspectionAcknowledgementSheet } from '@/components/inspection-acknowledgement-sheet';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
 import {
     destroy as destroyInspection,
@@ -12,6 +13,7 @@ import {
     send as sendReportRoute,
 } from '@/routes/tenant/inspections';
 import { retry as retryDelivery } from '@/routes/tenant/inspections/deliveries';
+import { update as updatePhotosRoute } from '@/routes/tenant/inspections/photos';
 import { resend as resendRun } from '@/routes/tenant/inspections/runs';
 
 type Area = { area: string; condition: string; issues: string };
@@ -55,7 +57,13 @@ type Props = {
         acknowledged_at: string | null;
         acknowledged_by_name: string | null;
         acknowledgement_notes: string | null;
-        photos: { url: string; name: string }[];
+        photos: {
+            id: number;
+            url: string;
+            name: string;
+            caption: string | null;
+            sort_order: number;
+        }[];
     };
 };
 
@@ -223,6 +231,72 @@ export default function InspectionShow({
                             ))}
                         </div>
                     </section>
+                )}
+
+                {inspection.photos.length > 0 && (
+                    <form
+                        className="mb-6 space-y-3 rounded-xl border border-border p-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            const data = new FormData(event.currentTarget);
+                            const photos: Record<
+                                string,
+                                { caption: string; sort_order: string }
+                            > = {};
+
+                            inspection.photos.forEach((photo) => {
+                                photos[String(photo.id)] = {
+                                    caption: String(
+                                        data.get(`caption-${photo.id}`) ?? '',
+                                    ),
+                                    sort_order: String(
+                                        data.get(`order-${photo.id}`) ?? '0',
+                                    ),
+                                };
+                            });
+
+                            router.put(
+                                updatePhotosRoute({
+                                    property: propertySlug,
+                                    inspection: inspection.id,
+                                }).url,
+                                { photos },
+                                { preserveScroll: true },
+                            );
+                        }}
+                    >
+                        <p className="text-sm font-semibold">
+                            {t('inspection.photo_details')}
+                        </p>
+                        {inspection.photos.map((photo) => (
+                            <div
+                                key={photo.id}
+                                className="flex flex-wrap items-center gap-2"
+                            >
+                                <span className="min-w-40 flex-1 truncate text-xs text-muted-foreground">
+                                    {photo.name}
+                                </span>
+                                <Input
+                                    name={`caption-${photo.id}`}
+                                    defaultValue={photo.caption ?? ''}
+                                    placeholder={t('inspection.photo_caption')}
+                                    maxLength={255}
+                                    className="max-w-xs"
+                                />
+                                <Input
+                                    name={`order-${photo.id}`}
+                                    type="number"
+                                    min="0"
+                                    max="999"
+                                    defaultValue={photo.sort_order}
+                                    className="w-20"
+                                />
+                            </div>
+                        ))}
+                        <Button type="submit" size="sm" variant="outline">
+                            {t('inspection.save_photo_details')}
+                        </Button>
+                    </form>
                 )}
 
                 {inspection.ai_report ? (

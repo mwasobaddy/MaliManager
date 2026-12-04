@@ -100,7 +100,7 @@
                             @if($photo['data_uri'])
                                 <img src="{{ $photo['data_uri'] }}" alt="" style="width: 100%; max-height: 220px; object-fit: cover;">
                             @endif
-                            <div class="muted" style="font-size: 9px;">{{ $photo['name'] }}</div>
+                            <div class="muted" style="font-size: 9px;">{{ $photo['caption'] ?: $photo['name'] }}</div>
                         </td>
                     @endforeach
                 </tr>

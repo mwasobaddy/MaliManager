@@ -13,6 +13,13 @@ type Branding = {
 
 type Area = { area: string; condition: string; issues: string };
 
+type Photo = {
+    name: string;
+    url: string;
+    caption?: string | null;
+    data_uri: string | null;
+};
+
 type Props = {
     branding: Branding | null;
     property: {
@@ -39,7 +46,7 @@ type Props = {
         acknowledged_by_name: string | null;
         acknowledgement_notes: string | null;
     };
-    photos: Array<{ name: string; url: string; data_uri: string | null }>;
+    photos: Photo[];
     pdfUrl: string;
 };
 
@@ -215,7 +222,7 @@ export default function SharedInspectionReport({
                                             className="aspect-video w-full rounded-md object-cover"
                                         />
                                         <figcaption className="mt-1 text-xs text-muted-foreground">
-                                            {photo.name}
+                                            {photo.caption || photo.name}
                                         </figcaption>
                                     </figure>
                                 ))}
