@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DocumentShare;
+use App\Models\Inspection;
 use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Payment;
@@ -21,12 +22,13 @@ class DocumentSharing extends Service
     /**
      * @param  array<string, mixed>  $meta
      */
-    public function for(Payment|Lease|Property|Organization $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
+    public function for(Payment|Lease|Property|Organization|Inspection $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
     {
         $kind ??= match (true) {
             $document instanceof Payment => 'receipt',
             $document instanceof Property => 'owner_statement',
             $document instanceof Organization => 'owner_statement_combined',
+            $document instanceof Inspection => 'inspection_report',
             default => 'agreement',
         };
 
@@ -81,6 +83,11 @@ class DocumentSharing extends Service
             'year' => $year,
             'month' => $month,
         ]);
+    }
+
+    public function forInspectionReport(Inspection $inspection, ?User $actor = null): DocumentShare
+    {
+        return $this->for($inspection, $actor, 'inspection_report');
     }
 
     /**

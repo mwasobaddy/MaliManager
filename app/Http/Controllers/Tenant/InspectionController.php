@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Inspections\SendInspectionReport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\DestroyInspectionRequest;
 use App\Http\Requests\Tenant\InspectionAccessRequest;
 use App\Http\Requests\Tenant\StoreInspectionRequest;
 use App\Models\Inspection;
 use App\Models\Property;
+use App\Services\InspectionReportService;
 use App\Services\InspectionService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
@@ -106,28 +108,40 @@ class InspectionController extends Controller
         ]);
     }
 
-    public function reportPdf(InspectionAccessRequest $request, Property $property, Inspection $inspection): \Illuminate\Http\Response
-    {
+    public function sendReport(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+        SendInspectionReport $send,
+    ): RedirectResponse {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+
+        $result = $send->handle($inspection, $request->user());
+
+        Inertia::flash('toast', [
+            'type' => $result['sent'] > 0 ? 'success' : 'warning',
+            'message' => $result['sent'].' report'.($result['sent'] === 1 ? '' : 's').' sent'
+                .($result['skipped'] > 0 ? ", {$result['skipped']} failed." : '.'),
+        ]);
+
+        return back();
+    }
+
+    public function reportPdf(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+        InspectionReportService $reports,
+    ): \Illuminate\Http\Response {
         $this->authorize($request, $property);
         abort_if($inspection->property_id !== $property->id, 403);
         abort_if($inspection->ai_report === null, 404);
 
-        $property->loadMissing('organization');
-        $branding = $property->organization !== null
-            ? app(StatementBrandingService::class)->forProperty($property->organization, $property, true)
-            : null;
-
-        return Pdf::loadView('documents.inspection-report-pdf', [
-            'branding' => $branding,
-            'property' => $property->only('id', 'name', 'address', 'city'),
-            'inspection' => [
-                'title' => $inspection->title,
-                'unit_name' => $inspection->unit?->name,
-                'inspection_date' => $inspection->inspection_date?->toDateString(),
-                'notes' => $inspection->notes,
-                'report' => $inspection->ai_report,
-            ],
-        ])->download('inspection-'.$inspection->id.'.pdf');
+        return Pdf::loadView(
+            'documents.inspection-report-pdf',
+            $reports->payload($inspection, true, true),
+        )->download('inspection-'.$inspection->id.'.pdf');
     }
 
     /**

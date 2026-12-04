@@ -60,4 +60,9 @@ class Inspection extends Model implements HasMedia
     {
         return $this->belongsTo(Unit::class);
     }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }

@@ -368,6 +368,8 @@ Route::middleware([
                 ->name('tenant.inspections.report');
             Route::get('/{property:slug}/inspections/{inspection}/report.pdf', [InspectionController::class, 'reportPdf'])
                 ->name('tenant.inspections.report-pdf');
+            Route::post('/{property:slug}/inspections/{inspection}/send', [InspectionController::class, 'sendReport'])
+                ->name('tenant.inspections.send');
             Route::delete('/{property:slug}/inspections/{inspection}', [InspectionController::class, 'destroy'])
                 ->name('tenant.inspections.destroy');
         });

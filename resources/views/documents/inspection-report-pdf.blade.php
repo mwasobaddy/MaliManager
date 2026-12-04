@@ -86,6 +86,32 @@
         </ul>
     @endif
 
+    @if(count($photos ?? []) > 0)
+        <h2>Photo appendix</h2>
+        <table style="width: 100%; border-collapse: collapse;">
+            @foreach(array_chunk($photos, 2) as $chunk)
+                <tr>
+                    @foreach($chunk as $photo)
+                        <td style="width: 50%; padding: 4px; vertical-align: top;">
+                            @if($photo['data_uri'])
+                                <img src="{{ $photo['data_uri'] }}" alt="" style="width: 100%; max-height: 220px; object-fit: cover;">
+                            @endif
+                            <div class="muted" style="font-size: 9px;">{{ $photo['name'] }}</div>
+                        </td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
+    <h2>Acknowledgement</h2>
+    <table class="meta">
+        <tr><td>Inspected by</td><td>{{ $inspection['inspector'] ?? '—' }}</td></tr>
+        <tr><td>Tenant</td><td>{{ $inspection['tenant'] ?? '—' }}</td></tr>
+        <tr><td>Signature</td><td>________________________________________</td></tr>
+        <tr><td>Date</td><td>________________________________________</td></tr>
+    </table>
+
     @if($branding && $branding['footer'])
         <p class="footer">{{ $branding['footer'] }}</p>
     @endif

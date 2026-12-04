@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\DocumentShare;
+use App\Models\Inspection;
 use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
+use App\Services\InspectionReportService;
 use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
 use App\Services\StatementBrandingService;
@@ -32,6 +34,13 @@ class SharedDocumentController extends Controller
         if ($document instanceof Payment) {
             return Inertia::render('organisation/payments/receipt', [
                 ...$this->receiptProps($document, false),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
+        if ($document instanceof Inspection && $share->kind === 'inspection_report') {
+            return Inertia::render('shared/inspection-report', [
+                ...$this->inspectionReportProps($document),
                 'pdfUrl' => route('shared.documents.pdf', $share->token),
             ]);
         }
@@ -75,6 +84,11 @@ class SharedDocumentController extends Controller
         if ($document instanceof Payment) {
             return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document, true))
                 ->download('receipt-'.$document->id.'.pdf');
+        }
+
+        if ($document instanceof Inspection && $share->kind === 'inspection_report') {
+            return Pdf::loadView('documents.inspection-report-pdf', $this->inspectionReportProps($document, true))
+                ->download('inspection-'.$document->id.'.pdf');
         }
 
         if ($document instanceof Organization && $share->kind === 'owner_statement_combined') {
@@ -161,6 +175,11 @@ class SharedDocumentController extends Controller
     /**
      * @return array<string, mixed>
      */
+    private function inspectionReportProps(Inspection $inspection, bool $withPdfData = false): array
+    {
+        return app(InspectionReportService::class)->payload($inspection, $withPdfData, $withPdfData);
+    }
+
     private function combinedProps(Organization $organization, int $year, int $month, bool $withPdfBranding): array
     {
         return app(CombinedOwnerStatementService::class)->forOrganization(

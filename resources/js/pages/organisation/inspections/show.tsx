@@ -3,10 +3,12 @@ import { Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/lib/i18n';
 import {
     destroy as destroyInspection,
     report as reportRoute,
     reportPdf as reportPdfRoute,
+    send as sendReportRoute,
 } from '@/routes/tenant/inspections';
 
 type Area = { area: string; condition: string; issues: string };
@@ -51,6 +53,7 @@ export default function InspectionShow({
     branding,
     inspection,
 }: Props) {
+    const t = useT();
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
     const generate = () =>
@@ -77,18 +80,36 @@ export default function InspectionShow({
                             </Button>
                         )}
                         {inspection.report_generated_at && (
-                            <Button asChild variant="outline">
-                                <a
-                                    href={
-                                        reportPdfRoute({
-                                            property: propertySlug,
-                                            inspection: inspection.id,
-                                        }).url
+                            <>
+                                <Button asChild variant="outline">
+                                    <a
+                                        href={
+                                            reportPdfRoute({
+                                                property: propertySlug,
+                                                inspection: inspection.id,
+                                            }).url
+                                        }
+                                    >
+                                        Download PDF
+                                    </a>
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        router.post(
+                                            sendReportRoute({
+                                                property: propertySlug,
+                                                inspection: inspection.id,
+                                            }).url,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
                                     }
                                 >
-                                    Download PDF
-                                </a>
-                            </Button>
+                                    {t('inspection.send')}
+                                </Button>
+                            </>
                         )}
                         <Button
                             variant="outline"

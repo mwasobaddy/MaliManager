@@ -1,19 +1,24 @@
 <?php
 
 use App\Enums\AiFeature;
+use App\Mail\InspectionReportMail;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
 use App\Models\Inspection;
+use App\Models\Lease;
 use App\Models\Organization;
+use App\Models\Person;
 use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\DocumentSharing;
 use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\Mail;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\StructuredResponseFake;
 use Prism\Prism\ValueObjects\Usage;
@@ -262,4 +267,71 @@ test('inspection pages and report pdf use the property letterhead', function () 
         ->get(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/report.pdf'))
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
+});
+
+test('an inspection report can be shared and sent to tenant and owner', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+    $person = Person::create([
+        'first_name' => 'Tenant',
+        'last_name' => 'Person',
+        'email' => 'tenant@example.com',
+        'status' => 'active',
+    ]);
+
+    Lease::create([
+        'person_id' => $person->id,
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'rent_amount' => 10000,
+        'rent_frequency' => 'monthly',
+        'starts_at' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Move-out walkthrough',
+        'inspection_date' => '2026-01-10',
+        'ai_report' => [
+            'overall_condition' => 'good',
+            'areas' => [['area' => 'Kitchen', 'condition' => 'good', 'issues' => 'None']],
+            'recommendations' => ['None'],
+        ],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/send'))
+        ->assertRedirect();
+
+    Mail::assertSent(InspectionReportMail::class, fn ($mail) => $mail->hasTo('tenant@example.com'));
+    Mail::assertSent(InspectionReportMail::class, fn ($mail) => $mail->hasTo($owner->email));
+
+    $share = app(DocumentSharing::class)->forInspectionReport($inspection, $owner);
+
+    $this->get(route('shared.documents.show', $share->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('shared/inspection-report')
+            ->where('inspection.title', 'Move-out walkthrough'));
+
+    $this->get(route('shared.documents.pdf', $share->token))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+
+    $this->assertDatabaseHas('notifications', [
+        'organization_id' => $organization->id,
+        'event' => 'inspection_report',
+        'status' => 'sent',
+    ]);
 });

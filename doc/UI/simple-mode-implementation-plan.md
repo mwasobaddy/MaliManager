@@ -530,6 +530,14 @@ cross-property tenant add, move-out, charges.
 - Inspection PDFs include the structured areas, recommendations and notes.
 - Audit-log PDF exports use the organization letterhead.
 
+## 1p. Phase 2p — shareable inspection reports (landed)
+
+- Inspection reports get revocable share links and a public shared page.
+- PDFs embed inspection photos as data URIs and include an acknowledgement
+  block for inspector, tenant, signature and date.
+- Reports can be emailed to the active tenant and organization owners with
+  the PDF attached and the share link in the body.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
