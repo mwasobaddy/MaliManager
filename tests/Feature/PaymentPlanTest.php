@@ -2,6 +2,7 @@
 
 use App\Actions\PaymentPlans\CreatePaymentPlan;
 use App\Actions\Payments\CreatePayment;
+use App\Actions\Payments\DeletePayment;
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
@@ -246,4 +247,44 @@ test('the tenant payments page exposes the plan schedule', function () {
             ->component('searcher/payments')
             ->where('leases.0.payment_plan.installments_count', 3)
             ->has('leases.0.payment_plan.schedule', 3));
+});
+
+test('deleting a payment recomputes the plan instead of leaving it completed', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = planOrganization($owner);
+    [, , $lease] = planTenancy($organization, $owner);
+
+    $plan = app(CreatePaymentPlan::class)
+        ->handle($owner, $organization, $lease, 2, now()->toDateString());
+
+    $first = app(CreatePayment::class)->handle($owner, $organization->id, [
+        'lease_id' => $lease->id,
+        'amount' => '10000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'cash',
+        'status' => 'received',
+    ]);
+
+    $second = app(CreatePayment::class)->handle($owner, $organization->id, [
+        'lease_id' => $lease->id,
+        'amount' => '10000.00',
+        'currency' => 'KES',
+        'paid_on' => now()->toDateString(),
+        'method' => 'cash',
+        'status' => 'received',
+    ]);
+
+    expect($plan->fresh()->status)->toBe(PaymentPlan::STATUS_COMPLETED);
+
+    app(DeletePayment::class)->handle($second);
+
+    $plan->refresh()->load('installments');
+
+    expect($plan->status)->toBe(PaymentPlan::STATUS_ACTIVE)
+        ->and($plan->installments[0]->status)->toBe(PaymentPlanInstallment::STATUS_PAID)
+        ->and($plan->installments[1]->status)->toBe(PaymentPlanInstallment::STATUS_PENDING)
+        ->and($plan->installments[1]->paid_amount)->toBe('0.00');
+
+    expect($first->fresh())->not->toBeNull();
 });

@@ -2,8 +2,10 @@
 
 namespace App\Actions\Payments;
 
+use App\Actions\PaymentPlans\RecomputePaymentPlan;
 use App\Actions\Payments\Concerns\PaymentHelpers;
 use App\Models\Payment;
+use App\Models\PaymentPlan;
 use App\Services\PaymentService;
 use App\Services\Service;
 
@@ -13,7 +15,9 @@ class UpdatePayment extends Service
 
     public function handle(Payment $payment, array $data): Payment
     {
-        return $this->transaction(function () use ($payment, $data) {
+        $previousLeaseId = $payment->lease_id;
+
+        $updated = $this->transaction(function () use ($payment, $data) {
             $lease = app(PaymentService::class)->resolveLease($data + ['organization_id' => $payment->organization_id]);
 
             $payment->fill([
@@ -32,5 +36,15 @@ class UpdatePayment extends Service
 
             return $this->save($payment);
         });
+
+        foreach (array_unique(array_filter([$previousLeaseId, $updated->lease_id])) as $leaseId) {
+            PaymentPlan::query()
+                ->where('lease_id', $leaseId)
+                ->whereIn('status', [PaymentPlan::STATUS_ACTIVE, PaymentPlan::STATUS_COMPLETED])
+                ->get()
+                ->each(fn (PaymentPlan $plan) => app(RecomputePaymentPlan::class)->handle($plan));
+        }
+
+        return $updated;
     }
 }

@@ -238,6 +238,17 @@ cross-property tenant add, move-out, charges.
   is a view — `RentArrearsService` remains the source of truth for what is
   owed.
 
+## 0q. Phase 1q — revocable documents and real PDFs (landed)
+
+- Public receipt/agreement links are now database-backed **share tokens**
+  with a seven-day expiry. Owners can revoke a link immediately from the
+  share menu; the copied link stops working at once.
+- The same links serve **server-generated PDFs** through Dompdf. Shared pages
+  and the share menu offer Download PDF while keeping browser printing.
+- Deleting or editing a payment now **recomputes** an instalment plan from the
+  payments recorded since the plan was created, so the schedule cannot drift
+  or stay completed after money is removed.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
