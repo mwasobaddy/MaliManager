@@ -5,7 +5,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
-import { reconciliation } from '@/routes/tenant/owner-statements/payouts';
+import {
+    history,
+    reconciliation,
+} from '@/routes/tenant/owner-statements/payouts';
 import {
     csv,
     pdf,
@@ -20,6 +23,16 @@ type Row = {
     pending: string;
     variance: string;
     payouts: number;
+    payout_rows: Array<{
+        id: number;
+        amount: string;
+        status: string;
+        method: string;
+        reference: string | null;
+        paid_on: string | null;
+    }>;
+    age_days: number;
+    bucket: string;
     status: string;
 };
 
@@ -105,6 +118,11 @@ export default function OwnerPayoutReconciliation({
                                     <Download className="size-4" />
                                     {t('owner.reconciliation_export')}
                                 </a>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={history().url}>
+                                    {t('owner.history_button')}
+                                </Link>
                             </Button>
                             <Button asChild variant="outline">
                                 <a
@@ -241,11 +259,24 @@ export default function OwnerPayoutReconciliation({
                                 key={`${row.property_id}-${row.currency}`}
                                 className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 border-t border-border px-3 py-2 text-sm"
                             >
-                                <span className="truncate">
-                                    {row.property}{' '}
-                                    <span className="text-xs text-muted-foreground">
-                                        {row.currency}
+                                <span className="min-w-0">
+                                    <span className="block truncate">
+                                        {row.property}{' '}
+                                        <span className="text-xs text-muted-foreground">
+                                            {row.currency}
+                                        </span>
                                     </span>
+                                    {row.payout_rows.length > 0 && (
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {row.payout_rows
+                                                .slice(0, 3)
+                                                .map(
+                                                    (payout) =>
+                                                        `${payout.amount} ${payout.status}${payout.reference ? ` ${payout.reference}` : ''}`,
+                                                )
+                                                .join(' · ')}
+                                        </span>
+                                    )}
                                 </span>
                                 <span className="tabular-nums">
                                     {formatMoney(
@@ -259,7 +290,12 @@ export default function OwnerPayoutReconciliation({
                                 <span className="tabular-nums">
                                     {formatMoney(row.variance, row.currency)}
                                 </span>
-                                <span>{row.status}</span>
+                                <span>
+                                    {row.status}
+                                    {row.age_days > 0
+                                        ? ` · ${row.age_days}d`
+                                        : ''}
+                                </span>
                             </div>
                         ))
                     )}

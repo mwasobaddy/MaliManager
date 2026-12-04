@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateOwnerFeeRulesRequest;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
 use App\Models\Lease;
+use App\Models\Organization;
 use App\Models\OwnerPayout;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
@@ -27,6 +28,7 @@ use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -290,7 +292,7 @@ class OwnerStatementController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $record->update($payout, $validated);
+        $record->update($request->user(), $payout, $validated);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout updated.']);
 
@@ -304,7 +306,7 @@ class OwnerStatementController extends Controller
         abort_unless($request->user()->isOwnerOf($organization), 403);
         abort_unless($payout->organization_id === $organization->id, 404);
 
-        $record->remove($payout);
+        $record->remove($request->user(), $payout);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout deleted.']);
 
@@ -396,6 +398,194 @@ class OwnerStatementController extends Controller
         }, 'owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.csv', [
             'Content-Type' => 'text/csv',
         ]);
+    }
+
+    public function payoutHistory(Request $request): Response
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $filters = $this->payoutFilters($request);
+        $payouts = $this->payoutHistoryQuery($organization, $filters)->limit(200)->get();
+
+        return Inertia::render('simple/owner-payout-history', [
+            'filters' => $filters,
+            'payouts' => $payouts->map(fn (OwnerPayout $payout): array => $this->payoutRow($payout))->all(),
+            'properties' => $organization->properties()->orderBy('name')->get(['id', 'name'])->all(),
+            'currencies' => Lease::query()
+                ->where('organization_id', $organization->id)
+                ->pluck('currency')
+                ->map(fn ($currency): string => strtoupper((string) $currency))
+                ->unique()
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    public function payoutHistoryCsv(Request $request): StreamedResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $filters = $this->payoutFilters($request);
+        $payouts = $this->payoutHistoryQuery($organization, $filters)->get();
+
+        return response()->streamDownload(function () use ($payouts): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Property', 'Year', 'Month', 'Currency', 'Amount', 'Method', 'Reference', 'Status', 'Paid on', 'Notes']);
+
+            foreach ($payouts as $payout) {
+                fputcsv($handle, [
+                    $payout->property?->name,
+                    $payout->year,
+                    $payout->month,
+                    $payout->currency,
+                    $payout->amount,
+                    $payout->method,
+                    $payout->reference,
+                    $payout->status,
+                    $payout->paid_on?->toDateString(),
+                    $payout->notes,
+                ]);
+            }
+
+            fclose($handle);
+        }, 'owner-payouts.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function payoutImportTemplate(): StreamedResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $properties = $organization->properties()->orderBy('name')->get(['slug']);
+
+        return response()->streamDownload(function () use ($properties): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['property_slug', 'year', 'month', 'currency', 'amount', 'method', 'reference', 'status', 'paid_on', 'notes']);
+            fputcsv($handle, [$properties->first()?->slug ?? 'property-slug', now()->year, now()->month, 'KES', '1000.00', 'bank', 'PAY-001', 'paid', now()->toDateString(), '']);
+
+            fclose($handle);
+        }, 'owner-payout-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    public function importPayouts(Request $request, RecordOwnerPayout $record): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
+
+        $handle = fopen((string) $request->file('file')?->getRealPath(), 'r');
+        $header = $handle !== false ? fgetcsv($handle) : false;
+
+        if (! is_array($header)) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => 'The CSV could not be read.']);
+
+            return back();
+        }
+
+        $header = array_map(fn ($column): string => strtolower(trim((string) $column)), $header);
+        $imported = 0;
+        $skipped = 0;
+
+        while ($handle !== false && ($row = fgetcsv($handle)) !== false) {
+            if ($row === [null] || count($row) !== count($header)) {
+                $skipped++;
+
+                continue;
+            }
+
+            $data = array_combine($header, $row) ?: [];
+            $property = $organization->properties()->where('slug', trim((string) ($data['property_slug'] ?? '')))->first();
+
+            if ($property === null
+                || ! is_numeric($data['year'] ?? null)
+                || ! is_numeric($data['month'] ?? null)
+                || ! is_numeric($data['amount'] ?? null)
+                || strlen((string) ($data['currency'] ?? '')) !== 3
+                || ! in_array((string) ($data['method'] ?? ''), ['bank', 'cash', 'mpesa', 'cheque', 'other'], true)
+                || ! in_array((string) ($data['status'] ?? ''), ['pending', 'paid', 'cancelled'], true)) {
+                $skipped++;
+
+                continue;
+            }
+
+            try {
+                $record->create($request->user(), $organization, $property, [
+                    'year' => (int) $data['year'],
+                    'month' => (int) $data['month'],
+                    'currency' => strtoupper((string) $data['currency']),
+                    'amount' => (float) $data['amount'],
+                    'method' => (string) $data['method'],
+                    'reference' => $data['reference'] ?? null,
+                    'status' => (string) $data['status'],
+                    'paid_on' => filled($data['paid_on'] ?? null) ? (string) $data['paid_on'] : null,
+                    'notes' => $data['notes'] ?? null,
+                ]);
+                $imported++;
+            } catch (\Throwable) {
+                $skipped++;
+            }
+        }
+
+        if ($handle !== false) {
+            fclose($handle);
+        }
+
+        Inertia::flash('toast', [
+            'type' => $imported > 0 ? 'success' : 'warning',
+            'message' => $imported.' payout'.($imported === 1 ? '' : 's').' imported'
+                .($skipped > 0 ? ", {$skipped} skipped." : '.'),
+        ]);
+
+        return back();
+    }
+
+    private function payoutFilters(Request $request): array
+    {
+        return [
+            'year' => $request->integer('year') ?: null,
+            'month' => $request->integer('month') ?: null,
+            'property' => $request->integer('property') ?: null,
+            'currency' => strtoupper((string) $request->query('currency', '')) ?: null,
+            'status' => (string) $request->query('status', '') ?: null,
+        ];
+    }
+
+    private function payoutHistoryQuery(Organization $organization, array $filters): Builder
+    {
+        return OwnerPayout::query()
+            ->with('property:id,name')
+            ->where('organization_id', $organization->id)
+            ->when($filters['year'], fn ($query, $year) => $query->where('year', $year))
+            ->when($filters['month'], fn ($query, $month) => $query->where('month', $month))
+            ->when($filters['property'], fn ($query, $property) => $query->where('property_id', $property))
+            ->when($filters['currency'], fn ($query, $currency) => $query->where('currency', $currency))
+            ->when($filters['status'], fn ($query, $status) => $query->where('status', $status))
+            ->orderByDesc('year')
+            ->orderByDesc('month')
+            ->orderByDesc('id');
+    }
+
+    private function payoutRow(OwnerPayout $payout): array
+    {
+        return [
+            'id' => $payout->id,
+            'property' => $payout->property?->name ?? 'Property',
+            'year' => $payout->year,
+            'month' => $payout->month,
+            'currency' => $payout->currency,
+            'amount' => $payout->amount,
+            'method' => $payout->method,
+            'reference' => $payout->reference,
+            'status' => $payout->status,
+            'paid_on' => $payout->paid_on?->toDateString(),
+            'notes' => $payout->notes,
+        ];
     }
 
     public function payoutReconciliationPdf(

@@ -21,7 +21,7 @@ class RecordOwnerPayout extends Service
      */
     public function create(User $actor, Organization $organization, Property $property, array $data): OwnerPayout
     {
-        return OwnerPayout::create([
+        $payout = OwnerPayout::create([
             'organization_id' => $organization->id,
             'property_id' => $property->id,
             'year' => (int) $data['year'],
@@ -35,12 +35,21 @@ class RecordOwnerPayout extends Service
             'notes' => filled($data['notes'] ?? null) ? (string) $data['notes'] : null,
             'created_by' => $actor->id,
         ]);
+
+        activity()
+            ->inLog('statements')
+            ->performedOn($payout)
+            ->causedBy($actor)
+            ->withProperties(['amount' => $payout->amount, 'currency' => $payout->currency, 'status' => $payout->status])
+            ->log('Recorded owner payout for '.$property->name);
+
+        return $payout;
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    public function update(OwnerPayout $payout, array $data): OwnerPayout
+    public function update(User $actor, OwnerPayout $payout, array $data): OwnerPayout
     {
         $payout->fill([
             'amount' => number_format((float) $data['amount'], 2, '.', ''),
@@ -52,11 +61,25 @@ class RecordOwnerPayout extends Service
         ]);
         $this->save($payout);
 
+        activity()
+            ->inLog('statements')
+            ->performedOn($payout)
+            ->causedBy($actor)
+            ->withProperties(['amount' => $payout->amount, 'currency' => $payout->currency, 'status' => $payout->status])
+            ->log('Updated owner payout for property #'.$payout->property_id);
+
         return $payout;
     }
 
-    public function remove(OwnerPayout $payout): void
+    public function remove(User $actor, OwnerPayout $payout): void
     {
+        activity()
+            ->inLog('statements')
+            ->performedOn($payout)
+            ->causedBy($actor)
+            ->withProperties(['amount' => $payout->amount, 'currency' => $payout->currency])
+            ->log('Deleted owner payout for property #'.$payout->property_id);
+
         $this->delete($payout);
     }
 }

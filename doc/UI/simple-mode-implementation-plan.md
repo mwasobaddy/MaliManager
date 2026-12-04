@@ -482,6 +482,17 @@ cross-property tenant add, move-out, charges.
 - Payout reconciliation filters by property and currency and exports CSV or
   PDF with the organization letterhead.
 
+## 1k. Phase 2k — payout history, import and ageing (landed)
+
+- `/owner-statements/payouts/history` lists payouts across properties with
+  filters for year, month, property, currency and status, plus CSV export.
+- Payout CSV import accepts property slug, period, currency, amount, method,
+  reference, status and paid date; a template is downloadable.
+- Payout create/update/delete write activity-log entries.
+- Reconciliation rows show payout detail, unpaid age in days and an ageing
+  bucket.
+- Combined and property catch-up are capped at the last 12 months.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

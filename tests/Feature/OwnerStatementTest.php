@@ -695,7 +695,9 @@ test('payout reconciliation shows variance and exports csv', function () {
             ->where('rows.0.paid', '4000.00')
             ->where('rows.0.pending', '1000.00')
             ->where('rows.0.variance', '6000.00')
-            ->where('rows.0.status', 'unpaid'));
+            ->where('rows.0.status', 'unpaid')
+            ->where('rows.0.payout_rows', fn ($rows) => count($rows) === 2)
+            ->where('rows.0.bucket', '90+'));
 
     $csv = $this->actingAs($owner)
         ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation.csv?year=2026&month=1'))
@@ -729,4 +731,45 @@ test('an all-currency fee rule cannot overlap a specific-currency rule', functio
             ],
         ])
         ->assertSessionHasErrors('rules.1.from');
+});
+
+test('payout history filters and imports csv rows', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    OwnerPayout::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '5000.00',
+        'method' => 'bank',
+        'reference' => 'PAY-500',
+        'status' => OwnerPayout::STATUS_PAID,
+        'paid_on' => '2026-02-02',
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/history?year=2026&currency=KES'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/owner-payout-history')
+            ->has('payouts', 1)
+            ->where('payouts.0.reference', 'PAY-500'));
+
+    $csv = "property_slug,year,month,currency,amount,method,reference,status,paid_on,notes\n"
+        .$property->slug.",2026,2,KES,2500.00,bank,PAY-250,paid,2026-03-02,Imported\n"
+        ."missing,2026,2,KES,999.00,bank,BAD,paid,2026-03-02,Bad row\n";
+
+    $this->actingAs($owner)
+        ->post(ownerStatementUrl($organization, '/owner-statements/payouts/import'), [
+            'file' => UploadedFile::fake()->createWithContent('payouts.csv', $csv),
+        ])
+        ->assertRedirect();
+
+    expect(OwnerPayout::query()->count())->toBe(2)
+        ->and(OwnerPayout::query()->where('reference', 'PAY-250')->exists())->toBeTrue();
 });

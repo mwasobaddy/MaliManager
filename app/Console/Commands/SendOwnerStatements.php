@@ -49,6 +49,11 @@ class SendOwnerStatements extends Command
                         $start = $latest
                             ? CarbonImmutable::create($latest->year, $latest->month, 1)->addMonthNoOverflow()
                             : $period->copy()->startOfMonth();
+                        $floor = $period->copy()->subMonthsNoOverflow(11)->startOfMonth();
+
+                        if ($start->lessThan($floor)) {
+                            $start = $floor;
+                        }
 
                         if ($start->greaterThan($period)) {
                             continue;

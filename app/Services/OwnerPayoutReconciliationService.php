@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Organization;
 use App\Models\OwnerPayout;
 use App\Models\Property;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -61,6 +62,9 @@ class OwnerPayoutReconciliationService extends Service
                 $paid = $this->sumByStatus($group, OwnerPayout::STATUS_PAID);
                 $pending = $this->sumByStatus($group, OwnerPayout::STATUS_PENDING);
                 $variance = bcsub($distribution, $paid, 2);
+                $monthEnd = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->endOfMonth();
+                $ageDays = bccomp($variance, '0', 2) === 1 ? max(0, (int) $monthEnd->startOfDay()->diffInDays(now()->startOfDay())) : 0;
+                $bucket = $ageDays <= 0 ? 'current' : ($ageDays <= 30 ? '30' : ($ageDays <= 60 ? '60' : '90+'));
 
                 $rows[] = [
                     'property_id' => $property->id,
@@ -71,6 +75,16 @@ class OwnerPayoutReconciliationService extends Service
                     'pending' => $pending,
                     'variance' => $variance,
                     'payouts' => $group->count(),
+                    'payout_rows' => $group->map(fn (OwnerPayout $payout): array => [
+                        'id' => $payout->id,
+                        'amount' => (string) $payout->amount,
+                        'status' => $payout->status,
+                        'method' => $payout->method,
+                        'reference' => $payout->reference,
+                        'paid_on' => $payout->paid_on?->toDateString(),
+                    ])->values()->all(),
+                    'age_days' => $ageDays,
+                    'bucket' => $bucket,
                     'status' => bccomp($variance, '0', 2) === 0 ? 'settled' : (bccomp($variance, '0', 2) === 1 ? 'unpaid' : 'overpaid'),
                 ];
 

@@ -753,6 +753,18 @@ Route::middleware([
         Route::get('/owner-statements/payouts/reconciliation.pdf', [OwnerStatementController::class, 'payoutReconciliationPdf'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts.reconciliation.pdf');
+        Route::get('/owner-statements/payouts/history', [OwnerStatementController::class, 'payoutHistory'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.history');
+        Route::get('/owner-statements/payouts/history.csv', [OwnerStatementController::class, 'payoutHistoryCsv'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.history.csv');
+        Route::get('/owner-statements/payouts/import-template', [OwnerStatementController::class, 'payoutImportTemplate'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.import-template');
+        Route::post('/owner-statements/payouts/import', [OwnerStatementController::class, 'importPayouts'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.import');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')
