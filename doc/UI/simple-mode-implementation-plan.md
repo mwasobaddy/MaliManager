@@ -493,6 +493,16 @@ cross-property tenant add, move-out, charges.
   bucket.
 - Combined and property catch-up are capped at the last 12 months.
 
+## 1l. Phase 2l — payout matching and ageing (landed)
+
+- Payout CSV import records an `owner_payout_imports` row, skips duplicate
+  reference/amount/period rows and downloads row-level errors.
+- Payout history paginates at 25 rows and shows the latest import summary.
+- Reconciliation adds unpaid ageing by bucket and currency, on the page and
+  in the PDF.
+- Both scheduled catch-up commands accept `--dry-run` to preview without
+  queueing.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

@@ -37,6 +37,20 @@ type Props = {
         status: string | null;
     };
     payouts: Row[];
+    pagination: {
+        current_page: number;
+        last_page: number;
+        total: number;
+        per_page: number;
+    };
+    import_summary: {
+        id: number;
+        imported: number;
+        duplicates: number;
+        skipped: number;
+        errors: number;
+        errors_url: string;
+    } | null;
     properties: Array<{ id: number; name: string }>;
     currencies: string[];
 };
@@ -44,6 +58,8 @@ type Props = {
 export default function OwnerPayoutHistory({
     filters,
     payouts,
+    pagination,
+    import_summary,
     properties,
     currencies,
 }: Props) {
@@ -60,6 +76,21 @@ export default function OwnerPayoutHistory({
                 currency: filters.currency ?? '',
                 status: filters.status ?? '',
                 ...overrides,
+            },
+            { preserveState: true, preserveScroll: true },
+        );
+    }
+
+    function goPage(page: number) {
+        router.get(
+            history().url,
+            {
+                year: filters.year ?? '',
+                month: filters.month ?? '',
+                property: filters.property ?? '',
+                currency: filters.currency ?? '',
+                status: filters.status ?? '',
+                page,
             },
             { preserveState: true, preserveScroll: true },
         );
@@ -194,6 +225,29 @@ export default function OwnerPayoutHistory({
                     />
                 </div>
 
+                {import_summary && (
+                    <Card>
+                        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6 text-sm">
+                            <p>
+                                {t('owner.history_imported')}:{' '}
+                                {import_summary.imported} ·{' '}
+                                {t('owner.history_duplicates')}:{' '}
+                                {import_summary.duplicates} ·{' '}
+                                {t('owner.history_skipped')}:{' '}
+                                {import_summary.skipped}
+                            </p>
+                            {import_summary.errors > 0 && (
+                                <Button asChild variant="outline" size="sm">
+                                    <a href={import_summary.errors_url}>
+                                        <Download className="size-4" />
+                                        {t('owner.history_errors')}
+                                    </a>
+                                </Button>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
                 <div className="overflow-hidden rounded-xl border border-border bg-card">
                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
                         <span>{t('owner.property')}</span>
@@ -232,6 +286,38 @@ export default function OwnerPayoutHistory({
                             </div>
                         ))
                     )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                    <span>
+                        {t('owner.history_page', {
+                            page: pagination.current_page,
+                            pages: pagination.last_page,
+                            total: pagination.total,
+                        })}
+                    </span>
+                    <div className="flex gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pagination.current_page <= 1}
+                            onClick={() => goPage(pagination.current_page - 1)}
+                        >
+                            {t('home.previous_month')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                                pagination.current_page >= pagination.last_page
+                            }
+                            onClick={() => goPage(pagination.current_page + 1)}
+                        >
+                            {t('home.next_month')}
+                        </Button>
+                    </div>
                 </div>
 
                 <Card>

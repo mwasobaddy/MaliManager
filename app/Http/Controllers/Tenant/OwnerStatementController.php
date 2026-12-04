@@ -15,6 +15,7 @@ use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
 use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\OwnerPayout;
+use App\Models\OwnerPayoutImport;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
@@ -343,6 +344,7 @@ class OwnerStatementController extends Controller
             ],
             'rows' => $reconciliation['rows'],
             'totals' => $reconciliation['totals'],
+            'ageing' => $reconciliation['ageing'],
             'filters' => ['property' => $propertyFilter, 'currency' => $currencyFilter],
             'properties' => $organization->properties()->orderBy('name')->get(['id', 'name'])->all(),
             'currencies' => Lease::query()
@@ -407,11 +409,31 @@ class OwnerStatementController extends Controller
         abort_unless($request->user()->isOwnerOf($organization), 403);
 
         $filters = $this->payoutFilters($request);
-        $payouts = $this->payoutHistoryQuery($organization, $filters)->limit(200)->get();
+        $payouts = $this->payoutHistoryQuery($organization, $filters)->paginate(25)->withQueryString();
+
+        $import = $request->integer('import')
+            ? OwnerPayoutImport::query()
+                ->where('organization_id', $organization->id)
+                ->find($request->integer('import'))
+            : null;
 
         return Inertia::render('simple/owner-payout-history', [
+            'import_summary' => $import !== null ? [
+                'id' => $import->id,
+                'imported' => $import->imported,
+                'duplicates' => $import->duplicates,
+                'skipped' => $import->skipped,
+                'errors' => count($import->errors ?? []),
+                'errors_url' => route('tenant.owner-statements.payouts.import-errors', $import),
+            ] : null,
             'filters' => $filters,
-            'payouts' => $payouts->map(fn (OwnerPayout $payout): array => $this->payoutRow($payout))->all(),
+            'payouts' => $payouts->getCollection()->map(fn (OwnerPayout $payout): array => $this->payoutRow($payout))->all(),
+            'pagination' => [
+                'current_page' => $payouts->currentPage(),
+                'last_page' => $payouts->lastPage(),
+                'total' => $payouts->total(),
+                'per_page' => $payouts->perPage(),
+            ],
             'properties' => $organization->properties()->orderBy('name')->get(['id', 'name'])->all(),
             'currencies' => Lease::query()
                 ->where('organization_id', $organization->id)
@@ -490,11 +512,17 @@ class OwnerStatementController extends Controller
 
         $header = array_map(fn ($column): string => strtolower(trim((string) $column)), $header);
         $imported = 0;
+        $duplicates = 0;
         $skipped = 0;
+        $errors = [];
+        $line = 1;
 
         while ($handle !== false && ($row = fgetcsv($handle)) !== false) {
+            $line++;
+
             if ($row === [null] || count($row) !== count($header)) {
                 $skipped++;
+                $errors[] = ['row' => $line, 'message' => 'Wrong number of columns.'];
 
                 continue;
             }
@@ -502,14 +530,39 @@ class OwnerStatementController extends Controller
             $data = array_combine($header, $row) ?: [];
             $property = $organization->properties()->where('slug', trim((string) ($data['property_slug'] ?? '')))->first();
 
-            if ($property === null
-                || ! is_numeric($data['year'] ?? null)
+            if ($property === null) {
+                $skipped++;
+                $errors[] = ['row' => $line, 'message' => 'Unknown property slug.'];
+
+                continue;
+            }
+
+            if (! is_numeric($data['year'] ?? null)
                 || ! is_numeric($data['month'] ?? null)
                 || ! is_numeric($data['amount'] ?? null)
                 || strlen((string) ($data['currency'] ?? '')) !== 3
                 || ! in_array((string) ($data['method'] ?? ''), ['bank', 'cash', 'mpesa', 'cheque', 'other'], true)
                 || ! in_array((string) ($data['status'] ?? ''), ['pending', 'paid', 'cancelled'], true)) {
                 $skipped++;
+                $errors[] = ['row' => $line, 'message' => 'Invalid period, currency, amount, method or status.'];
+
+                continue;
+            }
+
+            $currency = strtoupper((string) $data['currency']);
+            $reference = trim((string) ($data['reference'] ?? ''));
+
+            if ($reference !== '' && OwnerPayout::query()
+                ->where('organization_id', $organization->id)
+                ->where('property_id', $property->id)
+                ->where('year', (int) $data['year'])
+                ->where('month', (int) $data['month'])
+                ->where('currency', $currency)
+                ->where('reference', $reference)
+                ->where('amount', number_format((float) $data['amount'], 2, '.', ''))
+                ->exists()) {
+                $duplicates++;
+                $errors[] = ['row' => $line, 'message' => 'Duplicate payout skipped.'];
 
                 continue;
             }
@@ -518,17 +571,18 @@ class OwnerStatementController extends Controller
                 $record->create($request->user(), $organization, $property, [
                     'year' => (int) $data['year'],
                     'month' => (int) $data['month'],
-                    'currency' => strtoupper((string) $data['currency']),
+                    'currency' => $currency,
                     'amount' => (float) $data['amount'],
                     'method' => (string) $data['method'],
-                    'reference' => $data['reference'] ?? null,
+                    'reference' => $reference !== '' ? $reference : null,
                     'status' => (string) $data['status'],
                     'paid_on' => filled($data['paid_on'] ?? null) ? (string) $data['paid_on'] : null,
                     'notes' => $data['notes'] ?? null,
                 ]);
                 $imported++;
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
                 $skipped++;
+                $errors[] = ['row' => $line, 'message' => $exception->getMessage()];
             }
         }
 
@@ -536,13 +590,42 @@ class OwnerStatementController extends Controller
             fclose($handle);
         }
 
+        $import = OwnerPayoutImport::create([
+            'organization_id' => $organization->id,
+            'created_by' => $request->user()->id,
+            'imported' => $imported,
+            'duplicates' => $duplicates,
+            'skipped' => $skipped,
+            'errors' => $errors,
+        ]);
+
         Inertia::flash('toast', [
             'type' => $imported > 0 ? 'success' : 'warning',
             'message' => $imported.' payout'.($imported === 1 ? '' : 's').' imported'
+                .($duplicates > 0 ? ", {$duplicates} duplicate".($duplicates === 1 ? '' : 's') : '')
                 .($skipped > 0 ? ", {$skipped} skipped." : '.'),
         ]);
 
-        return back();
+        return redirect()->route('tenant.owner-statements.payouts.history', ['import' => $import->id]);
+    }
+
+    public function payoutImportErrors(Request $request, OwnerPayoutImport $import): StreamedResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($import->organization_id === $organization->id, 404);
+
+        return response()->streamDownload(function () use ($import): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['row', 'message']);
+
+            foreach ($import->errors ?? [] as $error) {
+                fputcsv($handle, [$error['row'], $error['message']]);
+            }
+
+            fclose($handle);
+        }, 'payout-import-errors-'.$import->id.'.csv', ['Content-Type' => 'text/csv']);
     }
 
     private function payoutFilters(Request $request): array
@@ -616,6 +699,7 @@ class OwnerStatementController extends Controller
             'branding' => app(StatementBrandingService::class)->forProperty($organization, null, true),
             'rows' => $reconciliation['rows'],
             'totals' => $reconciliation['totals'],
+            'ageing' => $reconciliation['ageing'],
         ])->download('owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf');
     }
 

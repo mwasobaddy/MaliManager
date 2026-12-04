@@ -7,6 +7,7 @@ use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
 use App\Models\OwnerPayout;
+use App\Models\OwnerPayoutImport;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
@@ -697,7 +698,9 @@ test('payout reconciliation shows variance and exports csv', function () {
             ->where('rows.0.variance', '6000.00')
             ->where('rows.0.status', 'unpaid')
             ->where('rows.0.payout_rows', fn ($rows) => count($rows) === 2)
-            ->where('rows.0.bucket', '90+'));
+            ->where('rows.0.bucket', '90+')
+            ->where('ageing.0.bucket', '90+')
+            ->where('ageing.0.variance', '6000.00'));
 
     $csv = $this->actingAs($owner)
         ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation.csv?year=2026&month=1'))
@@ -772,4 +775,62 @@ test('payout history filters and imports csv rows', function () {
 
     expect(OwnerPayout::query()->count())->toBe(2)
         ->and(OwnerPayout::query()->where('reference', 'PAY-250')->exists())->toBeTrue();
+
+    // Re-importing the same reference/amount must be flagged as a duplicate.
+    $this->actingAs($owner)
+        ->post(ownerStatementUrl($organization, '/owner-statements/payouts/import'), [
+            'file' => UploadedFile::fake()->createWithContent('payouts.csv', $csv),
+        ])
+        ->assertRedirect();
+
+    expect(OwnerPayout::query()->count())->toBe(2);
+
+    $import = OwnerPayoutImport::query()->latest('id')->firstOrFail();
+
+    expect($import->duplicates)->toBe(1)
+        ->and($import->skipped)->toBe(1)
+        ->and($import->errors)->toHaveCount(2);
+
+    $errors = $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/imports/'.$import->id.'/errors'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($errors)->toContain('Duplicate payout skipped.');
+});
+
+test('payout history paginates', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    for ($index = 1; $index <= 30; $index++) {
+        OwnerPayout::create([
+            'organization_id' => $organization->id,
+            'property_id' => $property->id,
+            'year' => 2026,
+            'month' => 1,
+            'currency' => 'KES',
+            'amount' => '100.00',
+            'method' => 'bank',
+            'reference' => 'PAY-'.$index,
+            'status' => OwnerPayout::STATUS_PAID,
+            'paid_on' => '2026-02-02',
+            'created_by' => $owner->id,
+        ]);
+    }
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/history?year=2026'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('payouts', 25)
+            ->where('pagination.current_page', 1)
+            ->where('pagination.last_page', 2)
+            ->where('pagination.total', 30));
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/history?year=2026&page=2'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('payouts', 5));
 });

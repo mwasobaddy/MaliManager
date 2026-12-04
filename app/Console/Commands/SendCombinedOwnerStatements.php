@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 class SendCombinedOwnerStatements extends Command
 {
-    protected $signature = 'statements:send-owner-combined-scheduled';
+    protected $signature = 'statements:send-owner-combined-scheduled {--dry-run : Show what would be queued without queueing}';
 
     protected $description = 'Queue last month combined owner statements for organizations whose send day is today';
 
@@ -70,7 +70,9 @@ class SendCombinedOwnerStatements extends Command
                     $cursor = $start;
 
                     while ($cursor->lessThanOrEqualTo($period)) {
-                        $queue->handle($organization, $cursor->year, $cursor->month);
+                        if (! $this->option('dry-run')) {
+                            $queue->handle($organization, $cursor->year, $cursor->month);
+                        }
                         $cursor = $cursor->addMonthNoOverflow();
                     }
 
@@ -78,7 +80,7 @@ class SendCombinedOwnerStatements extends Command
                 }
             });
 
-        $this->info("Scheduled combined owner statements queued for {$queuedOrganizations} organization(s).");
+        $this->info(($this->option('dry-run') ? '[dry run] ' : '')."Scheduled combined owner statements queued for {$queuedOrganizations} organization(s).");
 
         return self::SUCCESS;
     }

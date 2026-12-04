@@ -20,7 +20,7 @@ class OwnerPayoutReconciliationService extends Service
 
     /**
      * @param  array<int>  $propertyIds
-     * @return array{rows: list<array<string, string|int>>, totals: array<string, array<string, string>>}
+     * @return array{rows: list<array<string, string|int>>, totals: array<string, array<string, string>>, ageing: list<array{bucket: string, currency: string, variance: string}>}
      */
     public function forOrganization(
         Organization $organization,
@@ -46,6 +46,7 @@ class OwnerPayoutReconciliationService extends Service
 
         $rows = [];
         $totals = [];
+        $ageing = [];
 
         foreach ($properties as $property) {
             $statement = $this->statements->forProperty($organization, $property, $year, $month);
@@ -93,10 +94,14 @@ class OwnerPayoutReconciliationService extends Service
                 $totals[$sectionCurrency]['paid'] = bcadd($totals[$sectionCurrency]['paid'], $paid, 2);
                 $totals[$sectionCurrency]['pending'] = bcadd($totals[$sectionCurrency]['pending'], $pending, 2);
                 $totals[$sectionCurrency]['variance'] = bcadd($totals[$sectionCurrency]['variance'], $variance, 2);
+
+                $ageingKey = $bucket.'|'.$sectionCurrency;
+                $ageing[$ageingKey] ??= ['bucket' => $bucket, 'currency' => $sectionCurrency, 'variance' => '0.00'];
+                $ageing[$ageingKey]['variance'] = bcadd($ageing[$ageingKey]['variance'], $variance, 2);
             }
         }
 
-        return ['rows' => $rows, 'totals' => $totals];
+        return ['rows' => $rows, 'totals' => $totals, 'ageing' => array_values($ageing)];
     }
 
     /**

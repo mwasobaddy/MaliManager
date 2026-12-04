@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 
 class SendOwnerStatements extends Command
 {
-    protected $signature = 'statements:send-owner-scheduled';
+    protected $signature = 'statements:send-owner-scheduled {--dry-run : Show what would be queued without queueing}';
 
     protected $description = 'Queue last month owner statements for organizations whose send day is today';
 
@@ -72,7 +72,9 @@ class SendOwnerStatements extends Command
                                 ->exists();
 
                             if (! $exists) {
-                                $queue->handle($organization, $cursor->year, $cursor->month, [$property->id]);
+                                if (! $this->option('dry-run')) {
+                                    $queue->handle($organization, $cursor->year, $cursor->month, [$property->id]);
+                                }
                                 $didQueue = true;
                             }
 
@@ -88,7 +90,7 @@ class SendOwnerStatements extends Command
                 }
             });
 
-        $this->info("Scheduled owner statements queued for {$queuedOrganizations} organization(s).");
+        $this->info(($this->option('dry-run') ? '[dry run] ' : '')."Scheduled owner statements queued for {$queuedOrganizations} organization(s).");
 
         return self::SUCCESS;
     }

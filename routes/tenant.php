@@ -765,6 +765,10 @@ Route::middleware([
         Route::post('/owner-statements/payouts/import', [OwnerStatementController::class, 'importPayouts'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts.import');
+        Route::get('/owner-statements/payouts/imports/{import}/errors', [OwnerStatementController::class, 'payoutImportErrors'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('import')
+            ->name('tenant.owner-statements.payouts.import-errors');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

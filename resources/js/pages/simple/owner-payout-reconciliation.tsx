@@ -45,6 +45,7 @@ type Props = {
     period: { year: number; month: number; label: string };
     rows: Row[];
     totals: Totals;
+    ageing: Array<{ bucket: string; currency: string; variance: string }>;
     filters: { property: number | null; currency: string | null };
     properties: Array<{ id: number; name: string }>;
     currencies: string[];
@@ -54,6 +55,7 @@ export default function OwnerPayoutReconciliation({
     period,
     rows,
     totals,
+    ageing,
     filters,
     properties,
     currencies,
@@ -240,6 +242,34 @@ export default function OwnerPayoutReconciliation({
                         </CardContent>
                     </Card>
                 ))}
+
+                {ageing.length > 0 && (
+                    <Card>
+                        <CardContent className="space-y-2 pt-6">
+                            <h2 className="text-sm font-semibold">
+                                {t('owner.ageing_title')}
+                            </h2>
+                            <div className="divide-y divide-border rounded-lg border border-border text-sm">
+                                {ageing.map((bucket) => (
+                                    <div
+                                        key={`${bucket.bucket}-${bucket.currency}`}
+                                        className="flex justify-between gap-3 px-3 py-2"
+                                    >
+                                        <span>
+                                            {bucket.bucket} · {bucket.currency}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {formatMoney(
+                                                bucket.variance,
+                                                bucket.currency,
+                                            )}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
 
                 <div className="overflow-hidden rounded-xl border border-border bg-card">
                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">

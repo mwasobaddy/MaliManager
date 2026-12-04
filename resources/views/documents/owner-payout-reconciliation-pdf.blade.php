@@ -54,6 +54,20 @@
         </table>
     @endforeach
 
+    @if(count($ageing) > 0)
+        <h2>Unpaid ageing</h2>
+        <table class="rows">
+            <tr><th>Bucket</th><th>Currency</th><th>Variance</th></tr>
+            @foreach($ageing as $bucket)
+                <tr>
+                    <td>{{ $bucket['bucket'] }}</td>
+                    <td>{{ $bucket['currency'] }}</td>
+                    <td>{{ number_format((float) $bucket['variance'], 2) }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
     <h2>Detail</h2>
     <table class="rows">
         <tr><th>Property</th><th>Currency</th><th>Distribution</th><th>Paid</th><th>Pending</th><th>Variance</th><th>Status</th></tr>
