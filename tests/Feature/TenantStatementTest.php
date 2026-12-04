@@ -291,3 +291,103 @@ test('the scheduled command queues last month on the configured day', function (
         ->where('month', $previous->month)
         ->exists())->toBeTrue();
 });
+
+test('a statement carries the opening and closing balance from due-period allocation', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = statementOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = statementLease($organization, $owner, $tenant);
+    $lease->forceFill([
+        'starts_at' => '2025-12-01',
+        'rent_due_day' => 1,
+    ])->save();
+
+    Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '4000.00',
+        'currency' => 'KES',
+        'paid_on' => '2026-01-15',
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $statement = app(TenantStatementService::class)->forLease($lease, 2026, 1);
+
+    expect($statement['opening_balance'])->toBe('10000.00')
+        ->and($statement['charges_total'])->toBe('10000.00')
+        ->and($statement['paid_total'])->toBe('4000.00')
+        ->and($statement['closing_balance'])->toBe('16000.00')
+        ->and($statement['periods'])->toHaveCount(2)
+        ->and($statement['periods'][0]['due_date'])->toBe('2025-12-01')
+        ->and($statement['periods'][0]['paid'])->toBe('4000.00')
+        ->and($statement['periods'][0]['remaining'])->toBe('6000.00')
+        ->and($statement['periods'][0]['status'])->toBe('partial')
+        ->and($statement['periods'][1]['due_date'])->toBe('2026-01-01')
+        ->and($statement['periods'][1]['paid'])->toBe('0.00')
+        ->and($statement['periods'][1]['status'])->toBe('pending');
+});
+
+test('an overpayment shows as closing credit and still allocates the period', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = statementOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = statementLease($organization, $owner, $tenant);
+    $lease->forceFill([
+        'starts_at' => '2026-01-01',
+        'rent_due_day' => 1,
+    ])->save();
+
+    Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '12000.00',
+        'currency' => 'KES',
+        'paid_on' => '2026-01-02',
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $statement = app(TenantStatementService::class)->forLease($lease, 2026, 1);
+
+    expect($statement['opening_balance'])->toBe('0.00')
+        ->and($statement['closing_balance'])->toBe('0.00')
+        ->and($statement['closing_credit'])->toBe('2000.00')
+        ->and($statement['periods'][0]['status'])->toBe('paid')
+        ->and($statement['periods'][0]['remaining'])->toBe('0.00');
+});
+
+test('payments outside the month do not change the closing balance', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = statementOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = statementLease($organization, $owner, $tenant);
+    $lease->forceFill([
+        'starts_at' => '2026-01-01',
+        'rent_due_day' => 1,
+    ])->save();
+
+    Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '10000.00',
+        'currency' => 'KES',
+        'paid_on' => '2026-02-10',
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $statement = app(TenantStatementService::class)->forLease($lease, 2026, 1);
+
+    expect($statement['paid_total'])->toBe('0.00')
+        ->and($statement['closing_balance'])->toBe('10000.00');
+});

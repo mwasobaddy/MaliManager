@@ -10,12 +10,13 @@
         h2 { font-size: 13px; margin: 18px 0 6px; }
         .muted { color: #6B635A; }
         .totals { width: 100%; border-collapse: collapse; margin-top: 14px; }
-        .totals td { width: 33.33%; padding: 8px; background: #F5F2EB; border: 2px solid #FFFFFF; vertical-align: top; }
+        .totals td { width: 25%; padding: 8px; background: #F5F2EB; border: 2px solid #FFFFFF; vertical-align: top; }
         .label { color: #6B635A; font-size: 9px; text-transform: uppercase; }
         .value { font-size: 15px; font-weight: bold; margin-top: 3px; }
         table.rows { width: 100%; border-collapse: collapse; margin-top: 6px; }
         table.rows td { padding: 6px 4px; border-bottom: 1px solid #E7E1D6; vertical-align: top; }
-        table.rows td:last-child { text-align: right; }
+        table.rows td:not(:first-child) { text-align: right; }
+        table.rows th { text-align: right; }
         .footer { margin-top: 24px; color: #6B635A; font-size: 9px; }
     </style>
 </head>
@@ -26,9 +27,14 @@
 
     <table class="totals">
         <tr>
+            <td><span class="label">Opening balance</span><div class="value">{{ $currency }} {{ number_format((float) $opening_balance, 2) }}</div>
+                @if((float) $opening_credit > 0)<div class="muted">Credit {{ $currency }} {{ number_format((float) $opening_credit, 2) }}</div>@endif
+            </td>
             <td><span class="label">Charges</span><div class="value">{{ $currency }} {{ number_format((float) $charges_total, 2) }}</div></td>
             <td><span class="label">Paid</span><div class="value">{{ $currency }} {{ number_format((float) $paid_total, 2) }}</div></td>
-            <td><span class="label">Balance now</span><div class="value">{{ $currency }} {{ number_format((float) $balance_now, 2) }}</div></td>
+            <td><span class="label">Closing balance</span><div class="value">{{ $currency }} {{ number_format((float) $closing_balance, 2) }}</div>
+                @if((float) $closing_credit > 0)<div class="muted">Credit {{ $currency }} {{ number_format((float) $closing_credit, 2) }}</div>@endif
+            </td>
         </tr>
     </table>
 
@@ -50,6 +56,21 @@
                 <tr>
                     <td>{{ $payment['paid_on'] }} · {{ $payment['method'] }}{{ $payment['reference'] ? ' · '.$payment['reference'] : '' }}</td>
                     <td>{{ $payment['currency'] }} {{ number_format((float) $payment['amount'], 2) }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
+    @if(count($periods) > 0)
+        <h2>Rent periods</h2>
+        <table class="rows">
+            <tr><td><strong>Due</strong></td><td><strong>Expected</strong></td><td><strong>Paid</strong></td><td><strong>Remaining</strong></td></tr>
+            @foreach($periods as $period)
+                <tr>
+                    <td>{{ $period['due_date'] }}</td>
+                    <td>{{ $currency }} {{ number_format((float) $period['expected'], 2) }}</td>
+                    <td>{{ $currency }} {{ number_format((float) $period['paid'], 2) }}</td>
+                    <td>{{ $currency }} {{ number_format((float) $period['remaining'], 2) }}</td>
                 </tr>
             @endforeach
         </table>

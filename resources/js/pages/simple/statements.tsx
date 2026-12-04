@@ -29,8 +29,8 @@ type Statement = {
     unit_name: string | null;
     charges_total: string;
     paid_total: string;
-    balance_now: string;
-    credit: string;
+    closing_balance: string;
+    closing_credit: string;
     currency: string;
     plan: Plan | null;
     share_url: string;
@@ -238,15 +238,19 @@ export default function SimpleStatements({
                                         </p>
                                     </div>
                                     <span className="shrink-0 text-right font-semibold tabular-nums">
+                                        <span className="block text-[10px] font-normal text-muted-foreground">
+                                            {t('statement.closing')}
+                                        </span>
                                         {formatMoney(
-                                            statement.balance_now,
+                                            statement.closing_balance,
                                             statement.currency,
                                         )}
-                                        {Number(statement.credit) > 0 && (
+                                        {Number(statement.closing_credit) >
+                                            0 && (
                                             <span className="block text-[10px] font-normal text-status-success-fg">
                                                 Credit{' '}
                                                 {formatMoney(
-                                                    statement.credit,
+                                                    statement.closing_credit,
                                                     statement.currency,
                                                 )}
                                             </span>

@@ -315,6 +315,19 @@ cross-property tenant add, move-out, charges.
 - The Statements page shows the month's delivery log with status, channel,
   attempts, error and a Retry action for failed or skipped rows.
 
+## 0x. Phase 1x — due-period allocation and closing balances (landed)
+
+- `RentArrearsService::allocationFor()` walks due periods oldest-first and
+  applies received money to each. It returns per-period expected, paid,
+  remaining and status, plus advance and outstanding.
+- `balanceAt()` is the same view as of a date, so a statement can show a true
+  opening balance (day before the month), closing balance (month end) and a
+  credit when the tenancy is paid ahead.
+- Statements now show opening, charges, paid and closing, a rent-period table
+  with per-period status, and the same figures in the shared page and PDF.
+- Deposits are excluded from statement payments and balances: they are held,
+  not earned.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

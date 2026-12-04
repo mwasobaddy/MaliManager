@@ -29,7 +29,10 @@ class TenantStatementService extends Service
         $end = $start->endOfMonth();
         $currency = (string) ($lease->currency ?? 'KES');
 
-        $rent = $this->monthlyRent($lease);
+        $inSpan = ($lease->starts_at === null || $lease->starts_at->toImmutable()->startOfDay()->lessThanOrEqualTo($end))
+            && ($lease->ends_at === null || $lease->ends_at->toImmutable()->startOfDay()->greaterThanOrEqualTo($start));
+
+        $rent = $inSpan ? $this->monthlyRent($lease) : '0.00';
         $fixed = '0.00';
         $oneTime = [];
         $charges = '0.00';
@@ -39,8 +42,14 @@ class TenantStatementService extends Service
                 continue;
             }
 
+            if ($extra->created_at !== null && $extra->created_at->greaterThan($end)) {
+                continue;
+            }
+
             if ($extra->kind === 'fixed') {
-                $fixed = bcadd($fixed, number_format((float) $extra->amount, 2, '.', ''), 2);
+                if ($inSpan) {
+                    $fixed = bcadd($fixed, number_format((float) $extra->amount, 2, '.', ''), 2);
+                }
 
                 continue;
             }
@@ -62,6 +71,7 @@ class TenantStatementService extends Service
         $payments = Payment::query()
             ->where('lease_id', $lease->id)
             ->where('status', 'received')
+            ->where('type', '!=', 'deposit')
             ->whereBetween('paid_on', [$start->toDateString(), $end->toDateString()])
             ->orderBy('paid_on')
             ->orderBy('id')
@@ -84,6 +94,9 @@ class TenantStatementService extends Service
         $outstanding = (string) $balance['outstanding'];
         $credit = bccomp($outstanding, '0', 2) === -1 ? bcmul($outstanding, '-1', 2) : '0.00';
         $balanceNow = bccomp($outstanding, '0', 2) === -1 ? '0.00' : $outstanding;
+        $opening = $this->arrears->balanceAt($lease, $start->subDay()->endOfDay());
+        $closing = $this->arrears->balanceAt($lease, $end->endOfDay());
+        $allocation = $this->arrears->allocationFor($lease, $end->endOfDay());
         $plan = PaymentPlan::query()
             ->where('lease_id', $lease->id)
             ->whereIn('status', [PaymentPlan::STATUS_ACTIVE, PaymentPlan::STATUS_COMPLETED])
@@ -107,6 +120,11 @@ class TenantStatementService extends Service
             'paid_total' => $paid,
             'balance_now' => $balanceNow,
             'credit' => $credit,
+            'opening_balance' => $opening['outstanding'],
+            'opening_credit' => $opening['advance'],
+            'closing_balance' => $closing['outstanding'],
+            'closing_credit' => $closing['advance'],
+            'periods' => $allocation['periods'],
             'plan' => $plan !== null ? PaymentPlanPresenter::summary($plan) : null,
         ];
     }

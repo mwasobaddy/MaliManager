@@ -35,6 +35,17 @@ type Props = {
     paid_total: string;
     balance_now: string;
     credit: string;
+    opening_balance: string;
+    opening_credit: string;
+    closing_balance: string;
+    closing_credit: string;
+    periods: Array<{
+        due_date: string;
+        expected: string;
+        paid: string;
+        remaining: string;
+        status: string;
+    }>;
     plan: Plan | null;
     pdfUrl: string;
 };
@@ -51,8 +62,11 @@ export default function SharedStatement({
     charges_total,
     payments,
     paid_total,
-    balance_now,
-    credit,
+    opening_balance,
+    opening_credit,
+    closing_balance,
+    closing_credit,
+    periods,
     plan,
     pdfUrl,
 }: Props) {
@@ -98,7 +112,21 @@ export default function SharedStatement({
                         </p>
                     </header>
 
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-4">
+                        <div className="rounded-lg bg-muted/50 p-3">
+                            <p className="text-xs text-muted-foreground">
+                                {t('statement.opening')}
+                            </p>
+                            <p className="mt-1 text-lg font-semibold tabular-nums">
+                                {formatMoney(opening_balance, currency)}
+                            </p>
+                            {Number(opening_credit) > 0 && (
+                                <p className="mt-1 text-xs text-status-success-fg">
+                                    Credit{' '}
+                                    {formatMoney(opening_credit, currency)}
+                                </p>
+                            )}
+                        </div>
                         <div className="rounded-lg bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">
                                 {t('statement.charges')}
@@ -117,14 +145,15 @@ export default function SharedStatement({
                         </div>
                         <div className="rounded-lg bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">
-                                {t('statement.balance')}
+                                {t('statement.closing')}
                             </p>
                             <p className="mt-1 text-lg font-semibold tabular-nums">
-                                {formatMoney(balance_now, currency)}
+                                {formatMoney(closing_balance, currency)}
                             </p>
-                            {Number(credit) > 0 && (
+                            {Number(closing_credit) > 0 && (
                                 <p className="mt-1 text-xs text-status-success-fg">
-                                    Credit {formatMoney(credit, currency)}
+                                    Credit{' '}
+                                    {formatMoney(closing_credit, currency)}
                                 </p>
                             )}
                         </div>
@@ -193,6 +222,47 @@ export default function SharedStatement({
                                 </div>
                             ))}
                         </div>
+                    )}
+
+                    {periods.length > 0 && (
+                        <>
+                            <h2 className="mt-6 mb-2 text-sm font-semibold">
+                                {t('statement.periods')}
+                            </h2>
+                            <div className="divide-y divide-border rounded-lg border border-border text-sm">
+                                <div className="grid grid-cols-[1fr_auto_auto_auto] gap-2 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
+                                    <span>{t('statement.due')}</span>
+                                    <span>{t('statement.expected')}</span>
+                                    <span>{t('statement.paid')}</span>
+                                    <span>{t('statement.remaining')}</span>
+                                </div>
+                                {periods.map((period) => (
+                                    <div
+                                        key={period.due_date}
+                                        className="grid grid-cols-[1fr_auto_auto_auto] gap-2 px-3 py-2"
+                                    >
+                                        <span className="whitespace-nowrap">
+                                            {period.due_date}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {formatMoney(
+                                                period.expected,
+                                                currency,
+                                            )}
+                                        </span>
+                                        <span className="text-status-success-fg tabular-nums">
+                                            {formatMoney(period.paid, currency)}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {formatMoney(
+                                                period.remaining,
+                                                currency,
+                                            )}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
                     )}
 
                     {plan && (

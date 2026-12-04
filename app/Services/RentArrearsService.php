@@ -110,7 +110,7 @@ class RentArrearsService extends Service
      *
      * @param  list<CarbonImmutable>  $dueDates
      */
-    private function expectedUtility(Lease $lease, array $dueDates): string
+    private function expectedUtility(Lease $lease, array $dueDates, ?CarbonImmutable $asOf = null): string
     {
         $extras = $lease->relationLoaded('additionalCharges')
             ? $lease->additionalCharges
@@ -127,7 +127,8 @@ class RentArrearsService extends Service
             $amount = number_format((float) $extra->amount, 2, '.', '');
 
             if ($extra->kind === 'one_time') {
-                if ($extra->consumed_at === null) {
+                if ($extra->consumed_at === null
+                    && ($asOf === null || $extra->created_at === null || ! $extra->created_at->toImmutable()->greaterThan($asOf))) {
                     $total = bcadd($total, $amount, 2);
                 }
 
@@ -144,6 +145,86 @@ class RentArrearsService extends Service
         }
 
         return $total;
+    }
+
+    /**
+     * Allocate received money across due periods, oldest first. This is a
+     * view over the same expected-vs-paid arithmetic, used by statements to
+     * show opening/closing balances and per-period remaining amounts.
+     *
+     * @return array{periods: list<array{due_date: string, expected: string, paid: string, remaining: string, status: string}>, expected_total: string, paid_total: string, allocated_total: string, advance: string, outstanding: string}
+     */
+    public function allocationFor(Lease $lease, ?CarbonImmutable $until = null): array
+    {
+        $dueDates = $this->dueDates($lease, $until);
+        $rates = $this->ratesForLease($lease);
+        $periods = [];
+
+        foreach ($dueDates as $due) {
+            $periods[] = [
+                'due_date' => $due->toDateString(),
+                'expected' => $this->rateFor($rates, $due, $lease),
+            ];
+        }
+
+        $utility = $this->expectedUtility($lease, $dueDates, $until);
+
+        if ($periods !== [] && bccomp($utility, '0', 2) === 1) {
+            $periods[0]['expected'] = bcadd($periods[0]['expected'], $utility, 2);
+        }
+
+        $expected = '0.00';
+        foreach ($periods as $period) {
+            $expected = bcadd($expected, $period['expected'], 2);
+        }
+
+        $paid = number_format((float) $lease->payments()
+            ->where('status', 'received')
+            ->where('type', '!=', 'deposit')
+            ->when($until !== null, fn ($query) => $query->whereDate('paid_on', '<=', $until->toDateString()))
+            ->sum('amount'), 2, '.', '');
+        $remainingPaid = $paid;
+        $allocated = '0.00';
+
+        foreach ($periods as $index => $period) {
+            $applied = bccomp($remainingPaid, $period['expected'], 2) === -1
+                ? $remainingPaid
+                : $period['expected'];
+
+            $left = bcsub($period['expected'], $applied, 2);
+            $periods[$index]['paid'] = $applied;
+            $periods[$index]['remaining'] = $left;
+            $periods[$index]['status'] = bccomp($left, '0', 2) === 0
+                ? 'paid'
+                : (bccomp($applied, '0', 2) === 1 ? 'partial' : 'pending');
+
+            $remainingPaid = bcsub($remainingPaid, $applied, 2);
+            $allocated = bcadd($allocated, $applied, 2);
+        }
+
+        return [
+            'periods' => $periods,
+            'expected_total' => $expected,
+            'paid_total' => $paid,
+            'allocated_total' => $allocated,
+            'advance' => bccomp($remainingPaid, '0', 2) === 1 ? $remainingPaid : '0.00',
+            'outstanding' => bcsub($expected, $allocated, 2),
+        ];
+    }
+
+    /**
+     * @return array{expected: string, paid: string, outstanding: string, advance: string}
+     */
+    public function balanceAt(Lease $lease, CarbonImmutable $asOf): array
+    {
+        $allocation = $this->allocationFor($lease, $asOf->endOfDay());
+
+        return [
+            'expected' => $allocation['expected_total'],
+            'paid' => $allocation['paid_total'],
+            'outstanding' => $allocation['outstanding'],
+            'advance' => $allocation['advance'],
+        ];
     }
 
     /**
@@ -404,13 +485,13 @@ class RentArrearsService extends Service
      *
      * @return list<CarbonImmutable>
      */
-    private function dueDates(Lease $lease): array
+    private function dueDates(Lease $lease, ?CarbonImmutable $until = null): array
     {
         if ($lease->starts_at === null) {
             return [];
         }
 
-        $today = now()->toImmutable()->startOfDay();
+        $today = $until ?? now()->toImmutable()->startOfDay();
 
         // A lease stops accruing at its end: periods on or past the end
         // date belong to nobody.
