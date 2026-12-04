@@ -391,6 +391,9 @@ Route::middleware([
             // otherwise swallow `export` as a lease id.
             Route::get('/{property:slug}/leases/export', [LeaseController::class, 'export'])
                 ->name('tenant.leases.export');
+            Route::get('/{property:slug}/leases/{lease}/schedule.pdf', [LeaseController::class, 'schedulePdf'])
+                ->whereNumber('lease')
+                ->name('tenant.leases.schedule-pdf');
             // Registered before /{lease}/remind: an unconstrained {lease}
             // would otherwise swallow remind-bulk as a lease id.
             Route::post('/{property:slug}/leases/remind-bulk', [LeaseController::class, 'remindBulk'])

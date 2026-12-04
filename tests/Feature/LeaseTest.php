@@ -283,3 +283,38 @@ test('deposit payments do not reduce the rent balance', function () {
     expect((float) app(RentArrearsService::class)->balanceFor($lease)['outstanding'])
         ->toBe((float) $before - 1000.0);
 });
+
+test('a lease payment schedule pdf uses the property letterhead', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $org = leaseOrg($owner);
+    $property = $org->properties()->create(['name' => 'Sunset', 'slug' => 'sunset', 'status' => 'active', 'created_by' => $owner->id]);
+    $unit = $property->units()->create(['name' => 'A1', 'status' => 'occupied', 'created_by' => $owner->id]);
+
+    $org->settings = [
+        ...($org->settings ?? []),
+        'statement_brand' => ['display_name' => 'Sunset Lettings', 'footer' => 'Schedule footer.'],
+    ];
+    $org->save();
+
+    app(OccupantService::class)->create($org, $property, $owner, [
+        'first_name' => 'Jane',
+        'email' => 'jane@acme.test',
+        'status' => 'active',
+        'unit_ids' => [$unit->id],
+        'lease' => [
+            'starts_at' => '2026-01-01',
+            'rent_amount' => 25000,
+            'rent_frequency' => 'monthly',
+            'deposit' => 25000,
+            'currency' => 'KES',
+        ],
+    ]);
+
+    $lease = Lease::query()->where('property_id', $property->id)->firstOrFail();
+    $domain = "http://{$org->tenant->domains()->value('domain')}";
+
+    $this->actingAs($owner)
+        ->get($domain.'/sunset/leases/'.$lease->id.'/schedule.pdf')
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

@@ -547,6 +547,11 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1t. Phase 2t — lease payment schedule PDF (landed)
+
+- Lease view offers a letterheaded payment schedule PDF for the next 12
+  due dates, using the current rent.
+
 ## 1s. Phase 2s — receipt history pagination (landed)
 
 - Tenant portal rentals and payments pages paginate receipts at 20, so

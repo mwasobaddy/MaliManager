@@ -69,6 +69,7 @@ import {
     remind as remindLease,
     remindBulk as remindBulkLeases,
     renewalSuggestion,
+    schedulePdf as leaseSchedulePdf,
 } from '@/routes/tenant/leases';
 import {
     bulkStore as bulkStoreExtra,
@@ -1423,6 +1424,25 @@ export default function LeasesIndex({
                                     </a>
                                 </Button>
                             )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                asChild
+                            >
+                                <a
+                                    href={
+                                        leaseSchedulePdf({
+                                            property: propertySlug,
+                                            lease: viewedLease.id,
+                                        }).url
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    Payment schedule
+                                </a>
+                            </Button>
                             {canRemind && viewedLease.is_overdue && (
                                 <Button
                                     type="button"

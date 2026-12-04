@@ -29,8 +29,10 @@ use App\Services\AiRenewalService;
 use App\Services\OccupantService;
 use App\Services\RentArrearsService;
 use App\Services\StaffService;
+use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
 use App\Support\UtilityBilling;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -375,6 +377,53 @@ class LeaseController extends Controller
                 'created_at' => $moveOutNotice->created_at?->toDateString(),
             ],
         ];
+    }
+
+    public function schedulePdf(Request $request, Property $property, Lease $lease): \Illuminate\Http\Response
+    {
+        $this->authorizePropertyAccess($request, $property);
+        abort_if($lease->property_id !== $property->id, 404);
+
+        $property->loadMissing('organization');
+        $lease->loadMissing(['person', 'unit']);
+
+        $rows = [];
+        $cursor = ($lease->starts_at?->toImmutable() ?? now()->toImmutable())->startOfMonth();
+        $today = now()->toImmutable()->startOfMonth();
+
+        if ($cursor->lessThan($today)) {
+            $cursor = $today;
+        }
+
+        for ($index = 0; $index < 12; $index++) {
+            $due = $cursor->setDay(min($lease->dueDay(), $cursor->daysInMonth));
+            $amount = number_format((float) ($lease->rent_amount ?? 0), 2, '.', '');
+            $rows[] = [
+                'due_on' => $due->toDateString(),
+                'amount' => $amount,
+            ];
+            $cursor = $cursor->addMonthNoOverflow();
+        }
+
+        $branding = $property->organization !== null
+            ? app(StatementBrandingService::class)->forProperty($property->organization, $property, true)
+            : null;
+
+        return Pdf::loadView('documents.payment-schedule-pdf', [
+            'branding' => $branding,
+            'property' => $property->only('id', 'name', 'address', 'city'),
+            'lease' => [
+                'tenant_name' => $lease->person?->full_name ?? '—',
+                'unit_name' => $lease->unit?->name,
+                'rent_amount' => $lease->rent_amount,
+                'rent_frequency' => $lease->rent_frequency,
+                'currency' => $lease->currency ?? 'KES',
+                'starts_at' => $lease->starts_at?->toDateString(),
+                'ends_at' => $lease->ends_at?->toDateString(),
+            ],
+            'rows' => $rows,
+            'generated_at' => now()->toDateString(),
+        ])->download('payment-schedule-'.$lease->id.'.pdf');
     }
 
     private function authorizePropertyAccess(Request $request, Property $property): void
