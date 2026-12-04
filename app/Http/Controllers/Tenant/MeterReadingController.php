@@ -67,32 +67,31 @@ class MeterReadingController extends Controller
         abort_if($organization === null, 404);
 
         $payload = $service->payload($request->user(), $organization);
-        $name = $request->string('name')->toString() ?: 'Water';
 
-        return response()->streamDownload(function () use ($payload, $name): void {
+        return response()->streamDownload(function () use ($payload): void {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['unit_id', 'lease_id', 'unit', 'property', 'previous_reading', 'current_reading', 'rate', 'is_reset']);
+            fputcsv($out, ['service', 'unit_id', 'lease_id', 'unit', 'property', 'previous_reading', 'current_reading', 'rate', 'is_reset']);
 
             foreach ($payload['units'] as $unit) {
-                $serviceRow = collect($payload['property_services'][$unit['property_id']] ?? [])
-                    ->firstWhere('name', $name);
+                foreach ($payload['property_services'][$unit['property_id']] ?? [] as $serviceRow) {
+                    if (! $serviceRow['is_active']) {
+                        continue;
+                    }
 
-                if ($serviceRow === null || ! $serviceRow['is_active']) {
-                    continue;
+                    $last = $unit['last_readings'][$serviceRow['name']] ?? null;
+
+                    fputcsv($out, [
+                        $serviceRow['name'],
+                        $unit['unit_id'],
+                        $unit['lease_id'],
+                        $unit['unit_name'],
+                        $unit['property_name'],
+                        $last['current_reading'] ?? '0.00',
+                        '',
+                        $last['rate'] ?? $serviceRow['default_rate'],
+                        '0',
+                    ]);
                 }
-
-                $last = $unit['last_readings'][$name] ?? null;
-
-                fputcsv($out, [
-                    $unit['unit_id'],
-                    $unit['lease_id'],
-                    $unit['unit_name'],
-                    $unit['property_name'],
-                    $last['current_reading'] ?? '0.00',
-                    '',
-                    $last['rate'] ?? $serviceRow['default_rate'],
-                    '0',
-                ]);
             }
 
             fclose($out);
@@ -112,6 +111,11 @@ class MeterReadingController extends Controller
         $required = ['unit_id', 'lease_id', 'current_reading', 'rate'];
 
         abort_if(array_diff($required, $header) !== [], 422, 'The CSV needs unit_id, lease_id, current_reading and rate columns.');
+        abort_if(
+            ! in_array('service', $header, true) && ! filled($request->validated()['name'] ?? null),
+            422,
+            'Add a service column or choose a service before importing.',
+        );
 
         $rows = [];
         $line = 1;
@@ -129,6 +133,7 @@ class MeterReadingController extends Controller
                 'lease_id' => (int) $row['lease_id'],
                 'current_reading' => trim((string) $row['current_reading']),
                 'rate' => trim((string) $row['rate']),
+                'name' => trim((string) ($row['service'] ?? '')),
                 'is_reset' => in_array(strtolower(trim((string) ($row['is_reset'] ?? ''))), ['1', 'yes', 'true'], true),
             ];
         }
@@ -144,20 +149,23 @@ class MeterReadingController extends Controller
         $result = $import->handle(
             $request->user(),
             $organization,
-            $request->validated()['name'],
+            (string) ($request->validated()['name'] ?? ''),
             $request->validated()['read_on'],
             $rows,
         );
 
         if ($result['errors'] !== []) {
             Inertia::flash('import_errors', $result['errors']);
+        }
 
+        if ($result['created'] === 0) {
             return back();
         }
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => "{$result['created']} reading".($result['created'] === 1 ? '' : 's').' imported.',
+            'message' => "{$result['created']} reading".($result['created'] === 1 ? '' : 's').' imported'
+                .($result['errors'] !== [] ? ', some rows need attention.' : '.'),
         ]);
 
         return redirect()->route('tenant.meter-readings.index');

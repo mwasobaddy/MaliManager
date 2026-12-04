@@ -401,13 +401,7 @@ export default function SimpleMeterReadings({
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                         <Button asChild size="sm" variant="outline">
-                            <a
-                                href={
-                                    meterRoutes.template({
-                                        query: { name: service },
-                                    }).url
-                                }
-                            >
+                            <a href={meterRoutes.template().url}>
                                 <ArrowLeft className="size-4 rotate-90" />
                                 {t('meter.download_template')}
                             </a>

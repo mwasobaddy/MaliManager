@@ -19,7 +19,7 @@ class ImportMeterReadingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:64'],
+            'name' => ['nullable', 'string', 'max:64'],
             'read_on' => ['required', 'date'],
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
         ];

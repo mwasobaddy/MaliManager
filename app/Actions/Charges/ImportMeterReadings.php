@@ -12,30 +12,38 @@ use App\Services\Service;
 use App\Services\StaffService;
 
 /**
- * Validate a pasted/uploaded meter round before creating anything. Rows
- * that fail are reported together so the owner can fix the file and retry.
+ * Validate a pasted/uploaded meter round before creating anything. Valid
+ * rows are imported even when others fail; failures come back together so
+ * the owner can fix those rows and retry.
  */
 class ImportMeterReadings extends Service
 {
     public function __construct(private RecordMeterReadings $record) {}
 
     /**
-     * @param  array<int, array{unit_id: int, lease_id: int, current_reading: string, rate: string, is_reset?: bool}>  $rows
+     * @param  array<int, array{unit_id: int, lease_id: int, current_reading: string, rate: string, name?: string, is_reset?: bool}>  $rows
      * @return array{created: int, errors: list<string>}
      */
     public function handle(
         User $actor,
         Organization $organization,
-        string $name,
+        string $defaultName,
         string $readOn,
         array $rows,
     ): array {
         $errors = [];
-        $valid = [];
+        $validByService = [];
         $seen = [];
 
         foreach ($rows as $index => $row) {
             $line = $index + 1;
+            $name = trim((string) ($row['name'] ?? '')) ?: trim($defaultName);
+
+            if ($name === '') {
+                $errors[] = "Row {$line}: no service name.";
+
+                continue;
+            }
 
             $lease = Lease::query()
                 ->where('organization_id', $organization->id)
@@ -96,25 +104,25 @@ class ImportMeterReadings extends Service
                 continue;
             }
 
-            $valid[] = [
+            $validByService[$name][] = [
                 'unit_id' => (int) $row['unit_id'],
-                'lease_id' => (int) $row['lease_id'],
+                'lease_id' => (int) $lease->id,
                 'current_reading' => $current,
                 'rate' => $rate,
                 'is_reset' => $isReset,
             ];
         }
 
-        if ($errors !== []) {
-            return ['created' => 0, 'errors' => $errors];
+        $created = 0;
+
+        foreach ($validByService as $name => $validRows) {
+            try {
+                $created += $this->record->handle($actor, $organization, $name, $readOn, $validRows);
+            } catch (\Throwable $exception) {
+                $errors[] = "{$name}: ".$exception->getMessage();
+            }
         }
 
-        try {
-            $created = $this->record->handle($actor, $organization, $name, $readOn, $valid);
-        } catch (\Throwable $exception) {
-            return ['created' => 0, 'errors' => [$exception->getMessage()]];
-        }
-
-        return ['created' => $created, 'errors' => []];
+        return ['created' => $created, 'errors' => $errors];
     }
 }

@@ -547,6 +547,12 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1x. Phase 2x — multi-service meter CSV import (landed)
+
+- Meter CSV templates list every active service with a `service` column.
+- Import validates each row independently, creates the valid rows and
+  reports the failed rows by line and service instead of rejecting the file.
+
 ## 1w. Phase 2w — C2B re-registration on provisioning (landed)
 
 - Enterprise custom-domain provisioning re-registers C2B callback URLs

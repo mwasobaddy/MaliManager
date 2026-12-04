@@ -457,3 +457,51 @@ test('a property override can deactivate a meter service', function () {
             ->where('property_services.'.$property->id, fn ($rows) => collect($rows)
                 ->firstWhere('name', 'Water')['is_active'] === false));
 });
+
+test('a multi-service csv imports valid rows and reports partial failures', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $water = MeterService::where('organization_id', $organization->id)->where('name', 'Water')->firstOrFail();
+    $electricity = MeterService::where('organization_id', $organization->id)->where('name', 'Electricity')->firstOrFail();
+
+    $csv = "service,unit_id,lease_id,current_reading,rate,is_reset\n"
+        ."Water,{$unit->id},{$lease->id},100.00,50.00,0\n"
+        ."Electricity,{$unit->id},{$lease->id},200.00,20.00,0\n"
+        ."Water,{$unit->id},{$lease->id},90.00,50.00,0\n";
+
+    $response = $this->actingAs($owner)
+        ->post(meterRoundUrl($organization, '/meter-readings/import'), [
+            'name' => 'Water',
+            'read_on' => '2026-01-15',
+            'file' => UploadedFile::fake()->createWithContent('round.csv', $csv),
+        ])
+        ->assertRedirect();
+
+    $response->assertSessionHas('inertia.flash_data', fn (array $flash) => str_contains(
+        (string) ($flash['import_errors'][0] ?? ''),
+        'Water',
+    ));
+
+    expect(MeterReading::query()->where('name', 'Water')->count())->toBe(1)
+        ->and(MeterReading::query()->where('name', 'Electricity')->count())->toBe(1);
+});
+
+test('the meter csv template includes every active service', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $response = $this->actingAs($owner)
+        ->get(meterRoundUrl($organization, '/meter-readings/template'))
+        ->assertOk();
+
+    $csv = $response->streamedContent();
+
+    expect($csv)->toContain('service,unit_id,lease_id')
+        ->and($csv)->toContain('Water')
+        ->and($csv)->toContain('Electricity');
+});
