@@ -23,6 +23,7 @@ use App\Http\Controllers\Tenant\LeaseAdditionalChargeController;
 use App\Http\Controllers\Tenant\LeaseController;
 use App\Http\Controllers\Tenant\MaintenanceController;
 use App\Http\Controllers\Tenant\MaintenanceNoteController;
+use App\Http\Controllers\Tenant\MeterReadingController;
 use App\Http\Controllers\Tenant\MoveOutNoticeController;
 use App\Http\Controllers\Tenant\MpesaCallbackController;
 use App\Http\Controllers\Tenant\NotificationController;
@@ -152,6 +153,13 @@ Route::middleware([
             Route::delete('/charges/{leaseAdditionalCharge}', [SimpleChargeController::class, 'destroy'])
                 ->whereNumber('leaseAdditionalCharge')
                 ->name('tenant.charges.destroy');
+        });
+
+        Route::middleware('sub-permission:lease.manage')->group(function () {
+            Route::get('/meter-readings', [MeterReadingController::class, 'index'])
+                ->name('tenant.meter-readings.index');
+            Route::post('/meter-readings', [MeterReadingController::class, 'store'])
+                ->name('tenant.meter-readings.store');
         });
 
         // Owner-created instalment plan for a lease's outstanding balance.
@@ -286,8 +294,6 @@ Route::middleware([
                 Route::put('/utilities/metering', [UtilityReadingController::class, 'updateMetering'])
                     ->name('tenant.utilities.metering.update');
             });
-            // Retired `/meter-readings` URLs keep working for bookmarks.
-            Route::redirect('/meter-readings', '/utilities', 301);
         });
 
         Route::put('/units/{unit}', [UnitController::class, 'update'])

@@ -1,5 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    Gauge,
+    Pause,
+    Pencil,
+    Play,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
 import { SimpleEditChargeSheet } from '@/components/simple-edit-charge-sheet';
 import type { SimpleChargeRow } from '@/components/simple-edit-charge-sheet';
@@ -13,6 +21,7 @@ import {
     destroy as destroyCharge,
     update as updateCharge,
 } from '@/routes/tenant/charges';
+import { index as meterIndex } from '@/routes/tenant/meter-readings';
 
 type Props = {
     charges: SimpleChargeRow[];
@@ -65,12 +74,20 @@ export default function SimpleCharges({ charges }: Props) {
                                 {t('charges.subtitle')}
                             </p>
                         </div>
-                        <Button asChild>
-                            <Link href={`${overviewIndex().url}?charge=1`}>
-                                <Plus className="size-4" />
-                                {t('charges.add_charge')}
-                            </Link>
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={meterIndex()}>
+                                    <Gauge className="size-4" />
+                                    {t('meter.title')}
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={`${overviewIndex().url}?charge=1`}>
+                                    <Plus className="size-4" />
+                                    {t('charges.add_charge')}
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
                 </div>
 

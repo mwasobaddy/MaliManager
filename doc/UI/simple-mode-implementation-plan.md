@@ -249,6 +249,18 @@ cross-property tenant add, move-out, charges.
   payments recorded since the plan was created, so the schedule cannot drift
   or stay completed after money is removed.
 
+## 0r. Phase 1r — bulk meter round and reading history (landed)
+
+- `/meter-readings` is a Simple meter round: pick a service and date, then
+  enter the current reading for any number of units. Previous readings come
+  from the last saved reading, so continuity is server-owned.
+- Each row creates the usual one-time lease extra plus a `meter_readings`
+  row with previous, current, consumption, rate, amount and the charge link.
+- The same page shows a reading history with month navigation and a unit
+  filter; the charges page links to it.
+- Duplicate readings for the same lease, service and date are refused, and a
+  caretaker can only read units in their delegated properties.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
