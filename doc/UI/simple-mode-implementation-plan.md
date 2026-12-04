@@ -547,6 +547,11 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1v. Phase 2v — per-property meter active flag (landed)
+
+- Meter service overrides can now set `is_active`, so a property can switch
+  a service off without disabling it organization-wide.
+
 ## 1u. Phase 2u — bank reconciliation hardening (landed)
 
 - Bank matching tolerates up to 1% amount drift (minimum 1.00) and scores

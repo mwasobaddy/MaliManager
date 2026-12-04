@@ -110,6 +110,7 @@ class MeterReadingService extends Service
                         ...$service,
                         'unit_of_measure' => $override?->unit_of_measure ?: $service['unit_of_measure'],
                         'default_rate' => $override?->default_rate ?? $service['default_rate'],
+                        'is_active' => $override?->is_active ?? $service['is_active'],
                     ];
                 })->values()->all();
 
@@ -183,6 +184,7 @@ class MeterReadingService extends Service
                 'meter_service_id' => $override->meter_service_id,
                 'unit_of_measure' => $override->unit_of_measure,
                 'default_rate' => $override->default_rate,
+                'is_active' => $override->is_active,
             ])->values()->all(),
             'filters' => ['unit_id' => $unitId],
             'can_manage_services' => $user->isOwnerOf($organization)

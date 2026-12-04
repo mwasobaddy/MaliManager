@@ -412,6 +412,7 @@ return [
     'meter.property_overrides' => 'Mipangilio ya nyumba',
     'meter.override_hint' => 'Acha nafasi tupu kurithi mpangilio wa shirika.',
     'meter.inherit' => 'Rithi',
+    'meter.active' => 'Hai',
     'meter.save_overrides' => 'Hifadhi mipangilio',
     'meter.download_template' => 'Kiolezo cha CSV',
     'meter.import_csv' => 'Ingiza CSV',

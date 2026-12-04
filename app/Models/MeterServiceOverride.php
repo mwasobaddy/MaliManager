@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $meter_service_id
  * @property string|null $unit_of_measure
  * @property string|null $default_rate
+ * @property bool|null $is_active
  */
 class MeterServiceOverride extends Model
 {
@@ -24,12 +25,14 @@ class MeterServiceOverride extends Model
         'meter_service_id',
         'unit_of_measure',
         'default_rate',
+        'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'default_rate' => 'decimal:2',
+            'is_active' => 'boolean',
         ];
     }
 

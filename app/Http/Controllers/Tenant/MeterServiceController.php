@@ -62,13 +62,16 @@ class MeterServiceController extends Controller
             $rate = isset($row['default_rate']) && $row['default_rate'] !== ''
                 ? number_format((float) $row['default_rate'], 2, '.', '')
                 : null;
+            $active = array_key_exists('is_active', $row) && $row['is_active'] !== null
+                ? (bool) $row['is_active']
+                : null;
 
             $override = MeterServiceOverride::query()
                 ->where('property_id', $property->id)
                 ->where('meter_service_id', $service->id)
                 ->first();
 
-            if ($unit === null && $rate === null) {
+            if ($unit === null && $rate === null && $active === null) {
                 $override?->delete();
 
                 continue;
@@ -80,6 +83,7 @@ class MeterServiceController extends Controller
                     'organization_id' => $organization->id,
                     'unit_of_measure' => $unit,
                     'default_rate' => $rate,
+                    'is_active' => $active,
                 ],
             );
         }

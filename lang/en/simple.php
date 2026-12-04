@@ -412,6 +412,7 @@ return [
     'meter.property_overrides' => 'Property overrides',
     'meter.override_hint' => 'Leave a field blank to inherit the organization default.',
     'meter.inherit' => 'Inherit',
+    'meter.active' => 'Active',
     'meter.save_overrides' => 'Save overrides',
     'meter.download_template' => 'CSV template',
     'meter.import_csv' => 'Import CSV',

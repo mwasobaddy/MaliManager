@@ -71,6 +71,7 @@ type OverrideRow = {
     name: string;
     unit_of_measure: string;
     default_rate: string;
+    is_active: boolean;
 };
 
 type PropertyOption = { id: number; name: string };
@@ -90,6 +91,7 @@ type Props = {
         meter_service_id: number;
         unit_of_measure: string | null;
         default_rate: string | null;
+        is_active: boolean | null;
     }>;
     filters: { unit_id: number | null };
     can_record: boolean;
@@ -129,6 +131,7 @@ function buildOverrideRows(
             name: row.name,
             unit_of_measure: override?.unit_of_measure ?? '',
             default_rate: override?.default_rate ?? '',
+            is_active: override?.is_active ?? row.is_active,
         };
     });
 }
@@ -353,6 +356,7 @@ export default function SimpleMeterReadings({
                         meter_service_id: row.meter_service_id,
                         unit_of_measure: row.unit_of_measure || null,
                         default_rate: row.default_rate || null,
+                        is_active: row.is_active,
                     })),
             },
             { preserveScroll: true },
@@ -784,7 +788,7 @@ export default function SimpleMeterReadings({
                                     {overrideRows.map((row, index) => (
                                         <div
                                             key={row.meter_service_id}
-                                            className="grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1fr_1fr_1fr]"
+                                            className="grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
                                         >
                                             <p className="flex items-center text-sm font-medium">
                                                 {row.name}
@@ -834,6 +838,35 @@ export default function SimpleMeterReadings({
                                                     )
                                                 }
                                             />
+                                            <label className="flex items-center gap-2 text-xs">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={row.is_active}
+                                                    onChange={(event) =>
+                                                        setOverrideRows(
+                                                            (current) =>
+                                                                current.map(
+                                                                    (
+                                                                        item,
+                                                                        i,
+                                                                    ) =>
+                                                                        i ===
+                                                                        index
+                                                                            ? {
+                                                                                  ...item,
+                                                                                  is_active:
+                                                                                      event
+                                                                                          .target
+                                                                                          .checked,
+                                                                              }
+                                                                            : item,
+                                                                ),
+                                                        )
+                                                    }
+                                                    className="size-4 accent-primary"
+                                                />
+                                                {t('meter.active')}
+                                            </label>
                                         </div>
                                     ))}
                                 </div>

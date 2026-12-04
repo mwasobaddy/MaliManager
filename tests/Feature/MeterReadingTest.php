@@ -430,3 +430,30 @@ test('a csv import creates readings and reports row errors', function () {
 
     expect(MeterReading::count())->toBe(1);
 });
+
+test('a property override can deactivate a meter service', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+    $water = MeterService::where('organization_id', $organization->id)->where('name', 'Water')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(meterRoundUrl($organization, '/meter-services/overrides'), [
+            'property_id' => $property->id,
+            'services' => [[
+                'meter_service_id' => $water->id,
+                'unit_of_measure' => null,
+                'default_rate' => null,
+                'is_active' => false,
+            ]],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($owner)
+        ->get(meterRoundUrl($organization, '/meter-readings'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('property_services.'.$property->id, fn ($rows) => collect($rows)
+                ->firstWhere('name', 'Water')['is_active'] === false));
+});
