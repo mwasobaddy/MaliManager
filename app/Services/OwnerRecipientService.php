@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Property;
 
@@ -48,7 +49,7 @@ class OwnerRecipientService extends Service
 
     /**
      * @param  array<int>  $propertyIds
-     * @return array{organization: list<array{channel: string, address: string}>, properties: list<array{id: int, name: string, raw: list<string>, effective: list<array{channel: string, address: string}>, management_fee_percent: string, terms: array<string, mixed>}>}
+     * @return array{organization: list<array{channel: string, address: string}>, properties: list<array{id: int, name: string, raw: list<string>, effective: list<array{channel: string, address: string}>, management_fee_percent: string, terms: array<string, mixed>, currencies: list<string>}>}
      */
     public function optionsFor(Organization $organization, array $propertyIds): array
     {
@@ -57,6 +58,16 @@ class OwnerRecipientService extends Service
             ->whereIn('id', $propertyIds)
             ->orderBy('name')
             ->get(['id', 'name', 'settings']);
+
+        $currencies = Lease::query()
+            ->whereIn('property_id', $propertyIds)
+            ->get(['property_id', 'currency'])
+            ->groupBy('property_id')
+            ->map(fn ($leases): array => $leases->pluck('currency')
+                ->map(fn ($currency): string => strtoupper((string) $currency))
+                ->unique()
+                ->values()
+                ->all());
 
         return [
             'organization' => $this->forOrganization($organization),
@@ -67,6 +78,7 @@ class OwnerRecipientService extends Service
                 'effective' => $this->forProperty($organization, $property),
                 'management_fee_percent' => $this->terms->feePercent($property),
                 'terms' => $this->terms->settingsFor($property),
+                'currencies' => $currencies->get($property->id, []),
             ])->all(),
         ];
     }

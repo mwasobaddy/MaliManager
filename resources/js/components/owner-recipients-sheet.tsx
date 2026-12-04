@@ -27,8 +27,10 @@ export type OwnerRecipientOptions = {
         raw: string[];
         effective: Recipient[];
         management_fee_percent: string;
+        currencies: string[];
         terms: {
             rules: Array<{
+                currency: string | null;
                 from: string | null;
                 until: string | null;
                 percent: string;
@@ -40,6 +42,10 @@ export type OwnerRecipientOptions = {
             reserve_target: string;
             reserve_release: string;
             opening_balance: string;
+            reserve_terms: Record<
+                string,
+                { reserve: string; target: string; release: string }
+            >;
         };
     }>;
 };
@@ -55,6 +61,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
     const form = useForm<{
         property_id: number;
         recipients: string;
+        reserve_currency: string;
         owner_reserve: string;
         owner_reserve_target: string;
         owner_reserve_release: string;
@@ -62,6 +69,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
     }>({
         property_id: options.properties[0]?.id ?? 0,
         recipients: '',
+        reserve_currency: options.properties[0]?.currencies[0] ?? 'KES',
         owner_reserve: '0.00',
         owner_reserve_target: '0.00',
         owner_reserve_release: '0.00',
@@ -77,12 +85,20 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
             return;
         }
 
+        const currency = selected.currencies[0] ?? form.data.reserve_currency;
+        const reserve = selected.terms.reserve_terms[currency] ?? {
+            reserve: selected.terms.reserve,
+            target: selected.terms.reserve_target,
+            release: selected.terms.reserve_release,
+        };
+
         form.setData({
             property_id: selected.id,
             recipients: selected.raw.join('\n'),
-            owner_reserve: selected.terms.reserve,
-            owner_reserve_target: selected.terms.reserve_target,
-            owner_reserve_release: selected.terms.reserve_release,
+            reserve_currency: currency,
+            owner_reserve: reserve.reserve,
+            owner_reserve_target: reserve.target,
+            owner_reserve_release: reserve.release,
             owner_opening_balance: selected.terms.opening_balance,
         });
         form.clearErrors();
@@ -183,6 +199,49 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                     )}
                     <InputError message={form.errors.recipients} />
                     <InputError message={form.errors.property_id} />
+                </div>
+
+                <div className="grid gap-2">
+                    <Label htmlFor="reserve-currency">
+                        {t('owner.payout_currency')}
+                    </Label>
+                    <Select
+                        value={form.data.reserve_currency}
+                        onValueChange={(value) => {
+                            const reserve = selected?.terms.reserve_terms[
+                                value
+                            ] ?? {
+                                reserve: selected?.terms.reserve ?? '0.00',
+                                target:
+                                    selected?.terms.reserve_target ?? '0.00',
+                                release:
+                                    selected?.terms.reserve_release ?? '0.00',
+                            };
+
+                            form.setData({
+                                ...form.data,
+                                reserve_currency: value,
+                                owner_reserve: reserve.reserve,
+                                owner_reserve_target: reserve.target,
+                                owner_reserve_release: reserve.release,
+                            });
+                        }}
+                    >
+                        <SelectTrigger id="reserve-currency">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {(selected?.currencies.length ?? 0) > 0 ? (
+                                selected?.currencies.map((currency) => (
+                                    <SelectItem key={currency} value={currency}>
+                                        {currency}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                <SelectItem value="KES">KES</SelectItem>
+                            )}
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">

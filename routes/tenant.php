@@ -736,6 +736,20 @@ Route::middleware([
         Route::post('/owner-statements/payouts', [OwnerStatementController::class, 'recordPayout'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts');
+        Route::put('/owner-statements/payouts/{payout}', [OwnerStatementController::class, 'updatePayout'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('payout')
+            ->name('tenant.owner-statements.payouts.update');
+        Route::delete('/owner-statements/payouts/{payout}', [OwnerStatementController::class, 'deletePayout'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('payout')
+            ->name('tenant.owner-statements.payouts.destroy');
+        Route::get('/owner-statements/payouts/reconciliation', [OwnerStatementController::class, 'payoutReconciliation'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.reconciliation');
+        Route::get('/owner-statements/payouts/reconciliation.csv', [OwnerStatementController::class, 'payoutReconciliationCsv'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.reconciliation.csv');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

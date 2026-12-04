@@ -17,17 +17,20 @@ use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
 use App\Services\DocumentSharing;
+use App\Services\OwnerPayoutReconciliationService;
 use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementService;
 use App\Services\OwnerStatementTermsService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OwnerStatementController extends Controller
 {
@@ -262,11 +265,108 @@ class OwnerStatementController extends Controller
         ]);
 
         $property = $organization->properties()->whereKey((int) $validated['property_id'])->firstOrFail();
-        $record->handle($request->user(), $organization, $property, $validated);
+        $record->create($request->user(), $organization, $property, $validated);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout saved.']);
 
         return back();
+    }
+
+    public function updatePayout(Request $request, OwnerPayout $payout, RecordOwnerPayout $record): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($payout->organization_id === $organization->id, 404);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0'],
+            'method' => ['required', 'string', Rule::in(['bank', 'cash', 'mpesa', 'cheque', 'other'])],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', 'string', Rule::in(['pending', 'paid', 'cancelled'])],
+            'paid_on' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $record->update($payout, $validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout updated.']);
+
+        return back();
+    }
+
+    public function deletePayout(Request $request, OwnerPayout $payout, RecordOwnerPayout $record): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($payout->organization_id === $organization->id, 404);
+
+        $record->remove($payout);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout deleted.']);
+
+        return back();
+    }
+
+    public function payoutReconciliation(
+        Request $request,
+        OwnerPayoutReconciliationService $service,
+    ): Response {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $year = $request->integer('year') ?: (int) now()->year;
+        $month = $request->integer('month') ?: (int) now()->month;
+        $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $reconciliation = $service->forOrganization($organization, $year, $month, $propertyIds);
+
+        return Inertia::render('simple/owner-payout-reconciliation', [
+            'period' => [
+                'year' => $year,
+                'month' => $month,
+                'label' => CarbonImmutable::create($year, $month, 1)->translatedFormat('F Y'),
+            ],
+            'rows' => $reconciliation['rows'],
+            'totals' => $reconciliation['totals'],
+        ]);
+    }
+
+    public function payoutReconciliationCsv(
+        Request $request,
+        OwnerPayoutReconciliationService $service,
+    ): StreamedResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $year = $request->integer('year') ?: (int) now()->year;
+        $month = $request->integer('month') ?: (int) now()->month;
+        $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $rows = $service->forOrganization($organization, $year, $month, $propertyIds)['rows'];
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['Property', 'Currency', 'Distribution', 'Paid', 'Pending', 'Variance', 'Payouts', 'Status']);
+
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row['property'],
+                    $row['currency'],
+                    $row['distribution'],
+                    $row['paid'],
+                    $row['pending'],
+                    $row['variance'],
+                    $row['payouts'],
+                    $row['status'],
+                ]);
+            }
+
+            fclose($handle);
+        }, 'owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
     }
 
     public function updateCombinedSettings(Request $request): RedirectResponse
@@ -323,6 +423,17 @@ class OwnerStatementController extends Controller
         $settings[OwnerRecipientService::SETTINGS_KEY] = app(OwnerRecipientService::class)
             ->parse((string) $request->input('recipients', ''));
 
+        $reserveCurrency = strtoupper((string) ($request->input('reserve_currency') ?: 'KES'));
+        $terms = is_array($settings[OwnerStatementTermsService::RESERVE_TERMS_KEY] ?? null)
+            ? $settings[OwnerStatementTermsService::RESERVE_TERMS_KEY]
+            : [];
+        $terms[$reserveCurrency] = [
+            'reserve' => number_format((float) $request->input('owner_reserve', 0), 2, '.', ''),
+            'target' => number_format((float) $request->input('owner_reserve_target', 0), 2, '.', ''),
+            'release' => number_format((float) $request->input('owner_reserve_release', 0), 2, '.', ''),
+        ];
+        $settings[OwnerStatementTermsService::RESERVE_TERMS_KEY] = $terms;
+
         foreach ([
             OwnerStatementTermsService::RESERVE_KEY => 'owner_reserve',
             OwnerStatementTermsService::RESERVE_TARGET_KEY => 'owner_reserve_target',
@@ -357,6 +468,7 @@ class OwnerStatementController extends Controller
             ->map(fn (array $rule): array => [
                 'from' => (string) $rule['from'],
                 'until' => filled($rule['until'] ?? null) ? (string) $rule['until'] : null,
+                'currency' => filled($rule['currency'] ?? null) ? strtoupper((string) $rule['currency']) : null,
                 'percent' => number_format((float) ($rule['percent'] ?? 0), 2, '.', ''),
                 'fixed' => number_format((float) ($rule['fixed'] ?? 0), 2, '.', ''),
                 'vat_percent' => number_format((float) ($rule['vat_percent'] ?? 0), 2, '.', ''),
@@ -379,6 +491,13 @@ class OwnerStatementController extends Controller
 
         $property->settings = $settings;
         $property->save();
+
+        activity()
+            ->inLog('statements')
+            ->performedOn($property)
+            ->causedBy($request->user())
+            ->withProperties(['rules' => $rules])
+            ->log('Updated owner fee rules for '.$property->name);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Fee rules saved.']);
 

@@ -32,6 +32,8 @@ class OwnerStatementTermsService extends Service
 
     public const RESERVE_KEY = 'owner_reserve';
 
+    public const RESERVE_TERMS_KEY = 'owner_reserve_terms';
+
     public const RESERVE_TARGET_KEY = 'owner_reserve_target';
 
     public const RESERVE_RELEASE_KEY = 'owner_reserve_release';
@@ -46,7 +48,7 @@ class OwnerStatementTermsService extends Service
     }
 
     /**
-     * @return list<array{from: string|null, until: string|null, percent: string, fixed: string, vat_percent: string, minimum: string}>
+     * @return list<array{from: string|null, until: string|null, currency: string|null, percent: string, fixed: string, vat_percent: string, minimum: string}>
      */
     public function rules(Property $property): array
     {
@@ -57,6 +59,7 @@ class OwnerStatementTermsService extends Service
             $rules = array_map(fn (array $rule): array => [
                 'from' => filled($rule['from'] ?? null) ? (string) $rule['from'] : null,
                 'until' => filled($rule['until'] ?? null) ? (string) $rule['until'] : null,
+                'currency' => filled($rule['currency'] ?? null) ? strtoupper((string) $rule['currency']) : null,
                 'percent' => number_format(max(0, (float) ($rule['percent'] ?? 0)), 2, '.', ''),
                 'fixed' => number_format(max(0, (float) ($rule['fixed'] ?? 0)), 2, '.', ''),
                 'vat_percent' => number_format(max(0, min(100, (float) ($rule['vat_percent'] ?? 0))), 2, '.', ''),
@@ -71,6 +74,7 @@ class OwnerStatementTermsService extends Service
         $legacy = [
             'from' => filled($settings[self::FEE_FROM_KEY] ?? null) ? (string) $settings[self::FEE_FROM_KEY] : null,
             'until' => filled($settings[self::FEE_UNTIL_KEY] ?? null) ? (string) $settings[self::FEE_UNTIL_KEY] : null,
+            'currency' => null,
             'percent' => $this->decimal($property, self::FEE_PERCENT_KEY),
             'fixed' => $this->decimal($property, self::FEE_FIXED_KEY),
             'vat_percent' => $this->decimal($property, self::FEE_VAT_KEY),
@@ -85,9 +89,9 @@ class OwnerStatementTermsService extends Service
     /**
      * @return array{base: string, vat: string, total: string, applicable: bool}
      */
-    public function fees(Property $property, string $collected, int $year, int $month): array
+    public function fees(Property $property, string $collected, int $year, int $month, string $currency = 'KES'): array
     {
-        $rule = $this->applicableRule($property, $year, $month);
+        $rule = $this->applicableRule($property, $year, $month, $currency);
 
         if ($rule === null) {
             return ['base' => '0.00', 'vat' => '0.00', 'total' => '0.00', 'applicable' => false];
@@ -136,9 +140,11 @@ class OwnerStatementTermsService extends Service
             }
         }
 
-        $monthly = $this->decimal($property, self::RESERVE_KEY);
-        $target = $this->decimal($property, self::RESERVE_TARGET_KEY);
-        $manualRelease = $this->decimal($property, self::RESERVE_RELEASE_KEY);
+        $settings = $property->settings ?? [];
+        $reserveTerms = $settings[self::RESERVE_TERMS_KEY][strtoupper($currency)] ?? [];
+        $monthly = number_format(max(0, (float) ($reserveTerms['reserve'] ?? $this->decimal($property, self::RESERVE_KEY))), 2, '.', '');
+        $target = number_format(max(0, (float) ($reserveTerms['target'] ?? $this->decimal($property, self::RESERVE_TARGET_KEY))), 2, '.', '');
+        $manualRelease = number_format(max(0, (float) ($reserveTerms['release'] ?? $this->decimal($property, self::RESERVE_RELEASE_KEY))), 2, '.', '');
         $autoRelease = '0.00';
 
         if (bccomp($target, '0', 2) === 1) {
@@ -209,7 +215,7 @@ class OwnerStatementTermsService extends Service
     }
 
     /**
-     * @return array{rules: list<array<string, string|null>>, reserve: string, reserve_target: string, reserve_release: string, opening_balance: string}
+     * @return array{rules: list<array<string, string|null>>, reserve: string, reserve_target: string, reserve_release: string, reserve_terms: array<string, array{reserve: string, target: string, release: string}>, opening_balance: string}
      */
     public function settingsFor(Property $property): array
     {
@@ -218,6 +224,9 @@ class OwnerStatementTermsService extends Service
             'reserve' => $this->decimal($property, self::RESERVE_KEY),
             'reserve_target' => $this->decimal($property, self::RESERVE_TARGET_KEY),
             'reserve_release' => $this->decimal($property, self::RESERVE_RELEASE_KEY),
+            'reserve_terms' => is_array($property->settings[self::RESERVE_TERMS_KEY] ?? null)
+                ? $property->settings[self::RESERVE_TERMS_KEY]
+                : [],
             'opening_balance' => $this->decimal($property, self::OPENING_BALANCE_KEY, allowNegative: true),
         ];
     }
@@ -228,15 +237,19 @@ class OwnerStatementTermsService extends Service
     }
 
     /**
-     * @return array{from: string|null, until: string|null, percent: string, fixed: string, vat_percent: string, minimum: string}|null
+     * @return array{from: string|null, until: string|null, currency: string|null, percent: string, fixed: string, vat_percent: string, minimum: string}|null
      */
-    private function applicableRule(Property $property, int $year, int $month): ?array
+    private function applicableRule(Property $property, int $year, int $month, string $currency): ?array
     {
         $monthStart = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
         $monthEnd = $monthStart->endOfMonth();
         $applicable = null;
 
         foreach ($this->rules($property) as $rule) {
+            if ($rule['currency'] !== null && $rule['currency'] !== strtoupper($currency)) {
+                continue;
+            }
+
             if ($rule['from'] !== null
                 && CarbonImmutable::parse($rule['from'])->startOfDay()->greaterThan($monthEnd)) {
                 continue;

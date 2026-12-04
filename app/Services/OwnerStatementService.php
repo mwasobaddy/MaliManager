@@ -195,7 +195,7 @@ class OwnerStatementService extends Service
             $collected = bcadd(bcadd($section['rent_collected'], $section['utility_collected'], 2), $section['fee_collected'], 2);
             $openingBalance = $this->terms->openingBalance($property, $year, $month, $currency);
             $reserve = $this->terms->reserveFor($property, $year, $month, $currency);
-            $fees = $this->terms->fees($property, $collected, $year, $month);
+            $fees = $this->terms->fees($property, $collected, $year, $month, $currency);
             $section['collected'] = $collected;
             $section['net'] = bcsub($collected, $section['expenses'], 2);
             $section['management_fee_base'] = $fees['base'];

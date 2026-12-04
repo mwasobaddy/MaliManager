@@ -6,6 +6,7 @@ use App\Actions\Statements\QueueCombinedOwnerStatements;
 use App\Models\Organization;
 use App\Models\OwnerStatementDelivery;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 class SendCombinedOwnerStatements extends Command
@@ -34,15 +35,19 @@ class SendCombinedOwnerStatements extends Command
                         continue;
                     }
 
-                    $exists = OwnerStatementDelivery::query()
+                    $latest = OwnerStatementDelivery::query()
                         ->where('organization_id', $organization->id)
                         ->where('kind', 'combined')
-                        ->where('year', $period->year)
-                        ->where('month', $period->month)
                         ->whereIn('status', [OwnerStatementDelivery::STATUS_QUEUED, OwnerStatementDelivery::STATUS_SENT])
-                        ->exists();
+                        ->orderByDesc('year')
+                        ->orderByDesc('month')
+                        ->first();
 
-                    if ($exists) {
+                    $start = $latest
+                        ? CarbonImmutable::create($latest->year, $latest->month, 1)->addMonthNoOverflow()
+                        : $period->copy()->startOfMonth();
+
+                    if ($start->greaterThan($period)) {
                         continue;
                     }
 
@@ -57,7 +62,13 @@ class SendCombinedOwnerStatements extends Command
                         continue;
                     }
 
-                    $queue->handle($organization, (int) $period->year, (int) $period->month);
+                    $cursor = $start;
+
+                    while ($cursor->lessThanOrEqualTo($period)) {
+                        $queue->handle($organization, $cursor->year, $cursor->month);
+                        $cursor = $cursor->addMonthNoOverflow();
+                    }
+
                     $queuedOrganizations++;
                 }
             });

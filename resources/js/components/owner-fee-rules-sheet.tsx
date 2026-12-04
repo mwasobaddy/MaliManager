@@ -20,6 +20,7 @@ import { useT } from '@/lib/i18n';
 import { feeRules as feeRulesRoute } from '@/routes/tenant/owner-statements';
 
 type Rule = {
+    currency: string;
     from: string;
     until: string;
     percent: string;
@@ -36,6 +37,7 @@ type Props = {
 
 function emptyRule(): Rule {
     return {
+        currency: 'ALL',
         from: new Date().toISOString().slice(0, 10),
         until: '',
         percent: '0.00',
@@ -66,6 +68,7 @@ export function OwnerFeeRulesSheet({ open, onClose, options }: Props) {
             rules:
                 selected.terms.rules.length > 0
                     ? selected.terms.rules.map((rule) => ({
+                          currency: rule.currency ?? 'ALL',
                           from: rule.from ?? '',
                           until: rule.until ?? '',
                           percent: rule.percent,
@@ -103,6 +106,13 @@ export function OwnerFeeRulesSheet({ open, onClose, options }: Props) {
 
     function submit(event: FormEvent) {
         event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            rules: data.rules.map((rule) => ({
+                ...rule,
+                currency: rule.currency === 'ALL' ? null : rule.currency,
+            })),
+        }));
         form.put(feeRulesRoute().url, {
             preserveScroll: true,
             onSuccess: onClose,
@@ -193,6 +203,34 @@ export function OwnerFeeRulesSheet({ open, onClose, options }: Props) {
                         </div>
 
                         <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="grid gap-1">
+                                <Label>{t('owner.rule_currency')}</Label>
+                                <Select
+                                    value={rule.currency}
+                                    onValueChange={(value) =>
+                                        updateRule(index, 'currency', value)
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="ALL">
+                                            {t('owner.rule_all_currencies')}
+                                        </SelectItem>
+                                        {(selected?.currencies ?? []).map(
+                                            (currency) => (
+                                                <SelectItem
+                                                    key={currency}
+                                                    value={currency}
+                                                >
+                                                    {currency}
+                                                </SelectItem>
+                                            ),
+                                        )}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                             <div className="grid gap-1">
                                 <Label>{t('owner.rule_from')}</Label>
                                 <Input

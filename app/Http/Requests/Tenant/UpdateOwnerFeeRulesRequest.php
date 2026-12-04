@@ -43,6 +43,7 @@ class UpdateOwnerFeeRulesRequest extends FormRequest
             'rules' => ['required', 'array', 'min:1', 'max:24'],
             'rules.*.from' => ['required', 'date'],
             'rules.*.until' => ['nullable', 'date'],
+            'rules.*.currency' => ['nullable', 'string', 'size:3'],
             'rules.*.percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'rules.*.fixed' => ['required', 'numeric', 'min:0'],
             'rules.*.vat_percent' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -53,12 +54,37 @@ class UpdateOwnerFeeRulesRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator): void {
-            foreach ((array) $this->input('rules', []) as $index => $rule) {
+            $rules = array_values((array) $this->input('rules', []));
+
+            foreach ($rules as $index => $rule) {
                 $from = $rule['from'] ?? null;
                 $until = $rule['until'] ?? null;
 
                 if ($from !== null && $until !== null && $until < $from) {
                     $validator->errors()->add("rules.$index.until", 'The end date must be after the start date.');
+                }
+            }
+
+            foreach ($rules as $index => $rule) {
+                foreach ($rules as $otherIndex => $other) {
+                    if ($index >= $otherIndex) {
+                        continue;
+                    }
+
+                    $currency = filled($rule['currency'] ?? null) ? strtoupper((string) $rule['currency']) : null;
+                    $otherCurrency = filled($other['currency'] ?? null) ? strtoupper((string) $other['currency']) : null;
+
+                    if ($currency !== $otherCurrency) {
+                        continue;
+                    }
+
+                    [$earlier, $later, $laterIndex] = ($rule['from'] ?? '') <= ($other['from'] ?? '')
+                        ? [$rule, $other, $otherIndex]
+                        : [$other, $rule, $index];
+
+                    if (($earlier['until'] ?? null) === null || ($earlier['until'] ?? '') >= ($later['from'] ?? '')) {
+                        $validator->errors()->add("rules.$laterIndex.from", 'Fee rules for the same currency cannot overlap.');
+                    }
                 }
             }
 

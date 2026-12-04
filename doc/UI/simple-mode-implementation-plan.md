@@ -458,6 +458,18 @@ cross-property tenant add, move-out, charges.
 - Combined scheduled sending catches up after its send day when the month has
   not been queued or sent.
 
+## 1i. Phase 2i — payout reconciliation and per-currency terms (landed)
+
+- Multiple/partial owner payouts are allowed per property/month/currency;
+  existing payouts can be corrected or deleted through the payout routes.
+- `/owner-statements/payouts/reconciliation` shows distribution, paid,
+  pending, variance and status by property/currency, with CSV export.
+- Fee rules and reserve terms can be scoped per currency. Fee rules for the
+  same currency cannot overlap, and fee-rule changes are written to the
+  statements activity log.
+- Combined scheduled sending catches up every month after the last combined
+  send through the previous month.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

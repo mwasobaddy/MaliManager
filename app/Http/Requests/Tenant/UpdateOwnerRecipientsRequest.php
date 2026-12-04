@@ -48,6 +48,7 @@ class UpdateOwnerRecipientsRequest extends FormRequest
             'management_fee_minimum' => ['nullable', 'numeric', 'min:0'],
             'management_fee_from' => ['nullable', 'date'],
             'management_fee_until' => ['nullable', 'date', 'after_or_equal:management_fee_from'],
+            'reserve_currency' => ['nullable', 'string', 'size:3'],
             'owner_reserve' => ['nullable', 'numeric', 'min:0'],
             'owner_opening_balance' => ['nullable', 'numeric'],
         ];

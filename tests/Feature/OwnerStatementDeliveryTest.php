@@ -535,3 +535,44 @@ test('fee rules can be saved as a history', function () {
         ->and($rules[1]['from'])->toBe('2026-02-01')
         ->and($rules[1]['percent'])->toBe('5.00');
 });
+
+test('combined scheduling catches up multiple missed months', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $last = now()->subMonthsNoOverflow(3);
+
+    OwnerStatementDelivery::create([
+        'organization_id' => $organization->id,
+        'kind' => 'combined',
+        'property_id' => null,
+        'year' => $last->year,
+        'month' => $last->month,
+        'run_id' => 'legacy',
+        'channel' => 'email',
+        'address' => $owner->email,
+        'status' => OwnerStatementDelivery::STATUS_SENT,
+        'sent_at' => $last,
+    ]);
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'owner_combined_auto_send' => true,
+        'owner_combined_send_day' => 1,
+    ];
+    $organization->save();
+
+    $this->artisan('statements:send-owner-combined-scheduled')->assertSuccessful();
+
+    foreach ([2, 1] as $monthsAgo) {
+        $period = now()->subMonthsNoOverflow($monthsAgo);
+
+        expect(OwnerStatementDelivery::query()
+            ->where('organization_id', $organization->id)
+            ->where('kind', 'combined')
+            ->where('year', $period->year)
+            ->where('month', $period->month)
+            ->exists())->toBeTrue();
+    }
+});

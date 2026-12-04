@@ -35,7 +35,7 @@ export type PayoutProperty = {
     sections: Array<{
         currency: string;
         distribution: string;
-        payout: OwnerPayout | null;
+        payouts: OwnerPayout[];
     }>;
 };
 
@@ -101,17 +101,23 @@ export function OwnerPayoutSheet({
         const section = property?.sections.find(
             (item) => item.currency === currency,
         );
-        const payout = section?.payout;
+        const paid = (section?.payouts ?? [])
+            .filter((payout) => payout.status === 'paid')
+            .reduce((total, payout) => total + Number(payout.amount), 0);
+        const remaining = Math.max(
+            0,
+            Number(section?.distribution ?? 0) - paid,
+        );
 
         form.setData({
             property_id: propertyId,
             currency,
-            amount: payout?.amount ?? section?.distribution ?? '0.00',
-            method: payout?.method ?? 'bank',
-            reference: payout?.reference ?? '',
-            status: payout?.status ?? 'paid',
-            paid_on: payout?.paid_on ?? new Date().toISOString().slice(0, 10),
-            notes: payout?.notes ?? '',
+            amount: remaining.toFixed(2),
+            method: 'bank',
+            reference: '',
+            status: 'paid',
+            paid_on: new Date().toISOString().slice(0, 10),
+            notes: '',
         });
         form.clearErrors();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,18 +126,24 @@ export function OwnerPayoutSheet({
     function chooseProperty(value: string) {
         const property = properties.find((item) => item.id === Number(value));
         const section = property?.sections[0];
+        const paid = (section?.payouts ?? [])
+            .filter((payout) => payout.status === 'paid')
+            .reduce((total, payout) => total + Number(payout.amount), 0);
+        const remaining = Math.max(
+            0,
+            Number(section?.distribution ?? 0) - paid,
+        );
+
         form.setData({
             ...form.data,
             property_id: Number(value),
             currency: section?.currency ?? 'KES',
-            amount: section?.payout?.amount ?? section?.distribution ?? '0.00',
-            method: section?.payout?.method ?? 'bank',
-            reference: section?.payout?.reference ?? '',
-            status: section?.payout?.status ?? 'paid',
-            paid_on:
-                section?.payout?.paid_on ??
-                new Date().toISOString().slice(0, 10),
-            notes: section?.payout?.notes ?? '',
+            amount: remaining.toFixed(2),
+            method: 'bank',
+            reference: '',
+            status: 'paid',
+            paid_on: new Date().toISOString().slice(0, 10),
+            notes: '',
         });
     }
 
@@ -139,17 +151,23 @@ export function OwnerPayoutSheet({
         const section = selectedProperty?.sections.find(
             (item) => item.currency === value,
         );
+        const paid = (section?.payouts ?? [])
+            .filter((payout) => payout.status === 'paid')
+            .reduce((total, payout) => total + Number(payout.amount), 0);
+        const remaining = Math.max(
+            0,
+            Number(section?.distribution ?? 0) - paid,
+        );
+
         form.setData({
             ...form.data,
             currency: value,
-            amount: section?.payout?.amount ?? section?.distribution ?? '0.00',
-            method: section?.payout?.method ?? 'bank',
-            reference: section?.payout?.reference ?? '',
-            status: section?.payout?.status ?? 'paid',
-            paid_on:
-                section?.payout?.paid_on ??
-                new Date().toISOString().slice(0, 10),
-            notes: section?.payout?.notes ?? '',
+            amount: remaining.toFixed(2),
+            method: 'bank',
+            reference: '',
+            status: 'paid',
+            paid_on: new Date().toISOString().slice(0, 10),
+            notes: '',
         });
     }
 

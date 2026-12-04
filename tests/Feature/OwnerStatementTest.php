@@ -574,18 +574,125 @@ test('owner payouts can be recorded and corrected for a month', function () {
     $this->actingAs($owner)
         ->post(ownerStatementUrl($organization, '/owner-statements/payouts'), [
             ...$payload,
-            'amount' => '9500.00',
-            'status' => 'pending',
+            'amount' => '500.00',
         ])
         ->assertRedirect();
 
-    expect(OwnerPayout::query()->count())->toBe(1)
-        ->and(OwnerPayout::query()->firstOrFail()->amount)->toBe('9500.00');
+    expect(OwnerPayout::query()->count())->toBe(2);
+
+    $first = OwnerPayout::query()->orderBy('id')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/owner-statements/payouts/'.$first->id), [
+            'amount' => '9500.00',
+            'method' => 'bank',
+            'reference' => 'PAY-100',
+            'status' => 'pending',
+            'paid_on' => '2026-02-02',
+            'notes' => 'Corrected.',
+        ])
+        ->assertRedirect();
 
     $this->actingAs($owner)
         ->get(ownerStatementUrl($organization, '/owner-statements?year=2026&month=1'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('payouts.0.amount', '9500.00')
-            ->where('payouts.0.status', 'pending'));
+            ->where('payouts.0.status', 'pending')
+            ->where('payouts.1.amount', '500.00'));
+});
+
+test('fees and reserves can be set per currency', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    $property->forceFill([
+        'settings' => [
+            OwnerStatementTermsService::RULES_KEY => [
+                ['from' => '2026-01-01', 'until' => null, 'currency' => 'KES', 'percent' => '10', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+                ['from' => '2026-01-01', 'until' => null, 'currency' => 'USD', 'percent' => '5', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+            ],
+            OwnerStatementTermsService::RESERVE_TERMS_KEY => [
+                'KES' => ['reserve' => '100', 'target' => '500', 'release' => '0'],
+                'USD' => ['reserve' => '20', 'target' => '100', 'release' => '0'],
+            ],
+        ],
+    ])->save();
+
+    $terms = app(OwnerStatementTermsService::class);
+
+    expect($terms->fees($property->fresh(), '1000.00', 2026, 1, 'KES')['total'])->toBe('100.00')
+        ->and($terms->fees($property->fresh(), '1000.00', 2026, 1, 'USD')['total'])->toBe('50.00')
+        ->and($terms->reserveFor($property->fresh(), 2026, 1, 'KES')['hold'])->toBe('100.00')
+        ->and($terms->reserveFor($property->fresh(), 2026, 1, 'USD')['hold'])->toBe('20.00');
+});
+
+test('overlapping fee rules are rejected and saved rules are audited', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    $payload = [
+        'property_id' => $property->id,
+        'rules' => [
+            ['from' => '2026-01-01', 'until' => null, 'currency' => 'KES', 'percent' => '10', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+            ['from' => '2026-02-01', 'until' => null, 'currency' => 'KES', 'percent' => '5', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+        ],
+    ];
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/owner-statements/fee-rules'), $payload)
+        ->assertSessionHasErrors('rules.1.from');
+
+    $payload['rules'][0]['until'] = '2026-01-31';
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/owner-statements/fee-rules'), $payload)
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('activity_log', [
+        'description' => 'Updated owner fee rules for '.$property->name,
+    ]);
+});
+
+test('payout reconciliation shows variance and exports csv', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+
+    foreach ([['4000.00', OwnerPayout::STATUS_PAID], ['1000.00', OwnerPayout::STATUS_PENDING]] as [$amount, $status]) {
+        OwnerPayout::create([
+            'organization_id' => $organization->id,
+            'property_id' => $property->id,
+            'year' => 2026,
+            'month' => 1,
+            'currency' => 'KES',
+            'amount' => $amount,
+            'method' => 'bank',
+            'status' => $status,
+            'paid_on' => '2026-02-02',
+            'created_by' => $owner->id,
+        ]);
+    }
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/owner-payout-reconciliation')
+            ->where('rows.0.distribution', '10000.00')
+            ->where('rows.0.paid', '4000.00')
+            ->where('rows.0.pending', '1000.00')
+            ->where('rows.0.variance', '6000.00')
+            ->where('rows.0.status', 'unpaid'));
+
+    $csv = $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation.csv?year=2026&month=1'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toContain('Property,Currency,Distribution,Paid,Pending,Variance,Payouts,Status');
 });

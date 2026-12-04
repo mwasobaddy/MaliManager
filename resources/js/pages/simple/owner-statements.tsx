@@ -36,6 +36,7 @@ import {
     settings as combinedStatementSettings,
 } from '@/routes/tenant/owner-statements/combined';
 import { retry as retryOwnerStatement } from '@/routes/tenant/owner-statements/deliveries';
+import { reconciliation as payoutReconciliation } from '@/routes/tenant/owner-statements/payouts';
 import { resend as resendOwnerRun } from '@/routes/tenant/owner-statements/runs';
 import { index as statementsIndex } from '@/routes/tenant/statements';
 
@@ -150,12 +151,11 @@ export default function SimpleOwnerStatements({
         sections: statement.sections.map((section) => ({
             currency: section.currency,
             distribution: section.distribution ?? '0.00',
-            payout:
-                payouts.find(
-                    (payout) =>
-                        payout.property_id === statement.property.id &&
-                        payout.currency === section.currency,
-                ) ?? null,
+            payouts: payouts.filter(
+                (payout) =>
+                    payout.property_id === statement.property.id &&
+                    payout.currency === section.currency,
+            ),
         })),
     }));
     const [autoSend, setAutoSend] = useState(settings.auto_send);
@@ -274,6 +274,22 @@ export default function SimpleOwnerStatements({
                                     }
                                 >
                                     {t('owner.fee_rules_button')}
+                                </Button>
+                            )}
+                            {can_manage_payouts && (
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={
+                                            payoutReconciliation({
+                                                query: {
+                                                    year: period.year,
+                                                    month: period.month,
+                                                },
+                                            }).url
+                                        }
+                                    >
+                                        {t('owner.reconciliation_button')}
+                                    </Link>
                                 </Button>
                             )}
                             {can_send && statements.length > 0 && (
@@ -547,32 +563,41 @@ export default function SimpleOwnerStatements({
                                     ))}
 
                                     {statement.sections.map((section) => {
-                                        const payout = payouts.find(
+                                        const sectionPayouts = payouts.filter(
                                             (item) =>
                                                 item.property_id ===
                                                     statement.property.id &&
                                                 item.currency ===
                                                     section.currency,
                                         );
+                                        const paid = sectionPayouts
+                                            .filter(
+                                                (item) =>
+                                                    item.status === 'paid',
+                                            )
+                                            .reduce(
+                                                (total, item) =>
+                                                    total + Number(item.amount),
+                                                0,
+                                            );
+                                        const pending = sectionPayouts
+                                            .filter(
+                                                (item) =>
+                                                    item.status === 'pending',
+                                            )
+                                            .reduce(
+                                                (total, item) =>
+                                                    total + Number(item.amount),
+                                                0,
+                                            );
 
                                         return (
                                             <div
                                                 key={`payout-${section.currency}`}
                                                 className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs"
                                             >
-                                                {payout ? (
-                                                    <p className="text-muted-foreground">
-                                                        {payout.status}{' '}
-                                                        {formatMoney(
-                                                            payout.amount,
-                                                            payout.currency,
-                                                        )}
-                                                        {payout.reference
-                                                            ? ` · ${payout.reference}`
-                                                            : ''}
-                                                    </p>
-                                                ) : (
-                                                    <span className="text-muted-foreground">
+                                                <div className="text-muted-foreground">
+                                                    <p>
                                                         {t(
                                                             'owner.distribution',
                                                         )}
@@ -582,8 +607,20 @@ export default function SimpleOwnerStatements({
                                                                 '0.00',
                                                             section.currency,
                                                         )}
-                                                    </span>
-                                                )}
+                                                    </p>
+                                                    {(paid > 0 ||
+                                                        pending > 0) && (
+                                                        <p>
+                                                            {paid > 0 &&
+                                                                `${t('owner.payout_paid')} ${formatMoney(paid.toFixed(2), section.currency)}`}
+                                                            {paid > 0 &&
+                                                                pending > 0 &&
+                                                                ' · '}
+                                                            {pending > 0 &&
+                                                                `${t('owner.payout_pending')} ${formatMoney(pending.toFixed(2), section.currency)}`}
+                                                        </p>
+                                                    )}
+                                                </div>
                                                 {can_manage_payouts && (
                                                     <Button
                                                         type="button"
