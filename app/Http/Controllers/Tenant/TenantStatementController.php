@@ -8,9 +8,12 @@ use App\Actions\Statements\QueueTenantStatements;
 use App\Actions\Statements\RetryStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\UpdateStatementBrandingRequest;
 use App\Models\Lease;
 use App\Models\StatementDelivery;
 use App\Services\DocumentSharing;
+use App\Services\StaffService;
+use App\Services\StatementBrandingService;
 use App\Services\TenantStatementService;
 use App\Support\TenancyContext;
 use Illuminate\Http\RedirectResponse;
@@ -80,6 +83,16 @@ class TenantStatementController extends Controller
             'send_day' => (int) ($organization->settings['statement_send_day'] ?? 1),
         ];
 
+        $isOwner = $request->user()->isOwnerOf($organization);
+        $propertyIds = $isOwner
+            ? $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all()
+            : array_values(array_map('intval', app(StaffService::class)->delegatedPropertyIds($request->user()->membershipFor($organization))));
+
+        $payload['branding'] = app(StatementBrandingService::class)->optionsFor($organization, $propertyIds);
+        $payload['can_manage_branding'] = $isOwner
+            || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
+        $payload['can_manage_organization_branding'] = $isOwner;
+
         return Inertia::render('simple/statements', $payload);
     }
 
@@ -126,6 +139,35 @@ class TenantStatementController extends Controller
         $organization->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Statement schedule saved.']);
+
+        return back();
+    }
+
+    public function updateBranding(
+        UpdateStatementBrandingRequest $request,
+        StatementBrandingService $branding,
+    ): RedirectResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $validated = $request->validated();
+        $property = $validated['target'] === 'property'
+            ? $organization->properties()->whereKey($validated['property_id'])->firstOrFail()
+            : null;
+
+        if ($property === null && ! $request->user()->isOwnerOf($organization)) {
+            abort(403);
+        }
+
+        $branding->update(
+            $organization,
+            $property,
+            $validated,
+            $request->file('logo'),
+            $request->boolean('remove_logo'),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Letterhead saved.']);
 
         return back();
     }

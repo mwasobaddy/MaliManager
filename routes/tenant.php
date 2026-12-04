@@ -31,6 +31,7 @@ use App\Http\Controllers\Tenant\NotificationController;
 use App\Http\Controllers\Tenant\OccupantController;
 use App\Http\Controllers\Tenant\OrganizationDashboardController;
 use App\Http\Controllers\Tenant\OrganizationSecurityController;
+use App\Http\Controllers\Tenant\OwnerStatementController;
 use App\Http\Controllers\Tenant\PaymentController;
 use App\Http\Controllers\Tenant\PaymentPlanController;
 use App\Http\Controllers\Tenant\PropertyController;
@@ -699,6 +700,12 @@ Route::middleware([
         Route::put('/statements/settings', [TenantStatementController::class, 'updateSettings'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.statements.settings');
+        Route::put('/statements/branding', [TenantStatementController::class, 'updateBranding'])
+            ->middleware('sub-permission:property.edit')
+            ->name('tenant.statements.branding');
+        Route::get('/owner-statements', [OwnerStatementController::class, 'index'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.index');
         Route::post('/statements/deliveries/{delivery}/retry', [TenantStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

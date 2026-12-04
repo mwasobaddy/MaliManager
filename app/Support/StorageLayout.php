@@ -41,6 +41,15 @@ class StorageLayout
     }
 
     /**
+     * Folder for organization and property letterhead logos,
+     * e.g. "acme-estates/branding".
+     */
+    public static function brandingPath(Organization $organization): string
+    {
+        return self::organizationPrefix($organization).'/branding';
+    }
+
+    /**
      * Folder for images pasted/inserted into agreement rich-text,
      * e.g. "acme-estates/agreement-images".
      */

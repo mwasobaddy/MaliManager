@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\DocumentShare;
 use App\Models\Lease;
 use App\Models\Payment;
+use App\Models\Property;
+use App\Services\OwnerStatementService;
 use App\Services\TenantStatementService;
 use App\Support\LeaseAgreementTemplate;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -30,9 +32,16 @@ class SharedDocumentController extends Controller
             ]);
         }
 
+        if ($document instanceof Property && $share->kind === 'owner_statement') {
+            return Inertia::render('shared/owner-statement', [
+                ...$this->ownerStatementProps($document, (int) ($share->meta['year'] ?? now()->year), (int) ($share->meta['month'] ?? now()->month), false),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
         if ($document instanceof Lease && $share->kind === 'statement') {
             return Inertia::render('shared/statement', [
-                ...$this->statementProps($document, (int) ($share->meta['year'] ?? now()->year), (int) ($share->meta['month'] ?? now()->month)),
+                ...$this->statementProps($document, (int) ($share->meta['year'] ?? now()->year), (int) ($share->meta['month'] ?? now()->month), false),
                 'pdfUrl' => route('shared.documents.pdf', $share->token),
             ]);
         }
@@ -57,11 +66,21 @@ class SharedDocumentController extends Controller
                 ->download('receipt-'.$document->id.'.pdf');
         }
 
+        if ($document instanceof Property && $share->kind === 'owner_statement') {
+            return Pdf::loadView('documents.owner-statement-pdf', $this->ownerStatementProps(
+                $document,
+                (int) ($share->meta['year'] ?? now()->year),
+                (int) ($share->meta['month'] ?? now()->month),
+                true,
+            ))->download('owner-statement-'.$document->id.'.pdf');
+        }
+
         if ($document instanceof Lease && $share->kind === 'statement') {
             return Pdf::loadView('documents.statement-pdf', $this->statementProps(
                 $document,
                 (int) ($share->meta['year'] ?? now()->year),
                 (int) ($share->meta['month'] ?? now()->month),
+                true,
             ))->download('statement-'.$document->id.'.pdf');
         }
 
@@ -111,9 +130,19 @@ class SharedDocumentController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function statementProps(Lease $lease, int $year, int $month): array
+    private function ownerStatementProps(Property $property, int $year, int $month, bool $withPdfBranding): array
     {
-        return app(TenantStatementService::class)->forLease($lease, $year, $month);
+        $property->loadMissing('organization');
+
+        return app(OwnerStatementService::class)->forProperty($property->organization, $property, $year, $month, $withPdfBranding);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function statementProps(Lease $lease, int $year, int $month, bool $withPdfBranding): array
+    {
+        return app(TenantStatementService::class)->forLease($lease, $year, $month, $withPdfBranding);
     }
 
     /**

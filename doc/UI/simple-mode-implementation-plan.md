@@ -328,6 +328,19 @@ cross-property tenant add, move-out, charges.
 - Deposits are excluded from statement payments and balances: they are held,
   not earned.
 
+## 0y. Phase 1y — statement letterheads and owner statements (landed)
+
+- Statement letterhead: organization defaults (display name, address, phone,
+  email, footer, logo) with per-property overrides. A blank property field
+  inherits the organization value; logos live on the public disk under
+  `{org-slug}/branding`.
+- Tenant statements and their PDFs carry the effective letterhead for the
+  property.
+- `/owner-statements` shows a month per property: collections by type,
+  expenses (with categories), net, closing arrears and occupancy.
+- Each property has a revocable owner-statement share link and PDF, with
+  the same letterhead and a per-tenancy rent-due / paid / outstanding table.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

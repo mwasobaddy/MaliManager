@@ -16,14 +16,18 @@ use Carbon\CarbonImmutable;
  */
 class TenantStatementService extends Service
 {
-    public function __construct(private RentArrearsService $arrears, private StaffService $staff) {}
+    public function __construct(
+        private RentArrearsService $arrears,
+        private StaffService $staff,
+        private StatementBrandingService $branding,
+    ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function forLease(Lease $lease, int $year, int $month): array
+    public function forLease(Lease $lease, int $year, int $month, bool $withPdfBranding = false): array
     {
-        $lease->loadMissing(['person', 'unit', 'property']);
+        $lease->loadMissing(['person', 'unit', 'property', 'organization']);
 
         $start = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
         $end = $start->endOfMonth();
@@ -104,9 +108,15 @@ class TenantStatementService extends Service
             ->with('installments')
             ->first();
 
+        $organization = $lease->organization;
+
         return [
             'lease_id' => $lease->id,
+            'branding' => $organization !== null
+                ? $this->branding->forProperty($organization, $lease->property, $withPdfBranding)
+                : null,
             'tenant_name' => $lease->person?->full_name ?: 'Tenant #'.$lease->id,
+            'property_id' => $lease->property_id,
             'property_name' => $lease->property?->name,
             'unit_name' => $lease->unit?->name,
             'month_label' => $start->translatedFormat('F Y'),

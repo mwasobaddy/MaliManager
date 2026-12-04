@@ -21,7 +21,17 @@ type Plan = {
     next_amount: string | null;
 };
 
+type Branding = {
+    display_name: string;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    footer: string | null;
+    logo_url: string | null;
+};
+
 type Props = {
+    branding: Branding;
     tenant_name: string;
     property_name: string | null;
     unit_name: string | null;
@@ -51,6 +61,7 @@ type Props = {
 };
 
 export default function SharedStatement({
+    branding,
     tenant_name,
     property_name,
     unit_name,
@@ -97,19 +108,45 @@ export default function SharedStatement({
                 </div>
 
                 <article className="mx-auto max-w-3xl bg-white p-6 text-foreground shadow-sm sm:p-10 print:max-w-none print:p-0 print:shadow-none">
-                    <header className="mb-6 border-b border-border pb-4">
-                        <p className="text-xs tracking-wide text-muted-foreground uppercase">
-                            Tenant statement
-                        </p>
-                        <h1 className="mt-1 text-2xl font-semibold">
-                            {month_label}
-                        </h1>
-                        <p className="mt-2 text-sm">
-                            <span className="font-medium">{tenant_name}</span>
-                            {' · '}
-                            {property_name ?? '—'}
-                            {unit_name ? ` · ${unit_name}` : ''}
-                        </p>
+                    <header className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+                        <div>
+                            {branding.logo_url && (
+                                <img
+                                    src={branding.logo_url}
+                                    alt=""
+                                    className="mb-2 h-12 w-auto object-contain"
+                                />
+                            )}
+                            <p className="text-lg font-semibold">
+                                {branding.display_name}
+                            </p>
+                            {branding.address && (
+                                <p className="text-xs text-muted-foreground">
+                                    {branding.address}
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                {[branding.phone, branding.email]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </p>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-xs tracking-wide text-muted-foreground uppercase">
+                                Tenant statement
+                            </p>
+                            <h1 className="mt-1 text-2xl font-semibold">
+                                {month_label}
+                            </h1>
+                            <p className="mt-2 text-sm">
+                                <span className="font-medium">
+                                    {tenant_name}
+                                </span>
+                                {' · '}
+                                {property_name ?? '—'}
+                                {unit_name ? ` · ${unit_name}` : ''}
+                            </p>
+                        </div>
                     </header>
 
                     <div className="grid gap-3 sm:grid-cols-4">
@@ -283,6 +320,11 @@ export default function SharedStatement({
                                     : t('statement.plan_complete')}
                             </p>
                         </div>
+                    )}
+                    {branding.footer && (
+                        <p className="mt-8 border-t border-border pt-3 text-xs text-muted-foreground">
+                            {branding.footer}
+                        </p>
                     )}
                 </article>
             </div>

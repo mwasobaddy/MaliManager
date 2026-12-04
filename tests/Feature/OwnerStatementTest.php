@@ -1,0 +1,287 @@
+<?php
+
+use App\Enums\SubPermissionKey;
+use App\Models\Expense;
+use App\Models\Lease;
+use App\Models\Occupant;
+use App\Models\Organization;
+use App\Models\Payment;
+use App\Models\Person;
+use App\Models\Plan;
+use App\Models\Property;
+use App\Models\SubPermission;
+use App\Models\SubRole;
+use App\Models\User;
+use App\Services\DocumentSharing;
+use App\Services\OwnerStatementService;
+use App\Services\StatementBrandingService;
+use App\Services\TenantService;
+use App\Services\TenantStatementService;
+use App\Support\StorageLayout;
+use Database\Seeders\PlansSeeder;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    (new RolesAndPermissionsSeeder)->run();
+    (new PlansSeeder)->run();
+});
+
+function ownerStatementOrganization(User $owner, string $name = 'Owner Rentals'): Organization
+{
+    $organization = app(TenantService::class)->createOrganization(
+        owner: $owner,
+        name: $name,
+        plan: Plan::where('slug', 'free')->firstOrFail(),
+    );
+
+    $organization->settings = array_merge($organization->settings ?? [], [
+        'mode' => 'simple',
+        'currency' => 'KES',
+    ]);
+    $organization->save();
+
+    return $organization;
+}
+
+function ownerStatementUrl(Organization $organization, string $path): string
+{
+    return 'http://'.$organization->tenant->domains()->value('domain').$path;
+}
+
+/**
+ * @return array{0: Property, 1: Lease}
+ */
+function ownerStatementProperty(Organization $organization, User $owner, string $unitName = 'O-1'): array
+{
+    $property = $organization->properties()->create([
+        'name' => 'Owner House '.$unitName,
+        'slug' => Str::slug('Owner House '.$unitName).'-'.$organization->id,
+        'address' => '12 Market Road',
+        'city' => 'Nairobi',
+        'status' => 'active',
+        'created_by' => $owner->id,
+    ]);
+
+    $unit = $property->units()->create([
+        'name' => $unitName,
+        'status' => 'occupied',
+        'rent_amount' => 10000,
+        'rent_frequency' => 'monthly',
+        'created_by' => $owner->id,
+    ]);
+
+    $person = Person::create([
+        'first_name' => 'Owner',
+        'last_name' => 'Tenant',
+        'phone' => '+254722555666',
+        'status' => 'active',
+    ]);
+
+    $occupant = Occupant::create([
+        'organization_id' => $organization->id,
+        'person_id' => $person->id,
+        'status' => 'active',
+    ]);
+    $occupant->units()->attach($unit->id, ['created_by' => $owner->id]);
+
+    $lease = Lease::create([
+        'person_id' => $person->id,
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'occupant_id' => $occupant->id,
+        'rent_amount' => 10000,
+        'rent_frequency' => 'monthly',
+        'rent_due_day' => 1,
+        'currency' => 'KES',
+        'starts_at' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    return [$property, $lease];
+}
+
+function ownerStatementPayment(Organization $organization, Lease $lease, string $amount, string $type, string $paidOn): Payment
+{
+    return Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => $amount,
+        'currency' => 'KES',
+        'paid_on' => $paidOn,
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => $type,
+    ]);
+}
+
+test('an owner statement totals collections, expenses, net and arrears', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+    ownerStatementPayment($organization, $lease, '1500.00', 'utility', '2026-01-12');
+
+    Expense::create([
+        'organization_id' => $organization->id,
+        'expenseable_type' => Property::class,
+        'expenseable_id' => $property->id,
+        'category' => 'maintenance',
+        'amount' => '2000.00',
+        'currency' => 'KES',
+        'spent_on' => '2026-01-20',
+        'status' => 'paid',
+        'created_by' => $owner->id,
+    ]);
+
+    $statement = app(OwnerStatementService::class)->forProperty($organization, $property, 2026, 1);
+
+    expect($statement['occupancy'])->toMatchArray(['units' => 1, 'occupied' => 1])
+        ->and($statement['sections'])->toHaveCount(1)
+        ->and($statement['sections'][0]['currency'])->toBe('KES')
+        ->and($statement['sections'][0]['rent_collected'])->toBe('10000.00')
+        ->and($statement['sections'][0]['utility_collected'])->toBe('1500.00')
+        ->and($statement['sections'][0]['collected'])->toBe('11500.00')
+        ->and($statement['sections'][0]['expenses'])->toBe('2000.00')
+        ->and($statement['sections'][0]['net'])->toBe('9500.00')
+        ->and($statement['sections'][0]['outstanding'])->toBe('0.00')
+        ->and($statement['sections'][0]['tenants'][0]['rent_due'])->toBe('10000.00')
+        ->and($statement['sections'][0]['tenants'][0]['paid'])->toBe('11500.00');
+});
+
+test('the owner statements page and shared pdf expose the month', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/owner-statements')
+            ->has('statements', 1)
+            ->where('statements.0.property.name', 'Owner House O-1')
+            ->where('statements.0.sections.0.collected', '10000.00')
+            ->where('statements.0.share_url', fn ($url) => str_contains($url, '/share/')));
+
+    $share = app(DocumentSharing::class)
+        ->forOwnerStatement($property, 2026, 1, $owner);
+
+    $this->get(route('shared.documents.show', $share->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('shared/owner-statement')
+            ->where('property.name', 'Owner House O-1')
+            ->where('sections.0.net', '10000.00'));
+
+    $this->get(route('shared.documents.pdf', $share->token))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
+test('a property letterhead overrides the organization defaults', function () {
+    Storage::fake('public');
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    $organization->forceFill(['phone' => '+254700000001', 'email' => 'hello@example.com'])->save();
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/statements/branding'), [
+            'target' => 'organization',
+            'display_name' => 'Acme Property Care',
+            'footer' => 'Questions? Call us.',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($owner)
+        ->put(ownerStatementUrl($organization, '/statements/branding'), [
+            'target' => 'property',
+            'property_id' => $property->id,
+            'display_name' => 'Mwanzo Apartments',
+            'address' => '12 Market Road, Nairobi',
+            'logo' => UploadedFile::fake()->image('logo.png', 200, 80),
+        ])
+        ->assertRedirect();
+
+    $branding = app(StatementBrandingService::class)
+        ->forProperty($organization->fresh(), $property->fresh());
+
+    expect($branding['display_name'])->toBe('Mwanzo Apartments')
+        ->and($branding['address'])->toBe('12 Market Road, Nairobi')
+        ->and($branding['phone'])->toBe('+254700000001')
+        ->and($branding['email'])->toBe('hello@example.com')
+        ->and($branding['footer'])->toBe('Questions? Call us.')
+        ->and($branding['logo_url'])->not->toBeNull();
+
+    $files = Storage::disk('public')->files(StorageLayout::brandingPath($organization));
+    expect($files)->toHaveCount(1);
+
+    $statement = app(TenantStatementService::class)->forLease($lease->fresh(), 2026, 1);
+    expect($statement['branding']['display_name'])->toBe('Mwanzo Apartments');
+});
+
+test('staff without property edit cannot change the letterhead', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    $role = SubRole::create([
+        'organization_id' => $organization->id,
+        'name' => 'Collector',
+        'slug' => 'collector-'.Str::random(4),
+        'created_by' => $owner->id,
+    ]);
+    $role->subPermissions()->attach(
+        SubPermission::where('key', SubPermissionKey::PaymentRecord->value)->pluck('id')
+    );
+
+    $staff = User::factory()->create(['onboarded_at' => now()]);
+    $organization->users()->attach($staff->id, [
+        'sub_role_id' => $role->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($staff)
+        ->put(ownerStatementUrl($organization, '/statements/branding'), [
+            'target' => 'property',
+            'property_id' => $property->id,
+            'display_name' => 'Not allowed',
+        ])
+        ->assertRedirect();
+
+    assertErrorToast();
+
+    expect($property->fresh()->settings[StatementBrandingService::SETTINGS_KEY] ?? null)
+        ->toBeNull();
+});
+
+test('staff without payment manage cannot open owner statements', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    ownerStatementProperty($organization, $owner);
+
+    $staff = User::factory()->create(['onboarded_at' => now()]);
+    $organization->users()->attach($staff->id, [
+        'sub_role_id' => $organization->subRoles()->where('slug', 'caretaker')->firstOrFail()->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($staff)
+        ->get(ownerStatementUrl($organization, '/owner-statements'))
+        ->assertRedirect();
+
+    assertErrorToast();
+});

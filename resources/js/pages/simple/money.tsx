@@ -1,5 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, Banknote, FileText, Settings2 } from 'lucide-react';
+import {
+    AlertTriangle,
+    Banknote,
+    Building2,
+    FileText,
+    Settings2,
+} from 'lucide-react';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { SimpleAllocatePaymentSheet } from '@/components/simple-allocate-payment-sheet';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +16,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
+import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
 import { index as statementsIndex } from '@/routes/tenant/statements';
 
 type PaymentRow = {
@@ -120,6 +127,12 @@ export default function SimpleMoney({
                             <Link href={statementsIndex()}>
                                 <FileText className="size-4" />
                                 {t('statement.title')}
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline">
+                            <Link href={ownerStatementsIndex()}>
+                                <Building2 className="size-4" />
+                                {t('owner.open')}
                             </Link>
                         </Button>
                         {can_setup && (

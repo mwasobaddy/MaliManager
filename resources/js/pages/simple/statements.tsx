@@ -1,12 +1,22 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import {
+    ArrowLeft,
+    ChevronLeft,
+    ChevronRight,
+    Paintbrush,
+    Send,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
+import { StatementLetterheadSheet } from '@/components/statement-letterhead-sheet';
+import type { BrandingOptions } from '@/components/statement-letterhead-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
+import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
 import { index as paymentsIndex } from '@/routes/tenant/payments';
 import {
     index as statementsIndex,
@@ -57,6 +67,9 @@ type Props = {
     can_send: boolean;
     deliveries: Delivery[];
     settings: { auto_send: boolean; send_day: number };
+    branding: BrandingOptions;
+    can_manage_branding: boolean;
+    can_manage_organization_branding: boolean;
 };
 
 export default function SimpleStatements({
@@ -67,8 +80,13 @@ export default function SimpleStatements({
     can_send,
     deliveries,
     settings,
+    branding,
+    can_manage_branding,
+    can_manage_organization_branding,
 }: Props) {
     const t = useT();
+    const { query, setOverlayParam } = useOverlayParam();
+    const letterheadOpen = query.get('brand') === '1';
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
 
@@ -128,12 +146,33 @@ export default function SimpleStatements({
                                 {t('statement.subtitle')}
                             </p>
                         </div>
-                        {can_send && statements.length > 0 && (
-                            <Button type="button" onClick={sendAll}>
-                                <Send className="size-4" />
-                                {t('statement.send_all')}
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={ownerStatementsIndex()}>
+                                    {t('owner.open')}
+                                </Link>
                             </Button>
-                        )}
+                            {can_manage_branding && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setOverlayParam('brand', '1', {
+                                            replace: true,
+                                        })
+                                    }
+                                >
+                                    <Paintbrush className="size-4" />
+                                    {t('branding.button')}
+                                </Button>
+                            )}
+                            {can_send && statements.length > 0 && (
+                                <Button type="button" onClick={sendAll}>
+                                    <Send className="size-4" />
+                                    {t('statement.send_all')}
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -388,6 +427,17 @@ export default function SimpleStatements({
                     )}
                 </section>
             </div>
+
+            {can_manage_branding && (
+                <StatementLetterheadSheet
+                    open={letterheadOpen}
+                    onClose={() =>
+                        setOverlayParam('brand', null, { replace: true })
+                    }
+                    branding={branding}
+                    canManageOrganization={can_manage_organization_branding}
+                />
+            )}
         </>
     );
 }

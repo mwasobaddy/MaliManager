@@ -5,12 +5,13 @@ namespace App\Services;
 use App\Models\DocumentShare;
 use App\Models\Lease;
 use App\Models\Payment;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
- * Creates (or reuses) the one active public link for a receipt or agreement.
- * Revocation is immediate: a new link is a new token.
+ * Creates (or reuses) the one active public link for a receipt, agreement
+ * or statement. Revocation is immediate: a new link is a new token.
  */
 class DocumentSharing extends Service
 {
@@ -19,9 +20,13 @@ class DocumentSharing extends Service
     /**
      * @param  array<string, mixed>  $meta
      */
-    public function for(Payment|Lease $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
+    public function for(Payment|Lease|Property $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
     {
-        $kind ??= $document instanceof Payment ? 'receipt' : 'agreement';
+        $kind ??= match (true) {
+            $document instanceof Payment => 'receipt',
+            $document instanceof Property => 'owner_statement',
+            default => 'agreement',
+        };
 
         $existing = DocumentShare::query()
             ->where('organization_id', $document->organization_id)
@@ -53,6 +58,14 @@ class DocumentSharing extends Service
     public function forStatement(Lease $lease, int $year, int $month, ?User $actor = null): DocumentShare
     {
         return $this->for($lease, $actor, 'statement', [
+            'year' => $year,
+            'month' => $month,
+        ]);
+    }
+
+    public function forOwnerStatement(Property $property, int $year, int $month, ?User $actor = null): DocumentShare
+    {
+        return $this->for($property, $actor, 'owner_statement', [
             'year' => $year,
             'month' => $month,
         ]);
