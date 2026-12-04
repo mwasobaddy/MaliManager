@@ -28,13 +28,17 @@ export type OwnerRecipientOptions = {
         effective: Recipient[];
         management_fee_percent: string;
         terms: {
-            percent: string;
-            fixed: string;
-            vat_percent: string;
-            minimum: string;
-            from: string | null;
-            until: string | null;
+            rules: Array<{
+                from: string | null;
+                until: string | null;
+                percent: string;
+                fixed: string;
+                vat_percent: string;
+                minimum: string;
+            }>;
             reserve: string;
+            reserve_target: string;
+            reserve_release: string;
             opening_balance: string;
         };
     }>;
@@ -51,24 +55,16 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
     const form = useForm<{
         property_id: number;
         recipients: string;
-        management_fee_percent: string;
-        management_fee_fixed: string;
-        management_fee_vat_percent: string;
-        management_fee_minimum: string;
-        management_fee_from: string;
-        management_fee_until: string;
         owner_reserve: string;
+        owner_reserve_target: string;
+        owner_reserve_release: string;
         owner_opening_balance: string;
     }>({
         property_id: options.properties[0]?.id ?? 0,
         recipients: '',
-        management_fee_percent: '0.00',
-        management_fee_fixed: '0.00',
-        management_fee_vat_percent: '0.00',
-        management_fee_minimum: '0.00',
-        management_fee_from: '',
-        management_fee_until: '',
         owner_reserve: '0.00',
+        owner_reserve_target: '0.00',
+        owner_reserve_release: '0.00',
         owner_opening_balance: '0.00',
     });
 
@@ -84,13 +80,9 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
         form.setData({
             property_id: selected.id,
             recipients: selected.raw.join('\n'),
-            management_fee_percent: selected.management_fee_percent,
-            management_fee_fixed: selected.terms.fixed,
-            management_fee_vat_percent: selected.terms.vat_percent,
-            management_fee_minimum: selected.terms.minimum,
-            management_fee_from: selected.terms.from ?? '',
-            management_fee_until: selected.terms.until ?? '',
             owner_reserve: selected.terms.reserve,
+            owner_reserve_target: selected.terms.reserve_target,
+            owner_reserve_release: selected.terms.reserve_release,
             owner_opening_balance: selected.terms.opening_balance,
         });
         form.clearErrors();
@@ -167,168 +159,6 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                     </Select>
                 </div>
 
-                <div className="grid gap-2 sm:grid-cols-2">
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee">
-                            {t('owner.management_fee')}
-                        </Label>
-                        <Input
-                            id="management-fee"
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.management_fee_percent}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_percent',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee-fixed">
-                            {t('owner.management_fee_fixed')}
-                        </Label>
-                        <Input
-                            id="management-fee-fixed"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.management_fee_fixed}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_fixed',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee-vat">
-                            {t('owner.management_fee_vat')}
-                        </Label>
-                        <Input
-                            id="management-fee-vat"
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.management_fee_vat_percent}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_vat_percent',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee-minimum">
-                            {t('owner.management_fee_minimum')}
-                        </Label>
-                        <Input
-                            id="management-fee-minimum"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.management_fee_minimum}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_minimum',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee-from">
-                            {t('owner.management_fee_from')}
-                        </Label>
-                        <Input
-                            id="management-fee-from"
-                            type="date"
-                            value={form.data.management_fee_from}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_from',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="management-fee-until">
-                            {t('owner.management_fee_until')}
-                        </Label>
-                        <Input
-                            id="management-fee-until"
-                            type="date"
-                            value={form.data.management_fee_until}
-                            min={form.data.management_fee_from}
-                            onChange={(event) =>
-                                form.setData(
-                                    'management_fee_until',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="owner-reserve">
-                            {t('owner.reserve')}
-                        </Label>
-                        <Input
-                            id="owner-reserve"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.owner_reserve}
-                            onChange={(event) =>
-                                form.setData(
-                                    'owner_reserve',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="owner-opening">
-                            {t('owner.opening_balance')}
-                        </Label>
-                        <Input
-                            id="owner-opening"
-                            type="number"
-                            step="0.01"
-                            inputMode="decimal"
-                            value={form.data.owner_opening_balance}
-                            onChange={(event) =>
-                                form.setData(
-                                    'owner_opening_balance',
-                                    event.target.value,
-                                )
-                            }
-                        />
-                    </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                    {t('owner.terms_hint')}
-                </p>
-                <InputError message={form.errors.management_fee_percent} />
-                <InputError message={form.errors.management_fee_fixed} />
-                <InputError message={form.errors.management_fee_vat_percent} />
-                <InputError message={form.errors.management_fee_minimum} />
-                <InputError message={form.errors.management_fee_from} />
-                <InputError message={form.errors.management_fee_until} />
-                <InputError message={form.errors.owner_reserve} />
-                <InputError message={form.errors.owner_opening_balance} />
-
                 <div className="grid gap-2">
                     <Label htmlFor="recipients-list">
                         {t('owner.recipients_label')}
@@ -354,6 +184,88 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                     <InputError message={form.errors.recipients} />
                     <InputError message={form.errors.property_id} />
                 </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid gap-2">
+                        <Label htmlFor="owner-reserve">
+                            {t('owner.reserve')}
+                        </Label>
+                        <Input
+                            id="owner-reserve"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={form.data.owner_reserve}
+                            onChange={(event) =>
+                                form.setData(
+                                    'owner_reserve',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="owner-reserve-target">
+                            {t('owner.reserve_target')}
+                        </Label>
+                        <Input
+                            id="owner-reserve-target"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={form.data.owner_reserve_target}
+                            onChange={(event) =>
+                                form.setData(
+                                    'owner_reserve_target',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="owner-reserve-release">
+                            {t('owner.reserve_release')}
+                        </Label>
+                        <Input
+                            id="owner-reserve-release"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={form.data.owner_reserve_release}
+                            onChange={(event) =>
+                                form.setData(
+                                    'owner_reserve_release',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="owner-opening">
+                            {t('owner.opening_balance')}
+                        </Label>
+                        <Input
+                            id="owner-opening"
+                            type="number"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={form.data.owner_opening_balance}
+                            onChange={(event) =>
+                                form.setData(
+                                    'owner_opening_balance',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                    </div>
+                </div>
+                <InputError message={form.errors.owner_reserve} />
+                <InputError message={form.errors.owner_reserve_target} />
+                <InputError message={form.errors.owner_reserve_release} />
+                <InputError message={form.errors.owner_opening_balance} />
             </form>
         </ResponsiveOverlay>
     );

@@ -446,6 +446,18 @@ cross-property tenant add, move-out, charges.
 - The combined card has its own schedule controls; delivery runs include
   combined rows with WhatsApp forwarding links.
 
+## 1h. Phase 2h — payouts, fee history and reserve release (landed)
+
+- Owner distributions can be recorded as payouts per property/month/currency
+  with method, reference, status and paid date. A paid payout reduces the
+  distribution carried into the next opening balance.
+- Management fees are a history of date-ranged rules, edited in their own
+  sheet; the latest applicable start date wins.
+- Reserves hold monthly up to a target, release the excess automatically and
+  allow a manual monthly release. Reserve balance carries through snapshots.
+- Combined scheduled sending catches up after its send day when the month has
+  not been queued or sent.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

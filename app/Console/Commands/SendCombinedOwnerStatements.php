@@ -30,7 +30,7 @@ class SendCombinedOwnerStatements extends Command
                         continue;
                     }
 
-                    if ((int) ($settings['owner_combined_send_day'] ?? 1) !== (int) $today->day) {
+                    if ((int) $today->day < (int) ($settings['owner_combined_send_day'] ?? 1)) {
                         continue;
                     }
 

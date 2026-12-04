@@ -6,6 +6,7 @@ use App\Models\Expense;
 use App\Models\Lease;
 use App\Models\Occupant;
 use App\Models\Organization;
+use App\Models\OwnerPayout;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Plan;
@@ -432,4 +433,159 @@ test('a fee with an end date stops applying after that month', function () {
 
     expect($january['sections'][0]['management_fee'])->toBe('1000.00')
         ->and($february['sections'][0]['management_fee'])->toBe('0.00');
+});
+
+test('fee rules pick the range that covers the statement month', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    $property->forceFill([
+        'settings' => [
+            OwnerStatementTermsService::RULES_KEY => [
+                ['from' => '2026-01-01', 'until' => '2026-01-31', 'percent' => '10', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+                ['from' => '2026-02-01', 'until' => null, 'percent' => '5', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+            ],
+        ],
+    ])->save();
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-02-10');
+
+    $january = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+    $february = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 2);
+
+    expect($january['sections'][0]['management_fee'])->toBe('1000.00')
+        ->and($february['sections'][0]['management_fee'])->toBe('500.00');
+});
+
+test('reserves fill to the target and release the excess', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    $property->forceFill([
+        'settings' => [
+            OwnerStatementTermsService::RESERVE_KEY => '1000',
+            OwnerStatementTermsService::RESERVE_TARGET_KEY => '1500',
+        ],
+    ])->save();
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+
+    $january = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 1);
+
+    expect($january['sections'][0]['reserve'])->toBe('1000.00')
+        ->and($january['sections'][0]['reserve_balance'])->toBe('1000.00')
+        ->and($january['sections'][0]['distribution'])->toBe('9000.00');
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 1);
+
+    OwnerPayout::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '9000.00',
+        'method' => 'bank',
+        'status' => OwnerPayout::STATUS_PAID,
+        'paid_on' => '2026-02-02',
+        'created_by' => $owner->id,
+    ]);
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-02-10');
+
+    $february = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 2);
+
+    expect($february['sections'][0]['reserve'])->toBe('500.00')
+        ->and($february['sections'][0]['reserve_balance'])->toBe('1500.00');
+
+    app(CloseStatementPeriod::class)->handle($owner, $organization, 2026, 2);
+
+    OwnerPayout::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 2,
+        'currency' => 'KES',
+        'amount' => '9500.00',
+        'method' => 'bank',
+        'status' => OwnerPayout::STATUS_PAID,
+        'paid_on' => '2026-03-02',
+        'created_by' => $owner->id,
+    ]);
+
+    $property->forceFill([
+        'settings' => [
+            ...$property->settings,
+            OwnerStatementTermsService::RESERVE_TARGET_KEY => '1000',
+        ],
+    ])->save();
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-03-10');
+
+    $march = app(OwnerStatementService::class)
+        ->forProperty($organization, $property->fresh(), 2026, 3);
+
+    expect($march['sections'][0]['reserve'])->toBe('0.00')
+        ->and($march['sections'][0]['reserve_release'])->toBe('500.00')
+        ->and($march['sections'][0]['reserve_balance'])->toBe('1000.00')
+        ->and($march['sections'][0]['distribution'])->toBe('10500.00');
+});
+
+test('owner payouts can be recorded and corrected for a month', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    ownerStatementPayment($organization, $lease, '10000.00', 'rent', '2026-01-10');
+
+    $payload = [
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '9000.00',
+        'method' => 'bank',
+        'reference' => 'PAY-100',
+        'status' => 'paid',
+        'paid_on' => '2026-02-02',
+        'notes' => 'February payout.',
+    ];
+
+    $this->actingAs($owner)
+        ->post(ownerStatementUrl($organization, '/owner-statements/payouts'), $payload)
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('owner_payouts', [
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '9000.00',
+        'reference' => 'PAY-100',
+    ]);
+
+    $this->actingAs($owner)
+        ->post(ownerStatementUrl($organization, '/owner-statements/payouts'), [
+            ...$payload,
+            'amount' => '9500.00',
+            'status' => 'pending',
+        ])
+        ->assertRedirect();
+
+    expect(OwnerPayout::query()->count())->toBe(1)
+        ->and(OwnerPayout::query()->firstOrFail()->amount)->toBe('9500.00');
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('payouts.0.amount', '9500.00')
+            ->where('payouts.0.status', 'pending'));
 });

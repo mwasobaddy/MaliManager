@@ -16,6 +16,7 @@ use App\Services\NotificationService;
 use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
+use App\Services\OwnerStatementTermsService;
 use App\Services\SmsClient;
 use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
@@ -487,4 +488,50 @@ test('the combined schedule queues the previous month', function () {
         ->exists())->toBeTrue();
 
     Queue::assertPushed(SendCombinedOwnerStatementJob::class, 1);
+});
+
+test('the combined schedule catches up after its send day', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'owner_combined_auto_send' => true,
+        'owner_combined_send_day' => max(1, now()->day - 1),
+    ];
+    $organization->save();
+
+    $this->artisan('statements:send-owner-combined-scheduled')->assertSuccessful();
+
+    $previous = now()->subMonthNoOverflow();
+
+    expect(OwnerStatementDelivery::query()
+        ->where('organization_id', $organization->id)
+        ->where('kind', 'combined')
+        ->where('year', $previous->year)
+        ->where('month', $previous->month)
+        ->exists())->toBeTrue();
+});
+
+test('fee rules can be saved as a history', function () {
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $this->actingAs($owner)
+        ->put(ownerDeliveryUrl($organization, '/owner-statements/fee-rules'), [
+            'property_id' => $property->id,
+            'rules' => [
+                ['from' => '2026-02-01', 'until' => null, 'percent' => '5', 'fixed' => '0', 'vat_percent' => '0', 'minimum' => '0'],
+                ['from' => '2026-01-01', 'until' => '2026-01-31', 'percent' => '10', 'fixed' => '0', 'vat_percent' => '16', 'minimum' => '500'],
+            ],
+        ])
+        ->assertRedirect();
+
+    $rules = $property->fresh()->settings[OwnerStatementTermsService::RULES_KEY];
+
+    expect($rules)->toHaveCount(2)
+        ->and($rules[0]['from'])->toBe('2026-01-01')
+        ->and($rules[0]['vat_percent'])->toBe('16.00')
+        ->and($rules[1]['from'])->toBe('2026-02-01')
+        ->and($rules[1]['percent'])->toBe('5.00');
 });

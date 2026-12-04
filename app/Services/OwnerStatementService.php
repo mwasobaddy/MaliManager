@@ -191,24 +191,27 @@ class OwnerStatementService extends Service
 
         $feePercent = $this->terms->feePercent($property);
 
-        $reserve = $this->terms->reserve($property);
-
         foreach ($sections as $currency => $section) {
             $collected = bcadd(bcadd($section['rent_collected'], $section['utility_collected'], 2), $section['fee_collected'], 2);
             $openingBalance = $this->terms->openingBalance($property, $year, $month, $currency);
+            $reserve = $this->terms->reserveFor($property, $year, $month, $currency);
             $fees = $this->terms->fees($property, $collected, $year, $month);
             $section['collected'] = $collected;
             $section['net'] = bcsub($collected, $section['expenses'], 2);
             $section['management_fee_base'] = $fees['base'];
             $section['management_fee_vat'] = $fees['vat'];
             $section['management_fee'] = $fees['total'];
-            $section['reserve'] = $reserve;
+            $section['reserve'] = $reserve['hold'];
+            $section['reserve_target'] = $reserve['target'];
+            $section['reserve_release'] = $reserve['release'];
+            $section['reserve_balance'] = $reserve['balance'];
             $section['opening_balance'] = $openingBalance;
             $section['distribution'] = $this->terms->distribution(
                 $collected,
                 $section['expenses'],
                 $fees['total'],
-                $reserve,
+                $reserve['hold'],
+                $reserve['release'],
                 $openingBalance,
             );
             $sections[$currency] = $section;
@@ -304,6 +307,9 @@ class OwnerStatementService extends Service
                 'management_fee_vat' => '0.00',
                 'management_fee' => '0.00',
                 'reserve' => '0.00',
+                'reserve_target' => '0.00',
+                'reserve_release' => '0.00',
+                'reserve_balance' => '0.00',
                 'opening_balance' => '0.00',
                 'distribution' => '0.00',
                 'expense_categories' => [],

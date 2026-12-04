@@ -730,6 +730,12 @@ Route::middleware([
         Route::put('/owner-statements/recipients', [OwnerStatementController::class, 'updateRecipients'])
             ->middleware('sub-permission:property.edit')
             ->name('tenant.owner-statements.recipients');
+        Route::put('/owner-statements/fee-rules', [OwnerStatementController::class, 'updateFeeRules'])
+            ->middleware('sub-permission:property.edit')
+            ->name('tenant.owner-statements.fee-rules');
+        Route::post('/owner-statements/payouts', [OwnerStatementController::class, 'recordPayout'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

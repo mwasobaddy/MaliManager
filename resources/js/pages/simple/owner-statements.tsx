@@ -8,6 +8,12 @@ import {
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { OwnerFeeRulesSheet } from '@/components/owner-fee-rules-sheet';
+import { OwnerPayoutSheet } from '@/components/owner-payout-sheet';
+import type {
+    OwnerPayout,
+    PayoutProperty,
+} from '@/components/owner-payout-sheet';
 import { OwnerRecipientsSheet } from '@/components/owner-recipients-sheet';
 import type { OwnerRecipientOptions } from '@/components/owner-recipients-sheet';
 import { ShareDocumentButton } from '@/components/share-document-button';
@@ -107,6 +113,9 @@ type Props = {
     combined_settings: { auto_send: boolean; send_day: number };
     recipients: OwnerRecipientOptions;
     can_manage_recipients: boolean;
+    can_manage_fee_rules: boolean;
+    can_manage_payouts: boolean;
+    payouts: OwnerPayout[];
     combined: Combined;
 };
 
@@ -122,12 +131,33 @@ export default function SimpleOwnerStatements({
     combined_settings,
     recipients,
     can_manage_recipients,
+    can_manage_fee_rules,
+    can_manage_payouts,
+    payouts,
     combined,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const letterheadOpen = query.get('brand') === '1';
     const recipientsOpen = query.get('recipients') === '1';
+    const feeRulesOpen = query.get('fees') === '1';
+    const payoutParam = query.get('payout') ?? '';
+    const [payoutPropertyId, payoutCurrency] = payoutParam.split(':');
+    const payoutOpen = payoutParam !== '';
+    const payoutProperties: PayoutProperty[] = statements.map((statement) => ({
+        id: statement.property.id,
+        name: statement.property.name,
+        sections: statement.sections.map((section) => ({
+            currency: section.currency,
+            distribution: section.distribution ?? '0.00',
+            payout:
+                payouts.find(
+                    (payout) =>
+                        payout.property_id === statement.property.id &&
+                        payout.currency === section.currency,
+                ) ?? null,
+        })),
+    }));
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
     const [combinedAutoSend, setCombinedAutoSend] = useState(
@@ -231,6 +261,19 @@ export default function SimpleOwnerStatements({
                                 >
                                     <Users className="size-4" />
                                     {t('owner.recipients_button')}
+                                </Button>
+                            )}
+                            {can_manage_fee_rules && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setOverlayParam('fees', '1', {
+                                            replace: true,
+                                        })
+                                    }
+                                >
+                                    {t('owner.fee_rules_button')}
                                 </Button>
                             )}
                             {can_send && statements.length > 0 && (
@@ -502,6 +545,68 @@ export default function SimpleOwnerStatements({
                                             </div>
                                         </div>
                                     ))}
+
+                                    {statement.sections.map((section) => {
+                                        const payout = payouts.find(
+                                            (item) =>
+                                                item.property_id ===
+                                                    statement.property.id &&
+                                                item.currency ===
+                                                    section.currency,
+                                        );
+
+                                        return (
+                                            <div
+                                                key={`payout-${section.currency}`}
+                                                className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs"
+                                            >
+                                                {payout ? (
+                                                    <p className="text-muted-foreground">
+                                                        {payout.status}{' '}
+                                                        {formatMoney(
+                                                            payout.amount,
+                                                            payout.currency,
+                                                        )}
+                                                        {payout.reference
+                                                            ? ` · ${payout.reference}`
+                                                            : ''}
+                                                    </p>
+                                                ) : (
+                                                    <span className="text-muted-foreground">
+                                                        {t(
+                                                            'owner.distribution',
+                                                        )}
+                                                        :{' '}
+                                                        {formatMoney(
+                                                            section.distribution ??
+                                                                '0.00',
+                                                            section.currency,
+                                                        )}
+                                                    </span>
+                                                )}
+                                                {can_manage_payouts && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setOverlayParam(
+                                                                'payout',
+                                                                `${statement.property.id}:${section.currency}`,
+                                                                {
+                                                                    replace: true,
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        {t(
+                                                            'owner.payout_button',
+                                                        )}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </CardContent>
                             </Card>
                         ))}
@@ -765,6 +870,35 @@ export default function SimpleOwnerStatements({
                     )}
                 </section>
             </div>
+
+            {can_manage_payouts && payoutProperties.length > 0 && (
+                <OwnerPayoutSheet
+                    open={payoutOpen}
+                    onClose={() =>
+                        setOverlayParam('payout', null, { replace: true })
+                    }
+                    period={period}
+                    properties={payoutProperties}
+                    initial={
+                        payoutOpen
+                            ? {
+                                  propertyId: Number(payoutPropertyId),
+                                  currency: payoutCurrency,
+                              }
+                            : null
+                    }
+                />
+            )}
+
+            {can_manage_fee_rules && (
+                <OwnerFeeRulesSheet
+                    open={feeRulesOpen}
+                    onClose={() =>
+                        setOverlayParam('fees', null, { replace: true })
+                    }
+                    options={recipients}
+                />
+            )}
 
             {can_manage_recipients && (
                 <OwnerRecipientsSheet

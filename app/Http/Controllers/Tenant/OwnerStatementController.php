@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Actions\Statements\QueueCombinedOwnerStatements;
 use App\Actions\Statements\QueueOwnerStatements;
+use App\Actions\Statements\RecordOwnerPayout;
 use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\UpdateOwnerFeeRulesRequest;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
+use App\Models\OwnerPayout;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
@@ -22,6 +25,7 @@ use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -93,6 +97,26 @@ class OwnerStatementController extends Controller
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
         $payload['can_manage_organization_branding'] = $isOwner;
         $payload['can_manage_recipients'] = $payload['can_manage_branding'];
+        $payload['can_manage_fee_rules'] = $payload['can_manage_branding'];
+        $payload['can_manage_payouts'] = $isOwner;
+        $payload['payouts'] = OwnerPayout::query()
+            ->where('organization_id', $organization->id)
+            ->where('year', $year)
+            ->where('month', $month)
+            ->whereIn('property_id', $propertyIds)
+            ->get()
+            ->map(fn (OwnerPayout $payout): array => [
+                'id' => $payout->id,
+                'property_id' => $payout->property_id,
+                'currency' => $payout->currency,
+                'amount' => $payout->amount,
+                'method' => $payout->method,
+                'reference' => $payout->reference,
+                'status' => $payout->status,
+                'paid_on' => $payout->paid_on?->toDateString(),
+                'notes' => $payout->notes,
+            ])
+            ->all();
         $payload['can_send'] = $isOwner;
 
         $deliveryRows = OwnerStatementDelivery::query()
@@ -218,6 +242,33 @@ class OwnerStatementController extends Controller
         return back();
     }
 
+    public function recordPayout(Request $request, RecordOwnerPayout $record): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'property_id' => ['required', 'integer'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+            'currency' => ['required', 'string', 'size:3'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'method' => ['required', 'string', Rule::in(['bank', 'cash', 'mpesa', 'cheque', 'other'])],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', 'string', Rule::in(['pending', 'paid', 'cancelled'])],
+            'paid_on' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $property = $organization->properties()->whereKey((int) $validated['property_id'])->firstOrFail();
+        $record->handle($request->user(), $organization, $property, $validated);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner payout saved.']);
+
+        return back();
+    }
+
     public function updateCombinedSettings(Request $request): RedirectResponse
     {
         $organization = TenancyContext::organization();
@@ -271,22 +322,15 @@ class OwnerStatementController extends Controller
         $settings = $property->settings ?? [];
         $settings[OwnerRecipientService::SETTINGS_KEY] = app(OwnerRecipientService::class)
             ->parse((string) $request->input('recipients', ''));
+
         foreach ([
-            OwnerStatementTermsService::FEE_PERCENT_KEY => 'management_fee_percent',
-            OwnerStatementTermsService::FEE_FIXED_KEY => 'management_fee_fixed',
-            OwnerStatementTermsService::FEE_VAT_KEY => 'management_fee_vat_percent',
-            OwnerStatementTermsService::FEE_MINIMUM_KEY => 'management_fee_minimum',
             OwnerStatementTermsService::RESERVE_KEY => 'owner_reserve',
+            OwnerStatementTermsService::RESERVE_TARGET_KEY => 'owner_reserve_target',
+            OwnerStatementTermsService::RESERVE_RELEASE_KEY => 'owner_reserve_release',
         ] as $key => $input) {
             $settings[$key] = number_format((float) $request->input($input, 0), 2, '.', '');
         }
 
-        $settings[OwnerStatementTermsService::FEE_FROM_KEY] = $request->filled('management_fee_from')
-            ? (string) $request->input('management_fee_from')
-            : null;
-        $settings[OwnerStatementTermsService::FEE_UNTIL_KEY] = $request->filled('management_fee_until')
-            ? (string) $request->input('management_fee_until')
-            : null;
         $settings[OwnerStatementTermsService::OPENING_BALANCE_KEY] = number_format(
             (float) $request->input('owner_opening_balance', 0),
             2,
@@ -297,6 +341,46 @@ class OwnerStatementController extends Controller
         $property->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner recipients saved.']);
+
+        return back();
+    }
+
+    public function updateFeeRules(UpdateOwnerFeeRulesRequest $request): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $property = $organization->properties()->whereKey($request->integer('property_id'))->firstOrFail();
+        $settings = $property->settings ?? [];
+
+        $rules = collect($request->input('rules', []))
+            ->map(fn (array $rule): array => [
+                'from' => (string) $rule['from'],
+                'until' => filled($rule['until'] ?? null) ? (string) $rule['until'] : null,
+                'percent' => number_format((float) ($rule['percent'] ?? 0), 2, '.', ''),
+                'fixed' => number_format((float) ($rule['fixed'] ?? 0), 2, '.', ''),
+                'vat_percent' => number_format((float) ($rule['vat_percent'] ?? 0), 2, '.', ''),
+                'minimum' => number_format((float) ($rule['minimum'] ?? 0), 2, '.', ''),
+            ])
+            ->sortBy('from')
+            ->values()
+            ->all();
+
+        $settings[OwnerStatementTermsService::RULES_KEY] = $rules;
+
+        // Keep the legacy single-rule fields in step for older readers.
+        $latest = $rules[count($rules) - 1];
+        $settings[OwnerStatementTermsService::FEE_PERCENT_KEY] = $latest['percent'];
+        $settings[OwnerStatementTermsService::FEE_FIXED_KEY] = $latest['fixed'];
+        $settings[OwnerStatementTermsService::FEE_VAT_KEY] = $latest['vat_percent'];
+        $settings[OwnerStatementTermsService::FEE_MINIMUM_KEY] = $latest['minimum'];
+        $settings[OwnerStatementTermsService::FEE_FROM_KEY] = $latest['from'];
+        $settings[OwnerStatementTermsService::FEE_UNTIL_KEY] = $latest['until'];
+
+        $property->settings = $settings;
+        $property->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Fee rules saved.']);
 
         return back();
     }
