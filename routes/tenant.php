@@ -43,6 +43,7 @@ use App\Http\Controllers\Tenant\SimpleSettingsController;
 use App\Http\Controllers\Tenant\SimpleTenantController;
 use App\Http\Controllers\Tenant\StaffController;
 use App\Http\Controllers\Tenant\SubRoleController;
+use App\Http\Controllers\Tenant\TenantStatementController;
 use App\Http\Controllers\Tenant\TrashController;
 use App\Http\Controllers\Tenant\UnitController;
 use App\Http\Controllers\Tenant\UtilityChargeController;
@@ -688,6 +689,13 @@ Route::middleware([
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('handover')
             ->name('tenant.handovers.acknowledge');
+
+        Route::get('/statements', [TenantStatementController::class, 'index'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.index');
+        Route::post('/statements/send', [TenantStatementController::class, 'send'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.send');
 
         Route::delete('/document-shares/{share}', [DocumentShareController::class, 'destroy'])
             ->middleware('sub-permission:payment.manage')

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, Banknote, Settings2 } from 'lucide-react';
+import { AlertTriangle, Banknote, FileText, Settings2 } from 'lucide-react';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { SimpleAllocatePaymentSheet } from '@/components/simple-allocate-payment-sheet';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { acknowledge as acknowledgeHandover } from '@/routes/tenant/handovers';
+import { index as statementsIndex } from '@/routes/tenant/statements';
 
 type PaymentRow = {
     id: number;
@@ -114,14 +115,22 @@ export default function SimpleMoney({
                             {t('money.subtitle', { month: month_label })}
                         </p>
                     </div>
-                    {can_setup && (
+                    <div className="flex flex-wrap gap-2">
                         <Button asChild variant="outline">
-                            <Link href="/payments/setup">
-                                <Settings2 className="size-4" />
-                                {t('money.payment_setup')}
+                            <Link href={statementsIndex()}>
+                                <FileText className="size-4" />
+                                {t('statement.title')}
                             </Link>
                         </Button>
-                    )}
+                        {can_setup && (
+                            <Button asChild variant="outline">
+                                <Link href="/payments/setup">
+                                    <Settings2 className="size-4" />
+                                    {t('money.payment_setup')}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </header>
 
                 <div className="grid gap-3 sm:grid-cols-2">

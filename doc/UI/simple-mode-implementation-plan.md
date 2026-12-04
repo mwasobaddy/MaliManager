@@ -294,6 +294,17 @@ cross-property tenant add, move-out, charges.
   reported together by row and nothing is created until the file is clean.
 - Reading history exports as CSV for the current month/unit filter.
 
+## 0v. Phase 1v — tenant statements and sharing (landed)
+
+- `/statements` shows a month of statements for every active tenancy:
+  rent, fixed extras, one-time charges, payments received, balance now and
+  plan progress.
+- Each statement has a revocable share link, a server PDF and the usual
+  Copy/WhatsApp/Revoke menu.
+- Owners can send the month to every reachable tenant in one action. Account
+  holders route by their channel preference; unregistered tenants with a
+  phone get SMS. Tenants with no contact are skipped and reported.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

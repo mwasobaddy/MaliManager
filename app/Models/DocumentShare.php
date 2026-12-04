@@ -15,6 +15,8 @@ use Illuminate\Support\Carbon;
  * @property int $organization_id
  * @property int|null $created_by
  * @property string $token
+ * @property string $kind
+ * @property array<string, mixed>|null $meta
  * @property string $shareable_type
  * @property int $shareable_id
  * @property Carbon $expires_at
@@ -26,6 +28,8 @@ class DocumentShare extends Model
         'organization_id',
         'created_by',
         'token',
+        'kind',
+        'meta',
         'shareable_type',
         'shareable_id',
         'expires_at',
@@ -35,6 +39,7 @@ class DocumentShare extends Model
     protected function casts(): array
     {
         return [
+            'meta' => 'array',
             'expires_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];

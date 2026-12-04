@@ -16,16 +16,23 @@ class DocumentSharing extends Service
 {
     public const EXPIRES_DAYS = 7;
 
-    public function for(Payment|Lease $document, ?User $actor = null): DocumentShare
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    public function for(Payment|Lease $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
     {
+        $kind ??= $document instanceof Payment ? 'receipt' : 'agreement';
+
         $existing = DocumentShare::query()
             ->where('organization_id', $document->organization_id)
             ->where('shareable_type', $document::class)
             ->where('shareable_id', $document->id)
+            ->where('kind', $kind)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->latest('id')
-            ->first();
+            ->get()
+            ->first(fn (DocumentShare $share): bool => $this->matchesMeta($share, $meta));
 
         if ($existing instanceof DocumentShare) {
             return $existing;
@@ -35,10 +42,34 @@ class DocumentSharing extends Service
             'organization_id' => $document->organization_id,
             'created_by' => $actor?->id,
             'token' => Str::random(48),
+            'kind' => $kind,
+            'meta' => $meta === [] ? null : $meta,
             'shareable_type' => $document::class,
             'shareable_id' => $document->id,
             'expires_at' => now()->addDays(self::EXPIRES_DAYS),
         ]));
+    }
+
+    public function forStatement(Lease $lease, int $year, int $month, ?User $actor = null): DocumentShare
+    {
+        return $this->for($lease, $actor, 'statement', [
+            'year' => $year,
+            'month' => $month,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    private function matchesMeta(DocumentShare $share, array $meta): bool
+    {
+        foreach ($meta as $key => $value) {
+            if ((string) ($share->meta[$key] ?? '') !== (string) $value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function url(DocumentShare $share): string

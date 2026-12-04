@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DocumentShare;
 use App\Models\Lease;
 use App\Models\Payment;
+use App\Services\TenantStatementService;
 use App\Support\LeaseAgreementTemplate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response as HttpResponse;
@@ -29,6 +30,13 @@ class SharedDocumentController extends Controller
             ]);
         }
 
+        if ($document instanceof Lease && $share->kind === 'statement') {
+            return Inertia::render('shared/statement', [
+                ...$this->statementProps($document, (int) ($share->meta['year'] ?? now()->year), (int) ($share->meta['month'] ?? now()->month)),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
         if ($document instanceof Lease) {
             return Inertia::render('shared/agreement', [
                 ...$this->agreementProps($document),
@@ -47,6 +55,14 @@ class SharedDocumentController extends Controller
         if ($document instanceof Payment) {
             return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document))
                 ->download('receipt-'.$document->id.'.pdf');
+        }
+
+        if ($document instanceof Lease && $share->kind === 'statement') {
+            return Pdf::loadView('documents.statement-pdf', $this->statementProps(
+                $document,
+                (int) ($share->meta['year'] ?? now()->year),
+                (int) ($share->meta['month'] ?? now()->month),
+            ))->download('statement-'.$document->id.'.pdf');
         }
 
         if ($document instanceof Lease) {
@@ -90,6 +106,14 @@ class SharedDocumentController extends Controller
             'status' => $payment->status,
             'notes' => $payment->notes,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function statementProps(Lease $lease, int $year, int $month): array
+    {
+        return app(TenantStatementService::class)->forLease($lease, $year, $month);
     }
 
     /**
