@@ -14,6 +14,22 @@
     </style>
 </head>
 <body>
+@if($branding ?? null)
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+        <tr>
+            <td style="vertical-align: top;">
+                @if($branding['logo_data_uri'])
+                    <img src="{{ $branding['logo_data_uri'] }}" alt="" style="max-height: 46px; margin-bottom: 6px;">
+                @endif
+                <div style="font-size: 18px; font-weight: bold; color: #9A4E2B;">{{ $branding['display_name'] }}</div>
+                @if($branding['address'])
+                    <div style="color: #555;">{{ $branding['address'] }}</div>
+                @endif
+                <div style="color: #555;">{{ collect([$branding['phone'], $branding['email']])->filter()->implode(' · ') }}</div>
+            </td>
+        </tr>
+    </table>
+@endif
 <h1>Audit log — {{ $organizationName ?? 'Platform' }}</h1>
 <p class="meta">Generated {{ $generatedAt }} · rows are hash-chained at rest; this pack carries its own signature.</p>
 <div class="signature">HMAC-SHA256: {{ $signature }}</div>
@@ -37,5 +53,8 @@
     @endforelse
     </tbody>
 </table>
+@if(($branding ?? null) && $branding['footer'])
+    <p class="meta" style="margin-top: 20px;">{{ $branding['footer'] }}</p>
+@endif
 </body>
 </html>

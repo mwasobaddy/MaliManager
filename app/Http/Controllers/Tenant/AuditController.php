@@ -12,6 +12,7 @@ use App\Http\Requests\Tenant\ExportAuditRequest;
 use App\Models\Audit;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -93,8 +94,13 @@ class AuditController extends Controller
         $signed = $export->signed($request->toData());
         $report = $export->rows($request->toData());
 
+        $organization = TenancyContext::organization();
+
         $pdf = Pdf::loadView('reports.audit-log', [
-            'organizationName' => TenancyContext::organization()?->name,
+            'organizationName' => $organization?->name,
+            'branding' => $organization !== null
+                ? app(StatementBrandingService::class)->forProperty($organization, null, true)
+                : null,
             'generatedAt' => $signed['signed_at'],
             'signature' => $signed['signature'],
             'headers' => $report['headers'],

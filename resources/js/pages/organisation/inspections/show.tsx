@@ -6,12 +6,23 @@ import { Button } from '@/components/ui/button';
 import {
     destroy as destroyInspection,
     report as reportRoute,
+    reportPdf as reportPdfRoute,
 } from '@/routes/tenant/inspections';
 
 type Area = { area: string; condition: string; issues: string };
 
+type Branding = {
+    display_name: string;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    footer: string | null;
+    logo_url: string | null;
+};
+
 type Props = {
     propertySlug: string;
+    branding: Branding | null;
     inspection: {
         id: number;
         title: string;
@@ -35,7 +46,11 @@ const conditionStyles: Record<string, string> = {
     poor: 'bg-status-danger-bg text-status-danger-fg',
 };
 
-export default function InspectionShow({ propertySlug, inspection }: Props) {
+export default function InspectionShow({
+    propertySlug,
+    branding,
+    inspection,
+}: Props) {
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
     const generate = () =>
@@ -61,6 +76,20 @@ export default function InspectionShow({ propertySlug, inspection }: Props) {
                                 Generate AI report
                             </Button>
                         )}
+                        {inspection.report_generated_at && (
+                            <Button asChild variant="outline">
+                                <a
+                                    href={
+                                        reportPdfRoute({
+                                            property: propertySlug,
+                                            inspection: inspection.id,
+                                        }).url
+                                    }
+                                >
+                                    Download PDF
+                                </a>
+                            </Button>
+                        )}
                         <Button
                             variant="outline"
                             onClick={() => window.print()}
@@ -80,6 +109,30 @@ export default function InspectionShow({ propertySlug, inspection }: Props) {
                 </div>
 
                 <header className="mb-6 border-b pb-3">
+                    {branding && (
+                        <div className="mb-3">
+                            {branding.logo_url && (
+                                <img
+                                    src={branding.logo_url}
+                                    alt=""
+                                    className="mb-2 h-12 w-auto object-contain"
+                                />
+                            )}
+                            <p className="font-semibold">
+                                {branding.display_name}
+                            </p>
+                            {branding.address && (
+                                <p className="text-xs text-muted-foreground">
+                                    {branding.address}
+                                </p>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                                {[branding.phone, branding.email]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </p>
+                        </div>
+                    )}
                     <h1 className="text-xl font-semibold capitalize">
                         {inspection.unit_name} inspection
                     </h1>
@@ -184,10 +237,16 @@ export default function InspectionShow({ propertySlug, inspection }: Props) {
                             : '.'}
                     </p>
                 )}
+
+                {branding?.footer && (
+                    <p className="mt-8 border-t pt-3 text-xs text-muted-foreground">
+                        {branding.footer}
+                    </p>
+                )}
             </div>
 
             <ConfirmDeleteOverlay
-                        requirePassword={false}
+                requirePassword={false}
                 open={isDeleteOpen}
                 onOpenChange={setIsDeleteOpen}
                 action={

@@ -10,8 +10,10 @@ use App\Models\Inspection;
 use App\Models\Property;
 use App\Services\InspectionService;
 use App\Services\StaffService;
+use App\Services\StatementBrandingService;
 use App\Support\DeletionTier;
 use App\Support\TenancyContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -81,8 +83,13 @@ class InspectionController extends Controller
         $this->authorize($request, $property);
         abort_if($inspection->property_id !== $property->id, 403);
 
+        $property->loadMissing('organization');
+
         return Inertia::render('organisation/inspections/show', [
             'propertySlug' => $property->slug,
+            'branding' => $property->organization !== null
+                ? app(StatementBrandingService::class)->forProperty($property->organization, $property)
+                : null,
             'inspection' => [
                 'id' => $inspection->id,
                 'title' => $inspection->title,
@@ -97,6 +104,30 @@ class InspectionController extends Controller
                 ])->all(),
             ],
         ]);
+    }
+
+    public function reportPdf(InspectionAccessRequest $request, Property $property, Inspection $inspection): \Illuminate\Http\Response
+    {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+        abort_if($inspection->ai_report === null, 404);
+
+        $property->loadMissing('organization');
+        $branding = $property->organization !== null
+            ? app(StatementBrandingService::class)->forProperty($property->organization, $property, true)
+            : null;
+
+        return Pdf::loadView('documents.inspection-report-pdf', [
+            'branding' => $branding,
+            'property' => $property->only('id', 'name', 'address', 'city'),
+            'inspection' => [
+                'title' => $inspection->title,
+                'unit_name' => $inspection->unit?->name,
+                'inspection_date' => $inspection->inspection_date?->toDateString(),
+                'notes' => $inspection->notes,
+                'report' => $inspection->ai_report,
+            ],
+        ])->download('inspection-'.$inspection->id.'.pdf');
     }
 
     /**

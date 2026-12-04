@@ -215,3 +215,51 @@ test('deleting an inspection needs no password', function () {
     expect(Inspection::find($inspection->id))->toBeNull()
         ->and(Inspection::withTrashed()->find($inspection->id))->not->toBeNull();
 });
+
+test('inspection pages and report pdf use the property letterhead', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'statement_brand' => [
+            'display_name' => 'Sunset Lettings',
+            'phone' => '+254700222333',
+            'footer' => 'Inspections by Sunset Lettings.',
+        ],
+    ];
+    $organization->save();
+
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Move-out walkthrough',
+        'inspection_date' => '2026-01-10',
+        'notes' => 'Kitchen needs paint.',
+        'ai_report' => [
+            'overall_condition' => 'fair',
+            'areas' => [
+                ['area' => 'Kitchen', 'condition' => 'fair', 'issues' => 'Peeling paint'],
+            ],
+            'recommendations' => ['Repaint the kitchen'],
+        ],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('organisation/inspections/show')
+            ->where('branding.display_name', 'Sunset Lettings')
+            ->where('branding.footer', 'Inspections by Sunset Lettings.'));
+
+    $this->actingAs($owner)
+        ->get(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/report.pdf'))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

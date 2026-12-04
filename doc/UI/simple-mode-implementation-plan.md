@@ -523,6 +523,13 @@ cross-property tenant add, move-out, charges.
 - The catch-up preview can queue its listed property and combined months.
 - Ageing exports as its own CSV.
 
+## 1o. Phase 2o — inspection and audit letterheads (landed)
+
+- Inspection pages and server-generated inspection report PDFs use the
+  property letterhead: display name, address, contact, logo and footer.
+- Inspection PDFs include the structured areas, recommendations and notes.
+- Audit-log PDF exports use the organization letterhead.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
