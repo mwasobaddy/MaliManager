@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Service;
+use App\Services\StatementPeriodService;
 
 /**
  * Attach a suspense M-Pesa payment to the lease that paid it. The money
@@ -17,9 +18,12 @@ use App\Services\Service;
  */
 class AllocateUnmatchedPayment extends Service
 {
+    public function __construct(private StatementPeriodService $periods) {}
+
     public function handle(Payment $payment, Organization $organization, int $leaseId, User $actor): Payment
     {
         abort_unless($payment->organization_id === $organization->id, 404);
+        $this->periods->assertDateIsOpen($payment->organization_id, $payment->paid_on?->toDateString());
         abort_unless(
             $payment->lease_id === null && $payment->mpesa_receipt !== null,
             422,

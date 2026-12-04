@@ -7,13 +7,18 @@ use App\Actions\Payments\Concerns\PaymentHelpers;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Services\Service;
+use App\Services\StatementPeriodService;
 
 class DeletePayment extends Service
 {
     use PaymentHelpers;
 
+    public function __construct(private StatementPeriodService $periods) {}
+
     public function handle(Payment $payment): void
     {
+        $this->periods->assertDateIsOpen($payment->organization_id, $payment->paid_on?->toDateString());
+
         $leaseId = $payment->lease_id;
 
         $this->transaction(function () use ($payment) {

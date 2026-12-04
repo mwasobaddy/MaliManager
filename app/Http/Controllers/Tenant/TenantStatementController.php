@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Statements\CloseStatementPeriod;
 use App\Actions\Statements\QueueTenantStatements;
+use App\Actions\Statements\ReopenStatementPeriod;
 use App\Actions\Statements\RetryStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
@@ -14,6 +16,7 @@ use App\Models\StatementDelivery;
 use App\Services\DocumentSharing;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
+use App\Services\StatementPeriodService;
 use App\Services\TenantStatementService;
 use App\Support\TenancyContext;
 use Illuminate\Http\RedirectResponse;
@@ -88,6 +91,20 @@ class TenantStatementController extends Controller
             ? $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all()
             : array_values(array_map('intval', app(StaffService::class)->delegatedPropertyIds($request->user()->membershipFor($organization))));
 
+        $period = app(StatementPeriodService::class)->periodFor($organization, $year, $month);
+        $hasLaterClose = app(StatementPeriodService::class)->hasClosedAfter($organization->id, $year, $month);
+
+        $payload['period_meta'] = [
+            'status' => $period?->isClosed() === true ? 'closed' : 'open',
+            'closed_at' => $period?->closed_at?->toDateTimeString(),
+            'closed_by' => $period?->isClosed() === true ? $period->closer?->name : null,
+            'can_close' => $isOwner
+                && $period?->isClosed() !== true
+                && ! $hasLaterClose
+                && app(StatementPeriodService::class)->monthHasEnded($year, $month),
+            'can_reopen' => $isOwner && $period?->isClosed() === true && ! $hasLaterClose,
+        ];
+
         $payload['branding'] = app(StatementBrandingService::class)->optionsFor($organization, $propertyIds);
         $payload['can_manage_branding'] = $isOwner
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
@@ -139,6 +156,55 @@ class TenantStatementController extends Controller
         $organization->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Statement schedule saved.']);
+
+        return back();
+    }
+
+    public function closePeriod(Request $request, CloseStatementPeriod $close): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $result = $close->handle(
+            $request->user(),
+            $organization,
+            (int) $validated['year'],
+            (int) $validated['month'],
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Month closed. '.$result['snapshots'].' statement'.($result['snapshots'] === 1 ? '' : 's').' frozen.',
+        ]);
+
+        return back();
+    }
+
+    public function reopenPeriod(Request $request, ReopenStatementPeriod $reopen): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $reopen->handle(
+            $request->user(),
+            $organization,
+            (int) $validated['year'],
+            (int) $validated['month'],
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Month reopened. Statements are live again.']);
 
         return back();
     }

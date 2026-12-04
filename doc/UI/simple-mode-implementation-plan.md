@@ -341,6 +341,20 @@ cross-property tenant add, move-out, charges.
 - Each property has a revocable owner-statement share link and PDF, with
   the same letterhead and a per-tenancy rent-due / paid / outstanding table.
 
+## 0z. Phase 1z — month-end close (landed)
+
+- Closing a past month writes one `statement_snapshots` row per lease active
+  in it: expected, paid, outstanding, advance and the complete statement
+  payload. The closed month renders that payload verbatim.
+- Later open months take their opening balance from the previous closed
+  snapshot; unclosed months stay live.
+- Payments cannot be created, edited, deleted or allocated into a closed
+  month (including M-Pesa matching). Reopen the month to correct it.
+- Only owners can close or reopen. Later closed months block closing or
+  reopening an earlier one, and the current/future months cannot close.
+- Close and reopen are recorded in the `statements` activity log.
+- Ended tenancies with a snapshot still appear on the closed month page.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

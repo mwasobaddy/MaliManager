@@ -57,6 +57,7 @@ type Props = {
         status: string;
     }>;
     plan: Plan | null;
+    frozen: boolean;
     pdfUrl: string;
 };
 
@@ -79,6 +80,7 @@ export default function SharedStatement({
     closing_credit,
     periods,
     plan,
+    frozen,
     pdfUrl,
 }: Props) {
     const t = useT();
@@ -148,6 +150,12 @@ export default function SharedStatement({
                             </p>
                         </div>
                     </header>
+
+                    {frozen && (
+                        <p className="mb-4 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                            {t('statement.period_closed_note')}
+                        </p>
+                    )}
 
                     <div className="grid gap-3 sm:grid-cols-4">
                         <div className="rounded-lg bg-muted/50 p-3">

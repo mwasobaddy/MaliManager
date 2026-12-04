@@ -11,14 +11,19 @@ use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\PaymentService;
 use App\Services\Service;
+use App\Services\StatementPeriodService;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 class CreatePayment extends Service
 {
     use PaymentHelpers;
 
+    public function __construct(private StatementPeriodService $periods) {}
+
     public function handle(User $actor, int $organizationId, array $data): Payment
     {
+        $this->periods->assertDateIsOpen($organizationId, $data['paid_on'] ?? null);
+
         $clientUuid = $data['client_uuid'] ?? null;
 
         if ($clientUuid !== null) {

@@ -6,6 +6,7 @@ use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
+use App\Models\StatementSnapshot;
 use App\Models\User;
 use App\Support\PaymentPlanPresenter;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ class TenantStatementService extends Service
         private RentArrearsService $arrears,
         private StaffService $staff,
         private StatementBrandingService $branding,
+        private StatementPeriodService $periods,
     ) {}
 
     /**
@@ -28,6 +30,20 @@ class TenantStatementService extends Service
     public function forLease(Lease $lease, int $year, int $month, bool $withPdfBranding = false): array
     {
         $lease->loadMissing(['person', 'unit', 'property', 'organization']);
+
+        // A closed month renders the statement exactly as it was frozen.
+        $snapshot = $this->periods->snapshotFor($lease, $year, $month);
+
+        if ($snapshot !== null) {
+            $payload = $snapshot->payload;
+            $payload['frozen'] = true;
+
+            if ($withPdfBranding && $lease->organization !== null) {
+                $payload['branding'] = $this->branding->forProperty($lease->organization, $lease->property, true);
+            }
+
+            return $payload;
+        }
 
         $start = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->startOfMonth();
         $end = $start->endOfMonth();
@@ -98,7 +114,7 @@ class TenantStatementService extends Service
         $outstanding = (string) $balance['outstanding'];
         $credit = bccomp($outstanding, '0', 2) === -1 ? bcmul($outstanding, '-1', 2) : '0.00';
         $balanceNow = bccomp($outstanding, '0', 2) === -1 ? '0.00' : $outstanding;
-        $opening = $this->arrears->balanceAt($lease, $start->subDay()->endOfDay());
+        $opening = $this->periods->opening($lease, $year, $month);
         $closing = $this->arrears->balanceAt($lease, $end->endOfDay());
         $allocation = $this->arrears->allocationFor($lease, $end->endOfDay());
         $plan = PaymentPlan::query()
@@ -132,8 +148,10 @@ class TenantStatementService extends Service
             'credit' => $credit,
             'opening_balance' => $opening['outstanding'],
             'opening_credit' => $opening['advance'],
+            'opening_frozen' => $opening['from_snapshot'],
             'closing_balance' => $closing['outstanding'],
             'closing_credit' => $closing['advance'],
+            'frozen' => false,
             'periods' => $allocation['periods'],
             'plan' => $plan !== null ? PaymentPlanPresenter::summary($plan) : null,
         ];
@@ -148,12 +166,26 @@ class TenantStatementService extends Service
             ? $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all()
             : array_values(array_map('intval', $this->staff->delegatedPropertyIds($user->membershipFor($organization))));
 
+        $snapshotLeaseIds = StatementSnapshot::query()
+            ->where('organization_id', $organization->id)
+            ->where('year', $year)
+            ->where('month', $month)
+            ->pluck('lease_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
         $leases = $propertyIds === []
             ? collect()
             : Lease::query()
                 ->whereIn('property_id', $propertyIds)
-                ->where('status', 'active')
-                ->with(['person', 'unit', 'property', 'additionalCharges'])
+                ->where(function ($query) use ($snapshotLeaseIds): void {
+                    $query->where('status', 'active');
+
+                    if ($snapshotLeaseIds !== []) {
+                        $query->orWhereIn('id', $snapshotLeaseIds);
+                    }
+                })
+                ->with(['person', 'unit', 'property', 'additionalCharges', 'organization'])
                 ->orderBy('property_id')
                 ->orderBy('unit_id')
                 ->get();

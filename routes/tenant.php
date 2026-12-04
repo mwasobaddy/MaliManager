@@ -703,6 +703,12 @@ Route::middleware([
         Route::put('/statements/branding', [TenantStatementController::class, 'updateBranding'])
             ->middleware('sub-permission:property.edit')
             ->name('tenant.statements.branding');
+        Route::post('/statements/period/close', [TenantStatementController::class, 'closePeriod'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.period.close');
+        Route::post('/statements/period/reopen', [TenantStatementController::class, 'reopenPeriod'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.statements.period.reopen');
         Route::get('/owner-statements', [OwnerStatementController::class, 'index'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.index');

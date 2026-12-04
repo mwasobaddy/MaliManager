@@ -3,17 +3,21 @@ import {
     ArrowLeft,
     ChevronLeft,
     ChevronRight,
+    Lock,
     Paintbrush,
     Send,
+    Unlock,
 } from 'lucide-react';
 import { useState } from 'react';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { StatementLetterheadSheet } from '@/components/statement-letterhead-sheet';
 import type { BrandingOptions } from '@/components/statement-letterhead-sheet';
+import { StatementPeriodSheet } from '@/components/statement-period-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useOverlayParam } from '@/hooks/use-overlay-param';
+import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
@@ -70,6 +74,13 @@ type Props = {
     branding: BrandingOptions;
     can_manage_branding: boolean;
     can_manage_organization_branding: boolean;
+    period_meta: {
+        status: 'open' | 'closed';
+        closed_at: string | null;
+        closed_by: string | null;
+        can_close: boolean;
+        can_reopen: boolean;
+    };
 };
 
 export default function SimpleStatements({
@@ -83,10 +94,16 @@ export default function SimpleStatements({
     branding,
     can_manage_branding,
     can_manage_organization_branding,
+    period_meta,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const letterheadOpen = query.get('brand') === '1';
+    const periodParam = query.get('period');
+    const periodSheetMode =
+        periodParam === 'close' || periodParam === 'reopen'
+            ? periodParam
+            : null;
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
 
@@ -176,7 +193,7 @@ export default function SimpleStatements({
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         size="icon"
@@ -198,7 +215,58 @@ export default function SimpleStatements({
                     >
                         <ChevronRight className="size-4" />
                     </Button>
+
+                    {period_meta.status === 'closed' && (
+                        <Badge variant="neutral">
+                            <Lock className="size-3" />
+                            {t('statement.month_closed')}
+                        </Badge>
+                    )}
+
+                    <div className="ml-auto flex flex-wrap gap-2">
+                        {period_meta.can_close && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                    setOverlayParam('period', 'close', {
+                                        replace: true,
+                                    })
+                                }
+                            >
+                                <Lock className="size-4" />
+                                {t('statement.close_month')}
+                            </Button>
+                        )}
+                        {period_meta.can_reopen && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                    setOverlayParam('period', 'reopen', {
+                                        replace: true,
+                                    })
+                                }
+                            >
+                                <Unlock className="size-4" />
+                                {t('statement.reopen_month')}
+                            </Button>
+                        )}
+                    </div>
                 </div>
+
+                {period_meta.status === 'closed' && (
+                    <p className="text-xs text-muted-foreground">
+                        {t('statement.period_closed_note')}
+                        {period_meta.closed_at
+                            ? ` ${t('statement.closed_on', {
+                                  date: formatDate(period_meta.closed_at),
+                              })}`
+                            : ''}
+                    </p>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     <Card>
@@ -427,6 +495,17 @@ export default function SimpleStatements({
                     )}
                 </section>
             </div>
+
+            {periodSheetMode && (
+                <StatementPeriodSheet
+                    open
+                    mode={periodSheetMode}
+                    period={period}
+                    onClose={() =>
+                        setOverlayParam('period', null, { replace: true })
+                    }
+                />
+            )}
 
             {can_manage_branding && (
                 <StatementLetterheadSheet

@@ -8,13 +8,19 @@ use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Services\PaymentService;
 use App\Services\Service;
+use App\Services\StatementPeriodService;
 
 class UpdatePayment extends Service
 {
     use PaymentHelpers;
 
+    public function __construct(private StatementPeriodService $periods) {}
+
     public function handle(Payment $payment, array $data): Payment
     {
+        $this->periods->assertDateIsOpen($payment->organization_id, $payment->paid_on?->toDateString());
+        $this->periods->assertDateIsOpen($payment->organization_id, $data['paid_on'] ?? null);
+
         $previousLeaseId = $payment->lease_id;
 
         $updated = $this->transaction(function () use ($payment, $data) {

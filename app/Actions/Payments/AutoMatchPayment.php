@@ -5,6 +5,7 @@ namespace App\Actions\Payments;
 use App\Models\Lease;
 use App\Models\Payment;
 use App\Services\Service;
+use App\Services\StatementPeriodService;
 use App\Support\PhoneNumber;
 
 /**
@@ -19,12 +20,21 @@ use App\Support\PhoneNumber;
  */
 class AutoMatchPayment extends Service
 {
+    public function __construct(private StatementPeriodService $periods) {}
+
     /**
      * @return array{matched: bool, candidates: int}
      */
     public function handle(Payment $payment, ?string $msisdn = null, ?string $billRef = null): array
     {
         if ($payment->lease_id !== null || $payment->mpesa_receipt === null) {
+            return ['matched' => false, 'candidates' => 0];
+        }
+
+        // Money from a closed month stays in suspense: linking it would
+        // change a frozen statement. Finance reopens the month or allocates
+        // it after reopening.
+        if ($this->periods->isClosedForDate($payment->organization_id, $payment->paid_on)) {
             return ['matched' => false, 'candidates' => 0];
         }
 
