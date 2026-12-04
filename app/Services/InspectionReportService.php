@@ -45,7 +45,17 @@ class InspectionReportService extends Service
             ->values()
             ->all();
 
+        $cover = null;
+
+        foreach ($photos as $photo) {
+            if (filled($photo['data_uri'] ?? null)) {
+                $cover = $photo['data_uri'];
+                break;
+            }
+        }
+
         return [
+            'cover_data_uri' => $cover,
             'branding' => $organization !== null && $property !== null
                 ? $this->branding->forProperty($organization, $property, $withPdfBranding)
                 : null,
@@ -57,6 +67,9 @@ class InspectionReportService extends Service
                 'inspection_date' => $inspection->inspection_date?->toDateString(),
                 'notes' => $inspection->notes,
                 'report_generated_at' => $inspection->report_generated_at?->toDateTimeString(),
+                'acknowledged_at' => $inspection->acknowledged_at?->toDateString(),
+                'acknowledged_by_name' => $inspection->acknowledged_by_name,
+                'acknowledgement_notes' => $inspection->acknowledgement_notes,
                 'report' => $inspection->ai_report,
                 'inspector' => $inspection->creator?->name,
                 'tenant' => $tenant,
@@ -77,9 +90,39 @@ class InspectionReportService extends Service
                 return null;
             }
 
-            return 'data:'.($media->mime_type ?: 'image/jpeg').';base64,'.base64_encode($contents);
+            $contents = $this->compress($contents);
+
+            return 'data:image/jpeg;base64,'.base64_encode($contents);
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function compress(string $contents): string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return $contents;
+        }
+
+        $image = @imagecreatefromstring($contents);
+
+        if ($image === false) {
+            return $contents;
+        }
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $maxWidth = 1200;
+
+        if ($width > $maxWidth) {
+            $image = imagescale($image, $maxWidth, (int) round($height * ($maxWidth / $width)));
+        }
+
+        ob_start();
+        imagejpeg($image, null, 70);
+        $compressed = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $compressed !== '' ? $compressed : $contents;
     }
 }

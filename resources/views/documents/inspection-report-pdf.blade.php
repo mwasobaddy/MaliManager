@@ -46,6 +46,10 @@
         </tr>
     </table>
 
+    @if($cover_data_uri ?? null)
+        <img src="{{ $cover_data_uri }}" alt="" style="width: 100%; max-height: 240px; object-fit: cover; margin-bottom: 10px;">
+    @endif
+
     <table class="meta">
         <tr><td>Unit</td><td>{{ $inspection['unit_name'] ?? '—' }}</td></tr>
         <tr><td>Inspection date</td><td>{{ $inspection['inspection_date'] ?? '—' }}</td></tr>
@@ -108,8 +112,16 @@
     <table class="meta">
         <tr><td>Inspected by</td><td>{{ $inspection['inspector'] ?? '—' }}</td></tr>
         <tr><td>Tenant</td><td>{{ $inspection['tenant'] ?? '—' }}</td></tr>
-        <tr><td>Signature</td><td>________________________________________</td></tr>
-        <tr><td>Date</td><td>________________________________________</td></tr>
+        @if($inspection['acknowledged_by_name'] ?? null)
+            <tr><td>Acknowledged by</td><td>{{ $inspection['acknowledged_by_name'] }}</td></tr>
+            <tr><td>Acknowledged on</td><td>{{ $inspection['acknowledged_at'] ?? '—' }}</td></tr>
+            @if($inspection['acknowledgement_notes'] ?? null)
+                <tr><td>Notes</td><td>{{ $inspection['acknowledgement_notes'] }}</td></tr>
+            @endif
+        @else
+            <tr><td>Signature</td><td>________________________________________</td></tr>
+            <tr><td>Date</td><td>________________________________________</td></tr>
+        @endif
     </table>
 
     @if($branding && $branding['footer'])

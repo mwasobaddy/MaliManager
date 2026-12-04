@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
+import { InspectionAcknowledgementSheet } from '@/components/inspection-acknowledgement-sheet';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import {
@@ -10,6 +11,7 @@ import {
     reportPdf as reportPdfRoute,
     send as sendReportRoute,
 } from '@/routes/tenant/inspections';
+import { retry as retryDelivery } from '@/routes/tenant/inspections/deliveries';
 
 type Area = { area: string; condition: string; issues: string };
 
@@ -22,9 +24,20 @@ type Branding = {
     logo_url: string | null;
 };
 
+type Delivery = {
+    id: number;
+    channel: string;
+    address: string;
+    status: string;
+    error: string | null;
+    attempts: number;
+    sent_at: string | null;
+};
+
 type Props = {
     propertySlug: string;
     branding: Branding | null;
+    deliveries: Delivery[];
     inspection: {
         id: number;
         title: string;
@@ -37,6 +50,9 @@ type Props = {
             recommendations: string[];
         } | null;
         report_generated_at: string | null;
+        acknowledged_at: string | null;
+        acknowledged_by_name: string | null;
+        acknowledgement_notes: string | null;
         photos: { url: string; name: string }[];
     };
 };
@@ -51,10 +67,12 @@ const conditionStyles: Record<string, string> = {
 export default function InspectionShow({
     propertySlug,
     branding,
+    deliveries,
     inspection,
 }: Props) {
     const t = useT();
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [ackOpen, setAckOpen] = useState(false);
 
     const generate = () =>
         router.post(
@@ -117,6 +135,14 @@ export default function InspectionShow({
                         >
                             <Printer className="size-4" />
                             Print / PDF
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={() => setAckOpen(true)}
+                        >
+                            {inspection.acknowledged_at
+                                ? t('inspection.acknowledged_edit')
+                                : t('inspection.acknowledge_button')}
                         </Button>
                         <Button
                             variant="ghost"
@@ -259,12 +285,105 @@ export default function InspectionShow({
                     </p>
                 )}
 
+                <section className="mt-8 border-t pt-4 text-sm">
+                    <h3 className="mb-2 text-sm font-semibold">
+                        {t('inspection.acknowledgement')}
+                    </h3>
+                    {inspection.acknowledged_at ? (
+                        <div>
+                            <p className="font-medium">
+                                {inspection.acknowledged_by_name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {inspection.acknowledged_at}
+                            </p>
+                            {inspection.acknowledgement_notes && (
+                                <p className="mt-1 text-sm">
+                                    {inspection.acknowledgement_notes}
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="text-muted-foreground">
+                            {t('inspection.not_acknowledged')}
+                        </p>
+                    )}
+                </section>
+
+                <section className="mt-6 print:hidden">
+                    <h3 className="mb-2 text-sm font-semibold">
+                        {t('inspection.deliveries')}
+                    </h3>
+                    {deliveries.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            {t('inspection.no_deliveries')}
+                        </p>
+                    ) : (
+                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
+                            {deliveries.map((delivery) => (
+                                <div
+                                    key={delivery.id}
+                                    className="flex items-center gap-3 p-3"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium">
+                                            {delivery.channel} ·{' '}
+                                            {delivery.address}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {t('statement.attempts')}:{' '}
+                                            {delivery.attempts}
+                                            {delivery.sent_at
+                                                ? ` · ${delivery.sent_at}`
+                                                : ''}
+                                        </p>
+                                        {delivery.error && (
+                                            <p className="truncate text-xs text-status-danger-fg">
+                                                {delivery.error}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <span>{delivery.status}</span>
+                                    {delivery.status !== 'sent' && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.post(
+                                                    retryDelivery({
+                                                        property: propertySlug,
+                                                        inspection:
+                                                            inspection.id,
+                                                        delivery: delivery.id,
+                                                    }).url,
+                                                    {},
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                        >
+                                            {t('statement.retry')}
+                                        </Button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
                 {branding?.footer && (
                     <p className="mt-8 border-t pt-3 text-xs text-muted-foreground">
                         {branding.footer}
                     </p>
                 )}
             </div>
+
+            <InspectionAcknowledgementSheet
+                open={ackOpen}
+                onClose={() => setAckOpen(false)}
+                propertySlug={propertySlug}
+                inspection={inspection}
+            />
 
             <ConfirmDeleteOverlay
                 requirePassword={false}

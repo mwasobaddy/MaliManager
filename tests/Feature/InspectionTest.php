@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\AiFeature;
+use App\Jobs\SendInspectionReportJob;
 use App\Mail\InspectionReportMail;
 use App\Models\AiSetting;
 use App\Models\AiUsageLog;
 use App\Models\Inspection;
+use App\Models\InspectionReportDelivery;
 use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\Person;
@@ -12,6 +14,8 @@ use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\DocumentSharing;
+use App\Services\InspectionReportService;
+use App\Services\NotificationService;
 use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -334,4 +338,112 @@ test('an inspection report can be shared and sent to tenant and owner', function
         'event' => 'inspection_report',
         'status' => 'sent',
     ]);
+});
+
+test('inspection acknowledgement is recorded and shown on the shared report', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Move-out walkthrough',
+        'inspection_date' => '2026-01-10',
+        'ai_report' => ['overall_condition' => 'good', 'areas' => [], 'recommendations' => []],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/acknowledge'), [
+            'acknowledged_by_name' => 'Jane Tenant',
+            'acknowledged_at' => '2026-01-12',
+            'acknowledgement_notes' => 'Received and agreed.',
+        ])
+        ->assertRedirect();
+
+    expect($inspection->fresh()->acknowledged_by_name)->toBe('Jane Tenant');
+
+    $share = app(DocumentSharing::class)->forInspectionReport($inspection, $owner);
+
+    $this->get(route('shared.documents.show', $share->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('shared/inspection-report')
+            ->where('inspection.acknowledged_by_name', 'Jane Tenant')
+            ->where('inspection.acknowledgement_notes', 'Received and agreed.'));
+});
+
+test('inspection report delivery is queued per recipient and can be retried', function () {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $owner = User::factory()->create(['onboarded_at' => now(), 'phone' => '+254700111222']);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+    $person = Person::create([
+        'first_name' => 'Tenant',
+        'last_name' => 'Person',
+        'email' => 'tenant@example.com',
+        'phone' => '+254733000111',
+        'status' => 'active',
+    ]);
+
+    Lease::create([
+        'person_id' => $person->id,
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'rent_amount' => 10000,
+        'rent_frequency' => 'monthly',
+        'starts_at' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Move-out walkthrough',
+        'inspection_date' => '2026-01-10',
+        'ai_report' => ['overall_condition' => 'good', 'areas' => [], 'recommendations' => []],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/send'))
+        ->assertRedirect();
+
+    Queue::assertPushed(SendInspectionReportJob::class, 4);
+
+    $delivery = InspectionReportDelivery::query()
+        ->where('channel', 'email')
+        ->where('address', 'tenant@example.com')
+        ->firstOrFail();
+
+    Mail::fake();
+
+    (new SendInspectionReportJob($delivery->id))->handle(
+        app(InspectionReportService::class),
+        app(NotificationService::class),
+    );
+
+    Mail::assertSent(InspectionReportMail::class, fn ($mail) => $mail->hasTo('tenant@example.com'));
+    expect($delivery->fresh()->status)->toBe(InspectionReportDelivery::STATUS_SENT);
+
+    $delivery->forceFill([
+        'status' => InspectionReportDelivery::STATUS_FAILED,
+        'error' => 'SMTP rejected.',
+    ])->save();
+
+    $this->actingAs($owner)
+        ->post(inspectionUrl($organization, '/sunset-heights/inspections/'.$inspection->id.'/deliveries/'.$delivery->id.'/retry'))
+        ->assertRedirect();
+
+    expect($delivery->fresh()->status)->toBe(InspectionReportDelivery::STATUS_QUEUED);
 });

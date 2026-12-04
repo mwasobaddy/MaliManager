@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Tenant;
 
-use App\Actions\Inspections\SendInspectionReport;
+use App\Actions\Inspections\QueueInspectionReport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\DestroyInspectionRequest;
 use App\Http\Requests\Tenant\InspectionAccessRequest;
 use App\Http\Requests\Tenant\StoreInspectionRequest;
+use App\Jobs\SendInspectionReportJob;
 use App\Models\Inspection;
+use App\Models\InspectionReportDelivery;
 use App\Models\Property;
 use App\Services\InspectionReportService;
 use App\Services\InspectionService;
@@ -100,11 +102,28 @@ class InspectionController extends Controller
                 'notes' => $inspection->notes,
                 'ai_report' => $inspection->ai_report,
                 'report_generated_at' => $inspection->report_generated_at?->toDateTimeString(),
+                'acknowledged_at' => $inspection->acknowledged_at?->toDateTimeString(),
+                'acknowledged_by_name' => $inspection->acknowledged_by_name,
+                'acknowledgement_notes' => $inspection->acknowledgement_notes,
                 'photos' => $inspection->getMedia('photos')->map(fn ($media) => [
                     'url' => $media->getUrl(),
                     'name' => $media->file_name,
                 ])->all(),
             ],
+            'deliveries' => InspectionReportDelivery::query()
+                ->where('inspection_id', $inspection->id)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(fn (InspectionReportDelivery $delivery): array => [
+                    'id' => $delivery->id,
+                    'channel' => $delivery->channel,
+                    'address' => $delivery->address,
+                    'status' => $delivery->status,
+                    'error' => $delivery->error,
+                    'attempts' => $delivery->attempts,
+                    'sent_at' => $delivery->sent_at?->toDateTimeString(),
+                ])->all(),
         ]);
     }
 
@@ -112,18 +131,67 @@ class InspectionController extends Controller
         InspectionAccessRequest $request,
         Property $property,
         Inspection $inspection,
-        SendInspectionReport $send,
+        QueueInspectionReport $queue,
     ): RedirectResponse {
         $this->authorize($request, $property);
         abort_if($inspection->property_id !== $property->id, 403);
 
-        $result = $send->handle($inspection, $request->user());
+        $result = $queue->handle($inspection);
 
         Inertia::flash('toast', [
-            'type' => $result['sent'] > 0 ? 'success' : 'warning',
-            'message' => $result['sent'].' report'.($result['sent'] === 1 ? '' : 's').' sent'
-                .($result['skipped'] > 0 ? ", {$result['skipped']} failed." : '.'),
+            'type' => $result['queued'] > 0 ? 'success' : 'warning',
+            'message' => $result['queued'].' report'.($result['queued'] === 1 ? '' : 's').' queued'
+                .($result['skipped'] > 0 ? ', no recipient contact.' : '.'),
         ]);
+
+        return back();
+    }
+
+    public function retryReportDelivery(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+        InspectionReportDelivery $delivery,
+    ): RedirectResponse {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+        abort_if($delivery->inspection_id !== $inspection->id, 404);
+        abort_if($delivery->status === InspectionReportDelivery::STATUS_SENT, 422, 'This report was already sent.');
+
+        $delivery->fill([
+            'status' => InspectionReportDelivery::STATUS_QUEUED,
+            'error' => null,
+            'sent_at' => null,
+        ])->save();
+
+        SendInspectionReportJob::dispatch($delivery->id);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Report queued again.']);
+
+        return back();
+    }
+
+    public function acknowledge(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+    ): RedirectResponse {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+
+        $validated = $request->validate([
+            'acknowledged_by_name' => ['required', 'string', 'max:120'],
+            'acknowledged_at' => ['nullable', 'date'],
+            'acknowledgement_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $inspection->forceFill([
+            'acknowledged_by_name' => $validated['acknowledged_by_name'],
+            'acknowledged_at' => $validated['acknowledged_at'] ?? now(),
+            'acknowledgement_notes' => $validated['acknowledgement_notes'] ?? null,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Acknowledgement recorded.']);
 
         return back();
     }

@@ -370,6 +370,11 @@ Route::middleware([
                 ->name('tenant.inspections.report-pdf');
             Route::post('/{property:slug}/inspections/{inspection}/send', [InspectionController::class, 'sendReport'])
                 ->name('tenant.inspections.send');
+            Route::post('/{property:slug}/inspections/{inspection}/deliveries/{delivery}/retry', [InspectionController::class, 'retryReportDelivery'])
+                ->whereNumber('delivery')
+                ->name('tenant.inspections.deliveries.retry');
+            Route::post('/{property:slug}/inspections/{inspection}/acknowledge', [InspectionController::class, 'acknowledge'])
+                ->name('tenant.inspections.acknowledge');
             Route::delete('/{property:slug}/inspections/{inspection}', [InspectionController::class, 'destroy'])
                 ->name('tenant.inspections.destroy');
         });

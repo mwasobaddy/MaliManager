@@ -34,6 +34,9 @@ class Inspection extends Model implements HasMedia
         'notes',
         'ai_report',
         'report_generated_at',
+        'acknowledged_at',
+        'acknowledged_by_name',
+        'acknowledgement_notes',
         'created_by',
     ];
 
@@ -43,6 +46,7 @@ class Inspection extends Model implements HasMedia
             'inspection_date' => 'date',
             'ai_report' => 'array',
             'report_generated_at' => 'datetime',
+            'acknowledged_at' => 'datetime',
         ];
     }
 

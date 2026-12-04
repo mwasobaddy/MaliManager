@@ -35,6 +35,9 @@ type Props = {
         } | null;
         inspector: string | null;
         tenant: string | null;
+        acknowledged_at: string | null;
+        acknowledged_by_name: string | null;
+        acknowledgement_notes: string | null;
     };
     photos: Array<{ name: string; url: string; data_uri: string | null }>;
     pdfUrl: string;
@@ -224,16 +227,32 @@ export default function SharedInspectionReport({
                         <h2 className="mb-2 text-sm font-semibold">
                             {t('inspection.acknowledgement')}
                         </h2>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <p>
-                                {t('inspection.signature')}
-                                <span className="mt-4 block border-b border-border" />
-                            </p>
-                            <p>
-                                {t('inspection.date')}
-                                <span className="mt-4 block border-b border-border" />
-                            </p>
-                        </div>
+                        {inspection.acknowledged_by_name ? (
+                            <div>
+                                <p className="font-medium">
+                                    {inspection.acknowledged_by_name}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {inspection.acknowledged_at ?? '—'}
+                                </p>
+                                {inspection.acknowledgement_notes && (
+                                    <p className="mt-1">
+                                        {inspection.acknowledgement_notes}
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <p>
+                                    {t('inspection.signature')}
+                                    <span className="mt-4 block border-b border-border" />
+                                </p>
+                                <p>
+                                    {t('inspection.date')}
+                                    <span className="mt-4 block border-b border-border" />
+                                </p>
+                            </div>
+                        )}
                     </section>
 
                     {branding?.footer && (

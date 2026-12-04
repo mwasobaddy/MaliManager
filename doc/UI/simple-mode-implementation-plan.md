@@ -538,6 +538,15 @@ cross-property tenant add, move-out, charges.
 - Reports can be emailed to the active tenant and organization owners with
   the PDF attached and the share link in the body.
 
+## 1q. Phase 2q — inspection delivery and acknowledgement (landed)
+
+- Inspection reports queue one delivery row per tenant/owner recipient and
+  channel (email PDF, SMS link), with attempts and per-row retry.
+- Inspection reports capture an acknowledgement name, date and notes, shown
+  on the page, shared page and PDF.
+- PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
+- Inspection delivery log appears on the inspection page.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,
