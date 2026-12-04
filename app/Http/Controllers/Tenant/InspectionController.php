@@ -11,13 +11,12 @@ use App\Jobs\SendInspectionReportJob;
 use App\Models\Inspection;
 use App\Models\InspectionReportDelivery;
 use App\Models\Property;
-use App\Services\InspectionReportService;
+use App\Services\InspectionReportPdfStore;
 use App\Services\InspectionService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Support\DeletionTier;
 use App\Support\TenancyContext;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -117,6 +116,7 @@ class InspectionController extends Controller
                 ->get()
                 ->map(fn (InspectionReportDelivery $delivery): array => [
                     'id' => $delivery->id,
+                    'run_id' => $delivery->run_id,
                     'channel' => $delivery->channel,
                     'address' => $delivery->address,
                     'status' => $delivery->status,
@@ -171,6 +171,38 @@ class InspectionController extends Controller
         return back();
     }
 
+    public function resendInspectionRun(
+        InspectionAccessRequest $request,
+        Property $property,
+        Inspection $inspection,
+        string $run,
+    ): RedirectResponse {
+        $this->authorize($request, $property);
+        abort_if($inspection->property_id !== $property->id, 403);
+
+        $deliveries = InspectionReportDelivery::query()
+            ->where('inspection_id', $inspection->id)
+            ->where('run_id', $run)
+            ->whereIn('status', [InspectionReportDelivery::STATUS_FAILED, InspectionReportDelivery::STATUS_SKIPPED])
+            ->get();
+
+        foreach ($deliveries as $delivery) {
+            $delivery->fill([
+                'status' => InspectionReportDelivery::STATUS_QUEUED,
+                'error' => null,
+                'sent_at' => null,
+            ])->save();
+            SendInspectionReportJob::dispatch($delivery->id);
+        }
+
+        Inertia::flash('toast', [
+            'type' => $deliveries->isEmpty() ? 'warning' : 'success',
+            'message' => $deliveries->count().' report'.($deliveries->count() === 1 ? '' : 's').' queued again.',
+        ]);
+
+        return back();
+    }
+
     public function acknowledge(
         InspectionAccessRequest $request,
         Property $property,
@@ -191,6 +223,8 @@ class InspectionController extends Controller
             'acknowledgement_notes' => $validated['acknowledgement_notes'] ?? null,
         ])->save();
 
+        app(InspectionReportPdfStore::class)->forget($inspection);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Acknowledgement recorded.']);
 
         return back();
@@ -200,16 +234,18 @@ class InspectionController extends Controller
         InspectionAccessRequest $request,
         Property $property,
         Inspection $inspection,
-        InspectionReportService $reports,
     ): \Illuminate\Http\Response {
         $this->authorize($request, $property);
         abort_if($inspection->property_id !== $property->id, 403);
         abort_if($inspection->ai_report === null, 404);
 
-        return Pdf::loadView(
-            'documents.inspection-report-pdf',
-            $reports->payload($inspection, true, true),
-        )->download('inspection-'.$inspection->id.'.pdf');
+        $store = app(InspectionReportPdfStore::class);
+        $path = $store->path($inspection);
+
+        return response($store->contents($path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="inspection-'.$inspection->id.'.pdf"',
+        ]);
     }
 
     /**

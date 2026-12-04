@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $organization_id
  * @property int $inspection_id
+ * @property string|null $run_id
  * @property int|null $recipient_user_id
  * @property int|null $share_id
  * @property string $channel
@@ -34,6 +35,7 @@ class InspectionReportDelivery extends Model
     protected $fillable = [
         'organization_id',
         'inspection_id',
+        'run_id',
         'recipient_user_id',
         'share_id',
         'channel',

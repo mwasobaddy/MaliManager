@@ -10,6 +10,7 @@ use App\Models\InspectionReportDelivery;
 use App\Models\Lease;
 use App\Models\User;
 use App\Services\Service;
+use Illuminate\Support\Str;
 
 /**
  * Queue an inspection report per recipient/channel. Email recipients get
@@ -36,6 +37,7 @@ class QueueInspectionReport extends Service
             ->first()
             ?->person;
 
+        $runId = (string) Str::ulid();
         $recipients = [];
 
         if (filled($tenant?->email)) {
@@ -64,6 +66,7 @@ class QueueInspectionReport extends Service
             InspectionReportDelivery::create([
                 'organization_id' => $organization->id,
                 'inspection_id' => $inspection->id,
+                'run_id' => $runId,
                 'channel' => 'email',
                 'address' => '',
                 'status' => InspectionReportDelivery::STATUS_SKIPPED,
@@ -79,6 +82,7 @@ class QueueInspectionReport extends Service
             $delivery = InspectionReportDelivery::create([
                 'organization_id' => $organization->id,
                 'inspection_id' => $inspection->id,
+                'run_id' => $runId,
                 'recipient_user_id' => User::query()->where('email', $recipient['address'])->value('id'),
                 'channel' => $recipient['channel'],
                 'address' => $recipient['address'],

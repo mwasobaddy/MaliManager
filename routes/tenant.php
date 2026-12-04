@@ -375,6 +375,9 @@ Route::middleware([
                 ->name('tenant.inspections.deliveries.retry');
             Route::post('/{property:slug}/inspections/{inspection}/acknowledge', [InspectionController::class, 'acknowledge'])
                 ->name('tenant.inspections.acknowledge');
+            Route::post('/{property:slug}/inspections/{inspection}/runs/{run}/resend', [InspectionController::class, 'resendInspectionRun'])
+                ->where('run', '[A-Za-z0-9]+')
+                ->name('tenant.inspections.runs.resend');
             Route::delete('/{property:slug}/inspections/{inspection}', [InspectionController::class, 'destroy'])
                 ->name('tenant.inspections.destroy');
         });

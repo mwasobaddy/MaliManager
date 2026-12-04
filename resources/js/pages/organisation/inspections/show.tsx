@@ -12,6 +12,7 @@ import {
     send as sendReportRoute,
 } from '@/routes/tenant/inspections';
 import { retry as retryDelivery } from '@/routes/tenant/inspections/deliveries';
+import { resend as resendRun } from '@/routes/tenant/inspections/runs';
 
 type Area = { area: string; condition: string; issues: string };
 
@@ -26,6 +27,7 @@ type Branding = {
 
 type Delivery = {
     id: number;
+    run_id: string | null;
     channel: string;
     address: string;
     status: string;
@@ -73,6 +75,18 @@ export default function InspectionShow({
     const t = useT();
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [ackOpen, setAckOpen] = useState(false);
+    const deliveryRuns = Object.values(
+        deliveries.reduce<Record<string, { run_id: string; rows: Delivery[] }>>(
+            (groups, delivery) => {
+                const key = delivery.run_id ?? 'legacy';
+                groups[key] ??= { run_id: key, rows: [] };
+                groups[key].rows.push(delivery);
+
+                return groups;
+            },
+            {},
+        ),
+    );
 
     const generate = () =>
         router.post(
@@ -319,54 +333,115 @@ export default function InspectionShow({
                             {t('inspection.no_deliveries')}
                         </p>
                     ) : (
-                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
-                            {deliveries.map((delivery) => (
-                                <div
-                                    key={delivery.id}
-                                    className="flex items-center gap-3 p-3"
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-medium">
-                                            {delivery.channel} ·{' '}
-                                            {delivery.address}
-                                        </p>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {t('statement.attempts')}:{' '}
-                                            {delivery.attempts}
-                                            {delivery.sent_at
-                                                ? ` · ${delivery.sent_at}`
-                                                : ''}
-                                        </p>
-                                        {delivery.error && (
-                                            <p className="truncate text-xs text-status-danger-fg">
-                                                {delivery.error}
-                                            </p>
-                                        )}
+                        <div className="space-y-3">
+                            {deliveryRuns.map((run) => {
+                                const failed = run.rows.filter(
+                                    (row) =>
+                                        row.status === 'failed' ||
+                                        row.status === 'skipped',
+                                ).length;
+
+                                return (
+                                    <div
+                                        key={run.run_id}
+                                        className="overflow-hidden rounded-xl border border-border text-sm"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-2">
+                                            <span className="font-medium">
+                                                #{run.run_id.slice(-6)} ·{' '}
+                                                {run.rows.length}
+                                            </span>
+                                            {failed > 0 && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            resendRun({
+                                                                property:
+                                                                    propertySlug,
+                                                                inspection:
+                                                                    inspection.id,
+                                                                run: run.run_id,
+                                                            }).url,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                >
+                                                    {t('owner.resend_failed')}
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <div className="divide-y divide-border">
+                                            {run.rows.map((delivery) => (
+                                                <div
+                                                    key={delivery.id}
+                                                    className="flex items-center gap-3 p-3"
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate font-medium">
+                                                            {delivery.channel} ·{' '}
+                                                            {delivery.address}
+                                                        </p>
+                                                        <p className="truncate text-xs text-muted-foreground">
+                                                            {t(
+                                                                'statement.attempts',
+                                                            )}
+                                                            :{' '}
+                                                            {delivery.attempts}
+                                                            {delivery.sent_at
+                                                                ? ` · ${delivery.sent_at}`
+                                                                : ''}
+                                                        </p>
+                                                        {delivery.error && (
+                                                            <p className="truncate text-xs text-status-danger-fg">
+                                                                {delivery.error}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <span>
+                                                        {delivery.status}
+                                                    </span>
+                                                    {delivery.status !==
+                                                        'sent' && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    retryDelivery(
+                                                                        {
+                                                                            property:
+                                                                                propertySlug,
+                                                                            inspection:
+                                                                                inspection.id,
+                                                                            delivery:
+                                                                                delivery.id,
+                                                                        },
+                                                                    ).url,
+                                                                    {},
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            {t(
+                                                                'statement.retry',
+                                                            )}
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <span>{delivery.status}</span>
-                                    {delivery.status !== 'sent' && (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                router.post(
-                                                    retryDelivery({
-                                                        property: propertySlug,
-                                                        inspection:
-                                                            inspection.id,
-                                                        delivery: delivery.id,
-                                                    }).url,
-                                                    {},
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                        >
-                                            {t('statement.retry')}
-                                        </Button>
-                                    )}
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
                 </section>

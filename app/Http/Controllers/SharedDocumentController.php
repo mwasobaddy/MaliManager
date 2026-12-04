@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Services\CombinedOwnerStatementService;
+use App\Services\InspectionReportPdfStore;
 use App\Services\InspectionReportService;
 use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
@@ -87,8 +88,13 @@ class SharedDocumentController extends Controller
         }
 
         if ($document instanceof Inspection && $share->kind === 'inspection_report') {
-            return Pdf::loadView('documents.inspection-report-pdf', $this->inspectionReportProps($document, true))
-                ->download('inspection-'.$document->id.'.pdf');
+            $store = app(InspectionReportPdfStore::class);
+            $path = $store->path($document);
+
+            return response($store->contents($path), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="inspection-'.$document->id.'.pdf"',
+            ]);
         }
 
         if ($document instanceof Organization && $share->kind === 'owner_statement_combined') {

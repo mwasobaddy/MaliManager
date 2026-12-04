@@ -11,6 +11,7 @@ use App\Http\Controllers\Platform\AssistantController;
 use App\Http\Controllers\Platform\PlanController;
 use App\Http\Controllers\Platform\PlatformController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\Searcher\InspectionController as SearcherInspectionController;
 use App\Http\Controllers\Searcher\LeaseController;
 use App\Http\Controllers\Searcher\MoveOutNoticeController as SearcherMoveOutNoticeController;
 use App\Http\Controllers\Searcher\MyMaintenanceController;
@@ -100,6 +101,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // rental history across every organization.
     Route::get('searcher/rentals', [LeaseController::class, 'index'])
         ->name('searcher.rentals');
+
+    Route::get('searcher/inspections', [SearcherInspectionController::class, 'index'])
+        ->name('searcher.inspections.index');
+    Route::post('searcher/inspections/{inspection}/acknowledge', [SearcherInspectionController::class, 'acknowledge'])
+        ->whereNumber('inspection')
+        ->name('searcher.inspections.acknowledge');
 
     // Guest home: public unit browsing, saved searches and own leases. The
     // central-domain landing for anyone without a property context.

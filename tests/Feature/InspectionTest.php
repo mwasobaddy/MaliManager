@@ -14,15 +14,18 @@ use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\DocumentSharing;
+use App\Services\InspectionReportPdfStore;
 use App\Services\InspectionReportService;
 use App\Services\NotificationService;
 use App\Services\TenantService;
+use App\Support\StorageLayout;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\StructuredResponseFake;
 use Prism\Prism\ValueObjects\Usage;
@@ -430,6 +433,7 @@ test('inspection report delivery is queued per recipient and can be retried', fu
 
     (new SendInspectionReportJob($delivery->id))->handle(
         app(InspectionReportService::class),
+        app(InspectionReportPdfStore::class),
         app(NotificationService::class),
     );
 
@@ -446,4 +450,85 @@ test('inspection report delivery is queued per recipient and can be retried', fu
         ->assertRedirect();
 
     expect($delivery->fresh()->status)->toBe(InspectionReportDelivery::STATUS_QUEUED);
+});
+
+test('a tenant can acknowledge their inspection report in the portal', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $person = Person::create([
+        'first_name' => 'Tenant',
+        'last_name' => 'Person',
+        'email' => $tenant->email,
+        'status' => 'active',
+    ]);
+    $tenant->forceFill(['person_id' => $person->id])->save();
+
+    Lease::create([
+        'person_id' => $person->id,
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'rent_amount' => 10000,
+        'rent_frequency' => 'monthly',
+        'starts_at' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Move-in inspection',
+        'inspection_date' => '2026-01-10',
+        'ai_report' => ['overall_condition' => 'good', 'areas' => [], 'recommendations' => []],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($tenant)
+        ->get('/searcher/inspections')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('searcher/inspections')
+            ->has('inspections', 1));
+
+    $this->actingAs($tenant)
+        ->post('/searcher/inspections/'.$inspection->id.'/acknowledge', [
+            'acknowledged_by_name' => 'Tenant Person',
+            'acknowledgement_notes' => 'Looks good.',
+        ])
+        ->assertRedirect();
+
+    expect($inspection->fresh()->acknowledged_by_name)->toBe('Tenant Person');
+});
+
+test('inspection report pdfs are cached per inspection', function () {
+    Storage::fake(StorageLayout::disk());
+
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = inspectionOrg($owner);
+    $property = inspectionProperty($organization, $owner);
+    $unit = $property->units()->create(['name' => 'A1', 'created_by' => $owner->id]);
+    $inspection = Inspection::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'unit_id' => $unit->id,
+        'title' => 'Cached inspection',
+        'inspection_date' => '2026-01-10',
+        'ai_report' => ['overall_condition' => 'good', 'areas' => [], 'recommendations' => []],
+        'report_generated_at' => now(),
+        'created_by' => $owner->id,
+    ]);
+
+    $store = app(InspectionReportPdfStore::class);
+    $first = $store->path($inspection);
+    Storage::disk(StorageLayout::disk())->put($first, 'cached');
+    $second = $store->path($inspection);
+
+    expect($second)->toBe($first)
+        ->and(Storage::disk(StorageLayout::disk())->get($second))->toBe('cached');
 });

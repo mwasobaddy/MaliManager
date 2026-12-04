@@ -7,9 +7,9 @@ use App\Models\InspectionReportDelivery;
 use App\Models\Notification;
 use App\Models\User;
 use App\Services\DocumentSharing;
+use App\Services\InspectionReportPdfStore;
 use App\Services\InspectionReportService;
 use App\Services\NotificationService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -41,6 +41,7 @@ class SendInspectionReportJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(
         InspectionReportService $reports,
+        InspectionReportPdfStore $pdfs,
         NotificationService $notifications,
     ): void {
         $delivery = InspectionReportDelivery::query()
@@ -73,7 +74,7 @@ class SendInspectionReportJob implements ShouldBeUnique, ShouldQueue
                     ['inspection_id' => $inspection->id],
                 );
             } else {
-                $pdf = Pdf::loadView('documents.inspection-report-pdf', $payload)->output();
+                $pdf = $pdfs->contents($pdfs->path($inspection));
                 $record = Notification::create([
                     'organization_id' => $delivery->organization_id,
                     'user_id' => $delivery->recipient_user_id ?? User::query()->where('email', $delivery->address)->value('id'),

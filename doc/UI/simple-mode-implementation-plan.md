@@ -547,6 +547,15 @@ cross-property tenant add, move-out, charges.
 - PDF photos are resized/JPEG-compressed and the first photo becomes a cover.
 - Inspection delivery log appears on the inspection page.
 
+## 1r. Phase 2r — tenant acknowledgement and inspection runs (landed)
+
+- Tenants see their unit inspection reports at `/searcher/inspections` and
+  can acknowledge a report with name and notes.
+- Inspection report deliveries carry a run id; the inspection page groups
+  them and can resend failed/skipped rows for a run.
+- Inspection PDFs are cached and locked per inspection, invalidated on
+  regeneration and acknowledgement.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

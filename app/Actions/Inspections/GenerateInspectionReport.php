@@ -6,6 +6,7 @@ use App\Actions\Inspections\Concerns\InspectionHelpers;
 use App\Enums\AiFeature;
 use App\Models\Inspection;
 use App\Models\User;
+use App\Services\InspectionReportPdfStore;
 use App\Services\Service;
 use App\Support\Ai\AiGateway;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +18,10 @@ class GenerateInspectionReport extends Service
 {
     use InspectionHelpers;
 
-    public function __construct(private AiGateway $gateway) {}
+    public function __construct(
+        private AiGateway $gateway,
+        private InspectionReportPdfStore $pdfs,
+    ) {}
 
     public function handle(Inspection $inspection, User $inspector): array
     {
@@ -80,6 +84,7 @@ class GenerateInspectionReport extends Service
                 'ai_report' => $response->structured,
                 'report_generated_at' => now(),
             ]);
+            $this->pdfs->forget($inspection);
 
             $this->gateway->log(
                 $credential,

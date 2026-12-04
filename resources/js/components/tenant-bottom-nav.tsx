@@ -1,10 +1,17 @@
 import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { CreditCard, Home, Wrench, UserRound } from 'lucide-react';
+import {
+    ClipboardCheck,
+    CreditCard,
+    Home,
+    Wrench,
+    UserRound,
+} from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { rentals as rentalsIndex } from '@/routes/searcher';
+import { index as inspectionsIndex } from '@/routes/searcher/inspections';
 import { index as maintenanceIndex } from '@/routes/searcher/maintenance';
 import { index as paymentsIndex } from '@/routes/searcher/payments';
 import { edit as profileEdit } from '@/routes/searcher/profile';
@@ -25,6 +32,11 @@ export function TenantBottomNav() {
             title: t('tenant.nav.payments'),
             href: paymentsIndex().url,
             icon: CreditCard,
+        },
+        {
+            title: t('inspection.my_reports'),
+            href: inspectionsIndex().url,
+            icon: ClipboardCheck,
         },
         {
             title: t('tenant.nav.issues'),
