@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\SubPermissionKey;
 use App\Models\Lease;
 use App\Models\MeterReading;
+use App\Models\MeterService;
 use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -74,6 +75,19 @@ class MeterReadingService extends Service
             ];
         })->values()->all();
 
+        $services = MeterService::query()
+            ->where('organization_id', $organization->id)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (MeterService $service): array => [
+                'id' => $service->id,
+                'name' => $service->name,
+                'unit_of_measure' => $service->unit_of_measure,
+                'default_rate' => $service->default_rate,
+                'is_active' => $service->is_active,
+            ])
+            ->all();
+
         $history = MeterReading::query()
             ->where('organization_id', $organization->id)
             ->whereIn('lease_id', $leases->modelKeys())
@@ -92,6 +106,7 @@ class MeterReadingService extends Service
                 'tenant_name' => $reading->lease?->person?->full_name,
                 'previous_reading' => $reading->previous_reading,
                 'current_reading' => $reading->current_reading,
+                'is_reset' => $reading->is_reset,
                 'consumption' => $reading->consumption,
                 'rate' => $reading->rate,
                 'amount' => $reading->amount,
@@ -128,7 +143,10 @@ class MeterReadingService extends Service
             'history' => $history,
             'unit_options' => $unitOptions,
             'service_names' => array_values(array_unique([...$names, 'Water', 'Electricity', 'Gas'])),
+            'services' => $services,
             'filters' => ['unit_id' => $unitId],
+            'can_manage_services' => $user->isOwnerOf($organization)
+                || $user->hasSubPermission($organization, SubPermissionKey::PaymentManage),
             'can_record' => $user->isOwnerOf($organization)
                 || $user->hasSubPermission($organization, SubPermissionKey::LeaseManage),
         ];

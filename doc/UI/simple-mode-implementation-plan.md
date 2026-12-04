@@ -261,6 +261,17 @@ cross-property tenant add, move-out, charges.
 - Duplicate readings for the same lease, service and date are refused, and a
   caretaker can only read units in their delegated properties.
 
+## 0s. Phase 1s — meter corrections and service defaults (landed)
+
+- Each organization now has `meter_services` defaults: Water, Electricity and
+  Gas, each with a unit of measure, default rate and active flag. Owners can
+  edit them on the meter page; inactive services leave the round.
+- A reading can now be edited (current, rate, date, meter-replaced flag) or
+  deleted together with its linked charge. Later readings are recomputed so
+  previous/consumption/amount stay continuous.
+- A **meter replaced** flag accepts a lower reading and sets that row's
+  previous value to zero, keeping a visible reset in the history.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

@@ -1,8 +1,19 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Gauge } from 'lucide-react';
+import {
+    ArrowLeft,
+    ChevronLeft,
+    ChevronRight,
+    Gauge,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
+import ConfirmDeleteOverlay from '@/components/confirm-delete-overlay';
 import InputError from '@/components/input-error';
+import { SimpleEditMeterReadingSheet } from '@/components/simple-edit-meter-reading-sheet';
+import type { MeterReadingRow } from '@/components/simple-edit-meter-reading-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,13 +26,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useOverlayParam } from '@/hooks/use-overlay-param';
 import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { index as chargesIndex } from '@/routes/tenant/charges';
 import {
+    destroy as destroyReading,
     index as meterIndex,
     store as storeReadings,
 } from '@/routes/tenant/meter-readings';
+import { update as updateServices } from '@/routes/tenant/meter-services';
 
 type LastReading = { current_reading: string; rate: string };
 
@@ -35,18 +49,14 @@ type UnitRow = {
     last_readings: Record<string, LastReading>;
 };
 
-type HistoryRow = {
-    id: number;
-    date: string | null;
+type HistoryRow = MeterReadingRow;
+
+type ServiceRow = {
+    id?: number;
     name: string;
-    unit_name: string | null;
-    tenant_name: string | null;
-    previous_reading: string;
-    current_reading: string;
-    consumption: string;
-    rate: string;
-    amount: string;
-    currency: string;
+    unit_of_measure: string;
+    default_rate: string;
+    is_active: boolean;
 };
 
 type Props = {
@@ -56,9 +66,10 @@ type Props = {
     units: UnitRow[];
     history: HistoryRow[];
     unit_options: Array<{ id: number; label: string }>;
-    service_names: string[];
+    services: ServiceRow[];
     filters: { unit_id: number | null };
     can_record: boolean;
+    can_manage_services: boolean;
 };
 
 type ReadingInput = {
@@ -66,6 +77,7 @@ type ReadingInput = {
     unit_id: number;
     current_reading: string;
     rate: string;
+    is_reset: boolean;
 };
 
 function previousFor(unit: UnitRow, name: string): string {
@@ -82,12 +94,29 @@ export default function SimpleMeterReadings({
     units,
     history,
     unit_options,
-    service_names,
+    services,
     filters,
     can_record,
+    can_manage_services,
 }: Props) {
     const t = useT();
-    const [service, setService] = useState(service_names[0] ?? 'Water');
+    const { query, setOverlayParam } = useOverlayParam();
+    const activeServices = services.filter((item) => item.is_active);
+    const defaultService = activeServices[0]?.name ?? 'Water';
+    const [service, setService] = useState(defaultService);
+    const [serviceRows, setServiceRows] = useState<ServiceRow[]>(services);
+    const editing = history.find(
+        (reading) => String(reading.id) === query.get('edit'),
+    );
+    const deleting = history.find(
+        (reading) => String(reading.id) === query.get('delete'),
+    );
+
+    function defaultRateFor(name: string): string {
+        const rate = services.find((item) => item.name === name)?.default_rate;
+
+        return rate && Number(rate) > 0 ? rate : '';
+    }
     const [inputs, setInputs] = useState<Record<number, ReadingInput>>(() =>
         Object.fromEntries(
             units.map((unit) => [
@@ -96,7 +125,10 @@ export default function SimpleMeterReadings({
                     lease_id: unit.lease_id,
                     unit_id: unit.unit_id,
                     current_reading: '',
-                    rate: rateFor(unit, service_names[0] ?? 'Water'),
+                    rate:
+                        rateFor(unit, defaultService) ||
+                        defaultRateFor(defaultService),
+                    is_reset: false,
                 },
             ]),
         ),
@@ -150,7 +182,7 @@ export default function SimpleMeterReadings({
                         }),
                         lease_id: unit.lease_id,
                         unit_id: unit.unit_id,
-                        rate: rateFor(unit, value),
+                        rate: rateFor(unit, value) || defaultRateFor(value),
                     },
                 ]),
             ),
@@ -181,6 +213,7 @@ export default function SimpleMeterReadings({
                 unit_id: row.unit_id,
                 current_reading: row.current_reading,
                 rate: row.rate,
+                is_reset: row.is_reset,
             })),
         }));
         form.post(storeReadings().url, { preserveScroll: true });
@@ -196,6 +229,22 @@ export default function SimpleMeterReadings({
                 unit: filters.unit_id ?? undefined,
             },
             { preserveState: true, preserveScroll: true },
+        );
+    }
+
+    function saveServices() {
+        router.put(
+            updateServices().url,
+            {
+                services: serviceRows.map((row) => ({
+                    id: row.id,
+                    name: row.name,
+                    unit_of_measure: row.unit_of_measure,
+                    default_rate: row.default_rate,
+                    is_active: row.is_active,
+                })),
+            },
+            { preserveScroll: true },
         );
     }
 
@@ -253,12 +302,12 @@ export default function SimpleMeterReadings({
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {service_names.map((name) => (
+                                                {activeServices.map((item) => (
                                                     <SelectItem
-                                                        key={name}
-                                                        value={name}
+                                                        key={item.id}
+                                                        value={item.name}
                                                     >
-                                                        {name}
+                                                        {item.name}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -416,6 +465,145 @@ export default function SimpleMeterReadings({
                     </Card>
                 )}
 
+                {can_manage_services && (
+                    <Card>
+                        <CardContent className="space-y-3 pt-6">
+                            <div className="flex items-center justify-between gap-2">
+                                <div>
+                                    <h2 className="text-sm font-semibold">
+                                        {t('meter.service_defaults')}
+                                    </h2>
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        {t('meter.service_defaults_hint')}
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setServiceRows((current) => [
+                                            ...current,
+                                            {
+                                                name: '',
+                                                unit_of_measure: 'unit',
+                                                default_rate: '0.00',
+                                                is_active: true,
+                                            },
+                                        ])
+                                    }
+                                >
+                                    <Plus className="size-4" />
+                                    {t('meter.add_service')}
+                                </Button>
+                            </div>
+
+                            <div className="space-y-2">
+                                {serviceRows.map((row, index) => (
+                                    <div
+                                        key={row.id ?? `new-${index}`}
+                                        className="grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1.2fr_0.8fr_0.8fr_auto]"
+                                    >
+                                        <Input
+                                            aria-label={t('meter.service')}
+                                            value={row.name}
+                                            placeholder={t('meter.service')}
+                                            onChange={(event) =>
+                                                setServiceRows((current) =>
+                                                    current.map((item, i) =>
+                                                        i === index
+                                                            ? {
+                                                                  ...item,
+                                                                  name: event
+                                                                      .target
+                                                                      .value,
+                                                              }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <Input
+                                            aria-label={t('meter.unit')}
+                                            value={row.unit_of_measure}
+                                            placeholder={t('meter.unit')}
+                                            onChange={(event) =>
+                                                setServiceRows((current) =>
+                                                    current.map((item, i) =>
+                                                        i === index
+                                                            ? {
+                                                                  ...item,
+                                                                  unit_of_measure:
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                              }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <Input
+                                            aria-label={t('meter.default_rate')}
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={row.default_rate}
+                                            onChange={(event) =>
+                                                setServiceRows((current) =>
+                                                    current.map((item, i) =>
+                                                        i === index
+                                                            ? {
+                                                                  ...item,
+                                                                  default_rate:
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                              }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <input
+                                                type="checkbox"
+                                                checked={row.is_active}
+                                                onChange={(event) =>
+                                                    setServiceRows((current) =>
+                                                        current.map(
+                                                            (item, i) =>
+                                                                i === index
+                                                                    ? {
+                                                                          ...item,
+                                                                          is_active:
+                                                                              event
+                                                                                  .target
+                                                                                  .checked,
+                                                                      }
+                                                                    : item,
+                                                        ),
+                                                    )
+                                                }
+                                                className="size-4 accent-primary"
+                                            />
+                                            {t('meter.active')}
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={saveServices}
+                            >
+                                {t('meter.save_services')}
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
+
                 <section>
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold">
@@ -506,12 +694,69 @@ export default function SimpleMeterReadings({
                                     <Badge variant="neutral">
                                         {t('meter.recorded')}
                                     </Badge>
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        aria-label={t('meter.edit_reading')}
+                                        onClick={() =>
+                                            setOverlayParam(
+                                                'edit',
+                                                String(reading.id),
+                                                { only: ['history'] },
+                                            )
+                                        }
+                                    >
+                                        <Pencil className="size-4" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="icon"
+                                        variant="ghost"
+                                        className="text-status-danger-fg hover:bg-status-danger-bg"
+                                        aria-label={t('meter.delete_reading')}
+                                        onClick={() =>
+                                            setOverlayParam(
+                                                'delete',
+                                                String(reading.id),
+                                                { only: ['history'] },
+                                            )
+                                        }
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </Button>
                                 </div>
                             ))}
                         </div>
                     )}
                 </section>
             </div>
+
+            {editing && (
+                <SimpleEditMeterReadingSheet
+                    reading={editing}
+                    open
+                    onClose={() =>
+                        setOverlayParam('edit', null, { only: ['history'] })
+                    }
+                />
+            )}
+
+            {deleting && (
+                <ConfirmDeleteOverlay
+                    open
+                    onOpenChange={(next) => {
+                        if (!next) {
+                            setOverlayParam('delete', null, {
+                                only: ['history'],
+                            });
+                        }
+                    }}
+                    action={destroyReading(deleting.id).url}
+                    title={t('meter.delete_title')}
+                    description={t('meter.delete_hint')}
+                />
+            )}
         </>
     );
 }

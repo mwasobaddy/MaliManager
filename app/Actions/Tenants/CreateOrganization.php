@@ -4,6 +4,7 @@ namespace App\Actions\Tenants;
 
 use App\Actions\AgreementTemplates\CreateDefaultAgreementTemplate;
 use App\Actions\Tenants\Concerns\OrganizationHelpers;
+use App\Models\MeterService;
 use App\Models\Organization;
 use App\Models\Plan;
 use App\Models\Tenant;
@@ -49,6 +50,8 @@ class CreateOrganization extends Service
             $defaults = app(CreateDefaultAgreementTemplate::class);
             $defaults->ensureForOrg($organization, $owner);
             $defaults->ensureSwahiliForOrg($organization, $owner);
+
+            MeterService::seedDefaults($organization);
 
             $organization->branches()->create([
                 'name' => 'Main',

@@ -26,6 +26,7 @@ class RecordMeterReadingsRequest extends FormRequest
             'rows.*.unit_id' => ['required', 'integer', 'min:1'],
             'rows.*.current_reading' => ['required', 'numeric', 'min:0'],
             'rows.*.rate' => ['required', 'numeric', 'min:0.01'],
+            'rows.*.is_reset' => ['nullable', 'boolean'],
         ];
     }
 }

@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Actions\Charges\DeleteMeterReading;
 use App\Actions\Charges\RecordMeterReadings;
+use App\Actions\Charges\UpdateMeterReading;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\DestroyMeterReadingRequest;
 use App\Http\Requests\Tenant\RecordMeterReadingsRequest;
+use App\Http\Requests\Tenant\UpdateMeterReadingRequest;
+use App\Models\MeterReading;
 use App\Services\MeterReadingService;
 use App\Support\TenancyContext;
 use Illuminate\Http\RedirectResponse;
@@ -51,5 +56,35 @@ class MeterReadingController extends Controller
         ]);
 
         return redirect()->route('tenant.meter-readings.index');
+    }
+
+    public function update(
+        UpdateMeterReadingRequest $request,
+        MeterReading $reading,
+        UpdateMeterReading $update,
+    ): RedirectResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $update->handle($reading, $organization, $request->user(), $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Reading updated.']);
+
+        return back();
+    }
+
+    public function destroy(
+        DestroyMeterReadingRequest $request,
+        MeterReading $reading,
+        DeleteMeterReading $delete,
+    ): RedirectResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $delete->handle($reading, $organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Reading and its charge removed.']);
+
+        return back();
     }
 }

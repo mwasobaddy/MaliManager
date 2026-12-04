@@ -24,6 +24,7 @@ use App\Http\Controllers\Tenant\LeaseController;
 use App\Http\Controllers\Tenant\MaintenanceController;
 use App\Http\Controllers\Tenant\MaintenanceNoteController;
 use App\Http\Controllers\Tenant\MeterReadingController;
+use App\Http\Controllers\Tenant\MeterServiceController;
 use App\Http\Controllers\Tenant\MoveOutNoticeController;
 use App\Http\Controllers\Tenant\MpesaCallbackController;
 use App\Http\Controllers\Tenant\NotificationController;
@@ -160,7 +161,17 @@ Route::middleware([
                 ->name('tenant.meter-readings.index');
             Route::post('/meter-readings', [MeterReadingController::class, 'store'])
                 ->name('tenant.meter-readings.store');
+            Route::put('/meter-readings/{reading}', [MeterReadingController::class, 'update'])
+                ->whereNumber('reading')
+                ->name('tenant.meter-readings.update');
+            Route::delete('/meter-readings/{reading}', [MeterReadingController::class, 'destroy'])
+                ->whereNumber('reading')
+                ->name('tenant.meter-readings.destroy');
         });
+
+        Route::put('/meter-services', [MeterServiceController::class, 'update'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.meter-services.update');
 
         // Owner-created instalment plan for a lease's outstanding balance.
         Route::post('/payment-plans', [PaymentPlanController::class, 'store'])

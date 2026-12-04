@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $previous_reading
  * @property string $current_reading
+ * @property bool $is_reset
  * @property string $consumption
  * @property string $rate
  * @property string $amount
@@ -36,6 +37,7 @@ class MeterReading extends Model
         'name',
         'previous_reading',
         'current_reading',
+        'is_reset',
         'consumption',
         'rate',
         'amount',
@@ -49,6 +51,7 @@ class MeterReading extends Model
         return [
             'previous_reading' => 'decimal:2',
             'current_reading' => 'decimal:2',
+            'is_reset' => 'boolean',
             'consumption' => 'decimal:2',
             'rate' => 'decimal:2',
             'amount' => 'decimal:2',

@@ -20,7 +20,7 @@ use App\Services\StaffService;
 class RecordMeterReadings extends Service
 {
     /**
-     * @param  array<int, array{lease_id: int, unit_id: int, current_reading: string|float, rate: string|float}>  $rows
+     * @param  array<int, array{lease_id: int, unit_id: int, current_reading: string|float, rate: string|float, is_reset?: bool}>  $rows
      */
     public function handle(
         User $actor,
@@ -61,12 +61,16 @@ class RecordMeterReadings extends Service
                     "A {$name} reading already exists for {$lease->unit?->name} on that date.",
                 );
 
-                $previous = MeterReading::query()
-                    ->where('lease_id', $lease->id)
-                    ->where('name', $name)
-                    ->orderByDesc('read_on')
-                    ->orderByDesc('id')
-                    ->value('current_reading') ?? '0.00';
+                $isReset = (bool) ($row['is_reset'] ?? false);
+
+                $previous = $isReset
+                    ? '0.00'
+                    : (MeterReading::query()
+                        ->where('lease_id', $lease->id)
+                        ->where('name', $name)
+                        ->orderByDesc('read_on')
+                        ->orderByDesc('id')
+                        ->value('current_reading') ?? '0.00');
 
                 $current = number_format((float) $row['current_reading'], 2, '.', '');
                 $rate = number_format((float) $row['rate'], 2, '.', '');
@@ -91,6 +95,7 @@ class RecordMeterReadings extends Service
                         'previous_reading' => (string) $previous,
                         'current_reading' => $current,
                         'rate' => $rate,
+                        'is_reset' => $isReset,
                     ],
                 ]);
 
@@ -102,6 +107,7 @@ class RecordMeterReadings extends Service
                     'name' => $name,
                     'previous_reading' => (string) $previous,
                     'current_reading' => $current,
+                    'is_reset' => $isReset,
                     'consumption' => $consumption,
                     'rate' => $rate,
                     'amount' => $amount,

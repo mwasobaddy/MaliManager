@@ -2,7 +2,9 @@
 
 use App\Models\Delegation;
 use App\Models\Lease;
+use App\Models\LeaseAdditionalCharge;
 use App\Models\MeterReading;
+use App\Models\MeterService;
 use App\Models\Occupant;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -194,4 +196,141 @@ test('a caretaker cannot record a reading outside their delegated property', fun
         ->assertNotFound();
 
     expect(MeterReading::count())->toBe(0);
+});
+
+test('editing a reading recomputes later readings and their charges', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+        'name' => 'Water',
+        'read_on' => now()->subDays(2)->toDateString(),
+        'rows' => [['lease_id' => $lease->id, 'unit_id' => $unit->id, 'current_reading' => '100', 'rate' => '10']],
+    ])->assertRedirect();
+
+    $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+        'name' => 'Water',
+        'read_on' => now()->subDay()->toDateString(),
+        'rows' => [['lease_id' => $lease->id, 'unit_id' => $unit->id, 'current_reading' => '150', 'rate' => '10']],
+    ])->assertRedirect();
+
+    $first = MeterReading::where('lease_id', $lease->id)->orderBy('read_on')->firstOrFail();
+    $second = MeterReading::where('lease_id', $lease->id)->orderByDesc('read_on')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(meterRoundUrl($organization, '/meter-readings/'.$first->id), [
+            'current_reading' => '120',
+            'rate' => '10',
+            'read_on' => $first->read_on->toDateString(),
+            'is_reset' => false,
+        ])
+        ->assertRedirect();
+
+    $first->refresh();
+    $second->refresh();
+
+    expect($first->amount)->toBe('1200.00')
+        ->and($second->previous_reading)->toBe('120.00')
+        ->and($second->consumption)->toBe('30.00')
+        ->and($second->amount)->toBe('300.00')
+        ->and($second->charge->amount)->toBe('300.00');
+});
+
+test('deleting a reading removes its charge and recomputes later rows', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    foreach ([['-2 days', '100'], ['-1 day', '150']] as [$offset, $current]) {
+        $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+            'name' => 'Water',
+            'read_on' => now()->modify($offset)->toDateString(),
+            'rows' => [['lease_id' => $lease->id, 'unit_id' => $unit->id, 'current_reading' => $current, 'rate' => '10']],
+        ])->assertRedirect();
+    }
+
+    $first = MeterReading::where('lease_id', $lease->id)->orderBy('read_on')->firstOrFail();
+    $second = MeterReading::where('lease_id', $lease->id)->orderByDesc('read_on')->firstOrFail();
+    $firstChargeId = $first->lease_additional_charge_id;
+
+    $this->actingAs($owner)
+        ->delete(meterRoundUrl($organization, '/meter-readings/'.$first->id), [
+            'password' => 'password',
+        ])
+        ->assertRedirect();
+
+    $second->refresh();
+
+    expect(MeterReading::whereKey($first->id)->exists())->toBeFalse()
+        ->and(LeaseAdditionalCharge::whereKey($firstChargeId)->exists())->toBeFalse()
+        ->and($second->previous_reading)->toBe('0.00')
+        ->and($second->amount)->toBe('1500.00');
+});
+
+test('a meter replacement accepts a lower reading', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+        'name' => 'Water',
+        'read_on' => now()->subDays(2)->toDateString(),
+        'rows' => [['lease_id' => $lease->id, 'unit_id' => $unit->id, 'current_reading' => '100', 'rate' => '10']],
+    ])->assertRedirect();
+
+    $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+        'name' => 'Water',
+        'read_on' => now()->subDay()->toDateString(),
+        'rows' => [[
+            'lease_id' => $lease->id,
+            'unit_id' => $unit->id,
+            'current_reading' => '20',
+            'rate' => '10',
+            'is_reset' => true,
+        ]],
+    ])->assertRedirect();
+
+    $replacement = MeterReading::where('lease_id', $lease->id)->orderByDesc('read_on')->firstOrFail();
+
+    expect($replacement->is_reset)->toBeTrue()
+        ->and($replacement->previous_reading)->toBe('0.00')
+        ->and($replacement->amount)->toBe('200.00');
+});
+
+test('service defaults can be edited and deactivated', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    meterRoundProperty($organization, $owner, 'Meter Court');
+    $water = MeterService::where('organization_id', $organization->id)->where('name', 'Water')->firstOrFail();
+    $gas = MeterService::where('organization_id', $organization->id)->where('name', 'Gas')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(meterRoundUrl($organization, '/meter-services'), [
+            'services' => [
+                [
+                    'id' => $water->id,
+                    'name' => 'Water',
+                    'unit_of_measure' => 'm3',
+                    'default_rate' => '50',
+                    'is_active' => true,
+                ],
+                [
+                    'id' => $gas->id,
+                    'name' => 'Gas',
+                    'unit_of_measure' => 'm3',
+                    'default_rate' => '75',
+                    'is_active' => false,
+                ],
+            ],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    expect($water->fresh()->default_rate)->toBe('50.00')
+        ->and($water->fresh()->unit_of_measure)->toBe('m3')
+        ->and($gas->fresh()->is_active)->toBeFalse();
 });
