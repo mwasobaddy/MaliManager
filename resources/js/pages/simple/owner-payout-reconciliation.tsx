@@ -10,6 +10,7 @@ import {
     reconciliation,
 } from '@/routes/tenant/owner-statements/payouts';
 import {
+    ageingCsv,
     csv,
     pdf,
 } from '@/routes/tenant/owner-statements/payouts/reconciliation';
@@ -119,6 +120,20 @@ export default function OwnerPayoutReconciliation({
                                 >
                                     <Download className="size-4" />
                                     {t('owner.reconciliation_export')}
+                                </a>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <a
+                                    href={
+                                        ageingCsv({
+                                            query: {
+                                                year: period.year,
+                                                month: period.month,
+                                            },
+                                        }).url
+                                    }
+                                >
+                                    {t('owner.ageing_export')}
                                 </a>
                             </Button>
                             <Button asChild variant="outline">

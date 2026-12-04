@@ -788,6 +788,27 @@ Route::middleware([
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('line')
             ->name('tenant.owner-statements.payouts.bank-lines.ignore');
+        Route::post('/owner-statements/payouts/bank-lines/{line}/match', [OwnerStatementController::class, 'matchBankLine'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('line')
+            ->name('tenant.owner-statements.payouts.bank-lines.match');
+        Route::post('/owner-statements/payouts/bank-lines/{line}/unmatch', [OwnerStatementController::class, 'unmatchBankLine'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('line')
+            ->name('tenant.owner-statements.payouts.bank-lines.unmatch');
+        Route::get('/owner-statements/payouts/bank-imports', [OwnerStatementController::class, 'bankImports'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.bank-imports');
+        Route::get('/owner-statements/payouts/bank-imports/{import}/errors', [OwnerStatementController::class, 'bankImportErrors'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('import')
+            ->name('tenant.owner-statements.payouts.bank-import-errors');
+        Route::post('/owner-statements/catchup', [OwnerStatementController::class, 'queueCatchup'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.catchup');
+        Route::get('/owner-statements/payouts/reconciliation/ageing.csv', [OwnerStatementController::class, 'payoutAgeingCsv'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.reconciliation.ageing-csv');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

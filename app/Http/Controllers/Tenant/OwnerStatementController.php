@@ -12,6 +12,7 @@ use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateOwnerFeeRulesRequest;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
+use App\Models\BankStatementImport;
 use App\Models\BankStatementLine;
 use App\Models\Lease;
 use App\Models\Organization;
@@ -433,8 +434,34 @@ class OwnerStatementController extends Controller
             ->limit(200)
             ->get();
 
+        $import = $request->integer('import')
+            ? BankStatementImport::query()->where('organization_id', $organization->id)->find($request->integer('import'))
+            : null;
+
         return Inertia::render('simple/owner-bank-lines', [
             'status' => $status,
+            'payouts' => OwnerPayout::query()
+                ->where('organization_id', $organization->id)
+                ->where('status', OwnerPayout::STATUS_PAID)
+                ->orderByDesc('paid_on')
+                ->limit(200)
+                ->get(['id', 'reference', 'amount', 'currency', 'paid_on'])
+                ->map(fn (OwnerPayout $payout): array => [
+                    'id' => $payout->id,
+                    'reference' => $payout->reference,
+                    'amount' => $payout->amount,
+                    'currency' => $payout->currency,
+                    'paid_on' => $payout->paid_on?->toDateString(),
+                ])->all(),
+            'import_summary' => $import !== null ? [
+                'id' => $import->id,
+                'imported' => $import->imported,
+                'matched' => $import->matched,
+                'unmatched' => $import->unmatched,
+                'skipped' => $import->skipped,
+                'errors' => count($import->errors ?? []),
+                'errors_url' => route('tenant.owner-statements.payouts.bank-import-errors', $import),
+            ] : null,
             'lines' => $lines->map(fn (BankStatementLine $line): array => [
                 'id' => $line->id,
                 'source' => $line->source,
@@ -471,10 +498,15 @@ class OwnerStatementController extends Controller
         $matched = 0;
         $unmatched = 0;
         $skipped = 0;
+        $errors = [];
+        $lineNumber = 1;
 
         while ($handle !== false && ($row = fgetcsv($handle)) !== false) {
+            $lineNumber++;
+
             if ($row === [null] || count($row) !== count($header)) {
                 $skipped++;
+                $errors[] = ['row' => $lineNumber, 'message' => 'Wrong number of columns.'];
 
                 continue;
             }
@@ -485,6 +517,7 @@ class OwnerStatementController extends Controller
                 || strlen((string) ($data['currency'] ?? '')) !== 3
                 || ! filled($data['date'] ?? null)) {
                 $skipped++;
+                $errors[] = ['row' => $lineNumber, 'message' => 'Invalid date, amount or currency.'];
 
                 continue;
             }
@@ -508,8 +541,9 @@ class OwnerStatementController extends Controller
                 } else {
                     $unmatched++;
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
                 $skipped++;
+                $errors[] = ['row' => $lineNumber, 'message' => $exception->getMessage()];
             }
         }
 
@@ -517,13 +551,108 @@ class OwnerStatementController extends Controller
             fclose($handle);
         }
 
+        $import = BankStatementImport::create([
+            'organization_id' => $organization->id,
+            'created_by' => $request->user()->id,
+            'imported' => $matched + $unmatched,
+            'matched' => $matched,
+            'unmatched' => $unmatched,
+            'skipped' => $skipped,
+            'errors' => $errors,
+        ]);
+
         Inertia::flash('toast', [
             'type' => $matched > 0 ? 'success' : 'warning',
             'message' => $matched.' matched, '.$unmatched.' unmatched'
                 .($skipped > 0 ? ", {$skipped} skipped." : '.'),
         ]);
 
+        return redirect()->route('tenant.owner-statements.payouts.bank-lines', ['import' => $import->id]);
+    }
+
+    public function matchBankLine(Request $request, BankStatementLine $line): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($line->organization_id === $organization->id, 404);
+
+        $validated = $request->validate(['payout_id' => ['required', 'integer']]);
+        $payout = OwnerPayout::query()
+            ->where('organization_id', $organization->id)
+            ->findOrFail((int) $validated['payout_id']);
+
+        $line->forceFill([
+            'matched_payout_id' => $payout->id,
+            'status' => BankStatementLine::STATUS_MATCHED,
+            'match_score' => 99,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line matched.']);
+
         return back();
+    }
+
+    public function unmatchBankLine(Request $request, BankStatementLine $line): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($line->organization_id === $organization->id, 404);
+
+        $line->forceFill([
+            'matched_payout_id' => null,
+            'status' => BankStatementLine::STATUS_UNMATCHED,
+            'match_score' => 0,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line unmatched.']);
+
+        return back();
+    }
+
+    public function bankImports(Request $request): Response
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        return Inertia::render('simple/owner-bank-imports', [
+            'imports' => BankStatementImport::query()
+                ->where('organization_id', $organization->id)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(fn (BankStatementImport $import): array => [
+                    'id' => $import->id,
+                    'created_at' => $import->created_at?->toDateTimeString(),
+                    'imported' => $import->imported,
+                    'matched' => $import->matched,
+                    'unmatched' => $import->unmatched,
+                    'skipped' => $import->skipped,
+                    'errors' => count($import->errors ?? []),
+                    'errors_url' => route('tenant.owner-statements.payouts.bank-import-errors', $import),
+                ])->all(),
+        ]);
+    }
+
+    public function bankImportErrors(Request $request, BankStatementImport $import): StreamedResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($import->organization_id === $organization->id, 404);
+
+        return response()->streamDownload(function () use ($import): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['row', 'message']);
+
+            foreach ($import->errors ?? [] as $error) {
+                fputcsv($handle, [$error['row'], $error['message']]);
+            }
+
+            fclose($handle);
+        }, 'bank-import-errors-'.$import->id.'.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function rematchBankLines(Request $request, BankStatementMatcher $matcher): RedirectResponse
@@ -585,6 +714,65 @@ class OwnerStatementController extends Controller
                 'errors_url' => route('tenant.owner-statements.payouts.import-errors', $import),
             ])->all(),
         ]);
+    }
+
+    public function queueCatchup(
+        Request $request,
+        OwnerCatchupPlanner $planner,
+        QueueOwnerStatements $propertyQueue,
+        QueueCombinedOwnerStatements $combinedQueue,
+    ): RedirectResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $queued = 0;
+
+        foreach ($planner->propertyPlan($organization) as $property) {
+            foreach ($property['months'] as $month) {
+                [$year, $monthNumber] = array_map('intval', explode('-', $month));
+                $propertyQueue->handle($organization, $year, $monthNumber, [$property['property_id']]);
+                $queued++;
+            }
+        }
+
+        foreach ($planner->combinedMonths($organization) as $month) {
+            [$year, $monthNumber] = array_map('intval', explode('-', $month));
+            $combinedQueue->handle($organization, $year, $monthNumber);
+            $queued++;
+        }
+
+        Inertia::flash('toast', [
+            'type' => $queued > 0 ? 'success' : 'warning',
+            'message' => $queued.' catch-up run'.($queued === 1 ? '' : 's').' queued.',
+        ]);
+
+        return back();
+    }
+
+    public function payoutAgeingCsv(
+        Request $request,
+        OwnerPayoutReconciliationService $service,
+    ): StreamedResponse {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $year = $request->integer('year') ?: (int) now()->year;
+        $month = $request->integer('month') ?: (int) now()->month;
+        $propertyIds = $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $ageing = $service->forOrganization($organization, $year, $month, $propertyIds)['ageing'];
+
+        return response()->streamDownload(function () use ($ageing): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['bucket', 'currency', 'variance']);
+
+            foreach ($ageing as $bucket) {
+                fputcsv($handle, [$bucket['bucket'], $bucket['currency'], $bucket['variance']]);
+            }
+
+            fclose($handle);
+        }, 'owner-ageing-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.csv', ['Content-Type' => 'text/csv']);
     }
 
     public function payoutHistory(Request $request): Response

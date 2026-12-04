@@ -694,3 +694,39 @@ test('the catch-up preview lists months without queueing', function () {
 
     Queue::assertNothingPushed();
 });
+
+test('the catch-up preview can queue the listed months', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $last = now()->subMonthsNoOverflow(3);
+
+    OwnerStatementDelivery::create([
+        'organization_id' => $organization->id,
+        'kind' => 'combined',
+        'property_id' => null,
+        'year' => $last->year,
+        'month' => $last->month,
+        'run_id' => 'legacy',
+        'channel' => 'email',
+        'address' => $owner->email,
+        'status' => OwnerStatementDelivery::STATUS_SENT,
+        'sent_at' => $last,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(ownerDeliveryUrl($organization, '/owner-statements/catchup'))
+        ->assertRedirect();
+
+    Queue::assertPushed(SendCombinedOwnerStatementJob::class);
+    Queue::assertPushed(SendOwnerStatementJob::class);
+
+    $twoMonthsAgo = now()->subMonthsNoOverflow(2);
+
+    expect(OwnerStatementDelivery::query()
+        ->where('organization_id', $organization->id)
+        ->where('year', $twoMonthsAgo->year)
+        ->where('month', $twoMonthsAgo->month)
+        ->exists())->toBeTrue();
+});

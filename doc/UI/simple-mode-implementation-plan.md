@@ -514,6 +514,15 @@ cross-property tenant add, move-out, charges.
 - A catch-up preview page shows the combined and per-property months the
   schedulers would queue, without queueing them.
 
+## 1n. Phase 2n — bank workspace and queue-from-preview (landed)
+
+- Bank lines can be manually matched to a chosen paid payout or unmatched
+  again, in addition to fuzzy auto-matching.
+- Bank imports are recorded with matched/unmatched/skipped counts and a
+  downloadable error CSV history.
+- The catch-up preview can queue its listed property and combined months.
+- Ageing exports as its own CSV.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

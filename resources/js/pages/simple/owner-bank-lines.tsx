@@ -6,11 +6,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
 import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
-import { bankLines } from '@/routes/tenant/owner-statements/payouts';
+import {
+    bankImports,
+    bankLines,
+} from '@/routes/tenant/owner-statements/payouts';
 import {
     ignore,
     importMethod,
+    match,
     rematch,
+    unmatch,
 } from '@/routes/tenant/owner-statements/payouts/bank-lines';
 
 type LineRow = {
@@ -26,9 +31,37 @@ type LineRow = {
     payout_reference: string | null;
 };
 
-type Props = { status: string; lines: LineRow[] };
+type PayoutOption = {
+    id: number;
+    reference: string | null;
+    amount: string;
+    currency: string;
+    paid_on: string | null;
+};
 
-export default function OwnerBankLines({ status, lines }: Props) {
+type ImportSummary = {
+    id: number;
+    imported: number;
+    matched: number;
+    unmatched: number;
+    skipped: number;
+    errors: number;
+    errors_url: string;
+};
+
+type Props = {
+    status: string;
+    lines: LineRow[];
+    payouts: PayoutOption[];
+    import_summary: ImportSummary | null;
+};
+
+export default function OwnerBankLines({
+    status,
+    lines,
+    payouts,
+    import_summary,
+}: Props) {
     const t = useT();
     const form = useForm<{ file: File | null }>({ file: null });
 
@@ -72,6 +105,11 @@ export default function OwnerBankLines({ status, lines }: Props) {
                         <RefreshCw className="size-4" />
                         {t('owner.bank_rematch')}
                     </Button>
+                    <Button asChild variant="outline">
+                        <Link href={bankImports().url}>
+                            {t('owner.imports_button')}
+                        </Link>
+                    </Button>
                 </div>
                 <div className="flex flex-wrap gap-2 text-sm">
                     {['', 'matched', 'unmatched', 'ignored'].map((value) => (
@@ -91,6 +129,27 @@ export default function OwnerBankLines({ status, lines }: Props) {
                         </Button>
                     ))}
                 </div>
+                {import_summary && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
+                        <span>
+                            {t('owner.history_imported')}:{' '}
+                            {import_summary.imported} ·{' '}
+                            {t('owner.bank_matched')}: {import_summary.matched}{' '}
+                            · {t('owner.bank_unmatched')}:{' '}
+                            {import_summary.unmatched} ·{' '}
+                            {t('owner.history_skipped')}:{' '}
+                            {import_summary.skipped}
+                        </span>
+                        {import_summary.errors > 0 && (
+                            <Button asChild size="sm" variant="outline">
+                                <a href={import_summary.errors_url}>
+                                    {t('owner.history_errors')}
+                                </a>
+                            </Button>
+                        )}
+                    </div>
+                )}
+
                 <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-2 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
                         <span>{t('owner.bank_line')}</span>
@@ -127,21 +186,81 @@ export default function OwnerBankLines({ status, lines }: Props) {
                                 </span>
                                 <span>{line.match_score}</span>
                                 <span>{line.status}</span>
-                                <span>
+                                <span className="flex flex-wrap items-center gap-1">
                                     {line.status === 'unmatched' && (
+                                        <>
+                                            <select
+                                                defaultValue=""
+                                                onChange={(event) => {
+                                                    if (event.target.value) {
+                                                        router.post(
+                                                            match(line.id).url,
+                                                            {
+                                                                payout_id:
+                                                                    event.target
+                                                                        .value,
+                                                            },
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        );
+                                                    }
+                                                }}
+                                                className="h-8 rounded-md border border-input bg-transparent px-1 text-xs"
+                                            >
+                                                <option value="">
+                                                    {t('owner.bank_match')}
+                                                </option>
+                                                {payouts
+                                                    .filter(
+                                                        (payout) =>
+                                                            payout.currency ===
+                                                            line.currency,
+                                                    )
+                                                    .map((payout) => (
+                                                        <option
+                                                            key={payout.id}
+                                                            value={payout.id}
+                                                        >
+                                                            {payout.amount}{' '}
+                                                            {payout.currency}{' '}
+                                                            {payout.reference ??
+                                                                payout.paid_on}
+                                                        </option>
+                                                    ))}
+                                            </select>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    router.post(
+                                                        ignore(line.id).url,
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                {t('owner.bank_ignore')}
+                                            </Button>
+                                        </>
+                                    )}
+                                    {line.status === 'matched' && (
                                         <Button
                                             type="button"
                                             size="sm"
                                             variant="ghost"
                                             onClick={() =>
                                                 router.post(
-                                                    ignore(line.id).url,
+                                                    unmatch(line.id).url,
                                                     {},
                                                     { preserveScroll: true },
                                                 )
                                             }
                                         >
-                                            {t('owner.bank_ignore')}
+                                            {t('owner.bank_unmatch')}
                                         </Button>
                                     )}
                                 </span>

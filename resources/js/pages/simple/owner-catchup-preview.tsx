@@ -1,8 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
-import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
+import {
+    catchup,
+    index as ownerStatementsIndex,
+} from '@/routes/tenant/owner-statements';
 
 type PropertyPlan = {
     property_id: number;
@@ -34,9 +37,26 @@ export default function OwnerCatchupPreview({
                 <h1 className="text-2xl font-semibold tracking-tight">
                     {t('owner.catchup_title')}
                 </h1>
-                <p className="text-sm text-muted-foreground">
-                    {t('owner.catchup_subtitle')}
-                </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                        {t('owner.catchup_subtitle')}
+                    </p>
+                    {(property_plan.length > 0 ||
+                        combined_months.length > 0) && (
+                        <Button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    catchup().url,
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            {t('owner.catchup_queue')}
+                        </Button>
+                    )}
+                </div>
 
                 <section>
                     <h2 className="mb-2 text-sm font-semibold">
