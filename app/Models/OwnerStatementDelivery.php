@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property int $month
  * @property int|null $share_id
  * @property array<int, string>|null $recipients
+ * @property string|null $channel
+ * @property string|null $address
  * @property string $status
  * @property string|null $error
  * @property int $attempts
@@ -39,6 +41,8 @@ class OwnerStatementDelivery extends Model
         'month',
         'share_id',
         'recipients',
+        'channel',
+        'address',
         'status',
         'error',
         'attempts',

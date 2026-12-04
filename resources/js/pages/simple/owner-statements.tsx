@@ -5,8 +5,11 @@ import {
     ChevronRight,
     Paintbrush,
     Send,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
+import { OwnerRecipientsSheet } from '@/components/owner-recipients-sheet';
+import type { OwnerRecipientOptions } from '@/components/owner-recipients-sheet';
 import { ShareDocumentButton } from '@/components/share-document-button';
 import { StatementLetterheadSheet } from '@/components/statement-letterhead-sheet';
 import type { BrandingOptions } from '@/components/statement-letterhead-sheet';
@@ -54,8 +57,9 @@ type OwnerStatement = {
 type Delivery = {
     id: number;
     property_name: string;
+    channel: string | null;
+    address: string | null;
     status: string;
-    recipients: number;
     error: string | null;
     attempts: number;
     sent_at: string | null;
@@ -70,6 +74,8 @@ type Props = {
     can_send: boolean;
     deliveries: Delivery[];
     settings: { auto_send: boolean; send_day: number };
+    recipients: OwnerRecipientOptions;
+    can_manage_recipients: boolean;
 };
 
 export default function SimpleOwnerStatements({
@@ -81,10 +87,13 @@ export default function SimpleOwnerStatements({
     can_send,
     deliveries,
     settings,
+    recipients,
+    can_manage_recipients,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
     const letterheadOpen = query.get('brand') === '1';
+    const recipientsOpen = query.get('recipients') === '1';
     const [autoSend, setAutoSend] = useState(settings.auto_send);
     const [sendDay, setSendDay] = useState(String(settings.send_day));
 
@@ -157,6 +166,20 @@ export default function SimpleOwnerStatements({
                                 >
                                     <Paintbrush className="size-4" />
                                     {t('branding.button')}
+                                </Button>
+                            )}
+                            {can_manage_recipients && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() =>
+                                        setOverlayParam('recipients', '1', {
+                                            replace: true,
+                                        })
+                                    }
+                                >
+                                    <Users className="size-4" />
+                                    {t('owner.recipients_button')}
                                 </Button>
                             )}
                             {can_send && statements.length > 0 && (
@@ -373,8 +396,10 @@ export default function SimpleOwnerStatements({
                                             {delivery.property_name}
                                         </p>
                                         <p className="truncate text-xs text-muted-foreground">
-                                            {delivery.recipients}{' '}
-                                            {t('owner.recipients')} ·{' '}
+                                            {delivery.channel
+                                                ? `${t('owner.channel')}: ${delivery.channel} · `
+                                                : ''}
+                                            {delivery.address ?? '—'} ·{' '}
                                             {t('statement.attempts')}:{' '}
                                             {delivery.attempts}
                                             {delivery.sent_at
@@ -418,6 +443,18 @@ export default function SimpleOwnerStatements({
                     )}
                 </section>
             </div>
+
+            {can_manage_recipients && (
+                <OwnerRecipientsSheet
+                    open={recipientsOpen}
+                    onClose={() =>
+                        setOverlayParam('recipients', null, {
+                            replace: true,
+                        })
+                    }
+                    options={recipients}
+                />
+            )}
 
             {can_manage_branding && (
                 <StatementLetterheadSheet

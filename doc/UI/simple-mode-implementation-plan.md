@@ -384,6 +384,19 @@ cross-property tenant add, move-out, charges.
 - Organizations can auto-send owner statements on a chosen day; the daily
   `statements:send-owner-scheduled` command queues the previous month.
 
+## 1c. Phase 2c — owner recipients and per-recipient delivery (landed)
+
+- A property can name its own owner-statement recipients: one email or phone
+  per line, stored in `settings.owner_recipients`. Blank falls back to the
+  organization owner accounts by email.
+- Sending creates one delivery row per recipient and channel (`email` or
+  `sms`), so a failed recipient does not block the rest and can be retried
+  alone. Re-sending replaces the month's current delivery rows.
+- Email recipients get the PDF attachment and share link; SMS recipients get
+  a short message with the share link.
+- The owner statements page has a Recipients sheet per property and a
+  delivery log showing channel, address, status, attempts and retry.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

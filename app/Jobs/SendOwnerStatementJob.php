@@ -6,6 +6,7 @@ use App\Mail\OwnerStatementMail;
 use App\Models\Notification;
 use App\Models\OwnerStatementDelivery;
 use App\Services\DocumentSharing;
+use App\Services\NotificationService;
 use App\Services\OwnerStatementService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -14,8 +15,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * One property's queued owner statement. The delivery row owns the
- * recipient list, attempts and result, so a retry shares the same trail.
+ * One owner-statement recipient. Email gets the PDF attachment; SMS gets a
+ * short message with the revocable share link. Each row owns its own
+ * attempts and result, so one failed recipient never blocks another.
  */
 class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
 {
@@ -38,7 +40,7 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
         return [60, 300, 900];
     }
 
-    public function handle(OwnerStatementService $statements): void
+    public function handle(OwnerStatementService $statements, NotificationService $notifications): void
     {
         $delivery = OwnerStatementDelivery::query()
             ->with(['organization', 'property'])
@@ -54,6 +56,7 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
 
         try {
             abort_if($delivery->organization === null || $delivery->property === null, 422, 'The property no longer exists.');
+            abort_if($delivery->channel === null || $delivery->address === null, 422, 'No recipient on the delivery.');
 
             $statement = $statements->forProperty(
                 $delivery->organization,
@@ -69,15 +72,28 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
                 $delivery->month,
             );
             $url = app(DocumentSharing::class)->url($share);
-            $pdf = Pdf::loadView('documents.owner-statement-pdf', $statement)->output();
             $subject = "Owner statement — {$delivery->property->name} · {$statement['month_label']}";
-            $sent = 0;
-            $lastError = null;
 
-            foreach (($delivery->recipients ?? []) as $email) {
+            if ($delivery->channel === 'sms') {
+                $notifications->sendSmsTo(
+                    $delivery->address,
+                    "{$delivery->property->name} {$statement['month_label']} owner statement is ready. View: {$url}",
+                    'owner_statement',
+                    $delivery->organization,
+                    [
+                        'property_id' => $delivery->property_id,
+                        'year' => $delivery->year,
+                        'month' => $delivery->month,
+                    ],
+                );
+            } else {
+                $pdf = Pdf::loadView('documents.owner-statement-pdf', $statement)->output();
+
                 $record = Notification::create([
                     'organization_id' => $delivery->organization_id,
-                    'user_id' => $delivery->organization->owner()->where('users.email', $email)->value('users.id'),
+                    'user_id' => $delivery->organization->owner()
+                        ->where('users.email', $delivery->address)
+                        ->value('users.id'),
                     'event' => 'owner_statement',
                     'channel' => Notification::CHANNEL_MAIL,
                     'subject' => $subject,
@@ -91,21 +107,19 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
                 ]);
 
                 try {
-                    Mail::to($email)->send(new OwnerStatementMail(
+                    Mail::to($delivery->address)->send(new OwnerStatementMail(
                         $delivery->property->name,
                         $statement['month_label'],
                         $url,
                         $pdf,
                     ));
                     $record->forceFill(['status' => Notification::STATUS_SENT, 'sent_at' => now()])->save();
-                    $sent++;
                 } catch (\Throwable $exception) {
-                    $lastError = $exception->getMessage();
-                    $record->forceFill(['status' => Notification::STATUS_FAILED, 'error' => $lastError])->save();
+                    $record->forceFill(['status' => Notification::STATUS_FAILED, 'error' => $exception->getMessage()])->save();
+
+                    throw $exception;
                 }
             }
-
-            abort_if($sent === 0, 422, $lastError ?? 'No owner accepted the statement.');
 
             $delivery->fill([
                 'share_id' => $share->id,

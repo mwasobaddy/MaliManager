@@ -8,9 +8,11 @@ use App\Actions\Statements\QueueOwnerStatements;
 use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
 use App\Services\DocumentSharing;
+use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
@@ -65,9 +67,11 @@ class OwnerStatementController extends Controller
             : array_values(array_map('intval', app(StaffService::class)->delegatedPropertyIds($request->user()->membershipFor($organization))));
 
         $payload['branding'] = $branding->optionsFor($organization, $propertyIds);
+        $payload['recipients'] = app(OwnerRecipientService::class)->optionsFor($organization, $propertyIds);
         $payload['can_manage_branding'] = $isOwner
             || $request->user()->hasSubPermission($organization, SubPermissionKey::PropertyEdit);
         $payload['can_manage_organization_branding'] = $isOwner;
+        $payload['can_manage_recipients'] = $payload['can_manage_branding'];
         $payload['can_send'] = $isOwner;
 
         $payload['deliveries'] = OwnerStatementDelivery::query()
@@ -81,8 +85,9 @@ class OwnerStatementController extends Controller
             ->map(fn (OwnerStatementDelivery $delivery): array => [
                 'id' => $delivery->id,
                 'property_name' => $delivery->property?->name ?? 'Property',
+                'channel' => $delivery->channel,
+                'address' => $delivery->address,
                 'status' => $delivery->status,
-                'recipients' => count($delivery->recipients ?? []),
                 'error' => $delivery->error,
                 'attempts' => $delivery->attempts,
                 'sent_at' => $delivery->sent_at?->toDateTimeString(),
@@ -116,9 +121,26 @@ class OwnerStatementController extends Controller
 
         Inertia::flash('toast', [
             'type' => $result['queued'] > 0 ? 'success' : 'warning',
-            'message' => $result['queued'].' property statement'.($result['queued'] === 1 ? '' : 's').' queued'
-                .($result['skipped'] > 0 ? ", {$result['skipped']} skipped (no owner email)." : '.'),
+            'message' => $result['queued'].' owner statement'.($result['queued'] === 1 ? '' : 's').' queued'
+                .($result['skipped'] > 0 ? ", {$result['skipped']} propert".($result['skipped'] === 1 ? 'y' : 'ies').' skipped (no contact).' : '.'),
         ]);
+
+        return back();
+    }
+
+    public function updateRecipients(UpdateOwnerRecipientsRequest $request): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+
+        $property = $organization->properties()->whereKey($request->integer('property_id'))->firstOrFail();
+        $settings = $property->settings ?? [];
+        $settings[OwnerRecipientService::SETTINGS_KEY] = app(OwnerRecipientService::class)
+            ->parse((string) $request->input('recipients', ''));
+        $property->settings = $settings;
+        $property->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Owner recipients saved.']);
 
         return back();
     }

@@ -721,6 +721,9 @@ Route::middleware([
         Route::put('/owner-statements/settings', [OwnerStatementController::class, 'updateSettings'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.settings');
+        Route::put('/owner-statements/recipients', [OwnerStatementController::class, 'updateRecipients'])
+            ->middleware('sub-permission:property.edit')
+            ->name('tenant.owner-statements.recipients');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

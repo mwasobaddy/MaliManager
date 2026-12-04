@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Statements\QueueOwnerStatements;
+use App\Actions\Statements\RetryOwnerStatementDelivery;
 use App\Jobs\SendOwnerStatementJob;
 use App\Mail\OwnerStatementMail;
 use App\Models\Organization;
@@ -8,7 +9,10 @@ use App\Models\OwnerStatementDelivery;
 use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\NotificationService;
+use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementService;
+use App\Services\SmsClient;
 use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -74,7 +78,8 @@ test('queueing creates one delivery per property and dispatches the job', functi
 
     expect($delivery->property_id)->toBe($property->id)
         ->and($delivery->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED)
-        ->and($delivery->recipients)->toBe([$owner->email]);
+        ->and($delivery->channel)->toBe('email')
+        ->and($delivery->address)->toBe($owner->email);
 
     Queue::assertPushed(SendOwnerStatementJob::class, 1);
 });
@@ -88,7 +93,10 @@ test('the job mails the owner, records a notification and marks the delivery sen
 
     $delivery = OwnerStatementDelivery::query()->firstOrFail();
 
-    (new SendOwnerStatementJob($delivery->id))->handle(app(OwnerStatementService::class));
+    (new SendOwnerStatementJob($delivery->id))->handle(
+        app(OwnerStatementService::class),
+        app(NotificationService::class),
+    );
 
     Mail::assertSent(OwnerStatementMail::class, fn (OwnerStatementMail $mail): bool => $mail->hasTo($owner->email));
 
@@ -158,4 +166,122 @@ test('the scheduled command queues the previous month on the configured day', fu
         ->exists())->toBeTrue();
 
     Queue::assertPushed(SendOwnerStatementJob::class, 1);
+});
+
+test('a property can name its own email and sms recipients', function () {
+    Queue::fake();
+    Mail::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $property->forceFill([
+        'settings' => [
+            OwnerRecipientService::SETTINGS_KEY => ['billing@example.com', '+254722000111'],
+        ],
+    ])->save();
+
+    $result = app(QueueOwnerStatements::class)->handle($organization, 2026, 1);
+
+    expect($result)->toBe(['queued' => 2, 'skipped' => 0]);
+
+    $deliveries = OwnerStatementDelivery::query()->orderBy('id')->get();
+
+    expect($deliveries)->toHaveCount(2)
+        ->and($deliveries[0]->channel)->toBe('email')
+        ->and($deliveries[0]->address)->toBe('billing@example.com')
+        ->and($deliveries[1]->channel)->toBe('sms')
+        ->and($deliveries[1]->address)->toBe('+254722000111');
+});
+
+test('the sms recipient receives a link and each recipient retries on its own', function () {
+    Queue::fake();
+
+    $fake = new class extends SmsClient
+    {
+        /** @var list<array{to: string, message: string}> */
+        public array $sent = [];
+
+        public function send(string $to, string $message): array
+        {
+            $this->sent[] = ['to' => $to, 'message' => $message];
+
+            return ['status' => 'success', 'data' => []];
+        }
+
+        public function succeeded(array $result): bool
+        {
+            return true;
+        }
+    };
+
+    app()->instance(SmsClient::class, $fake);
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $property->forceFill([
+        'settings' => [
+            OwnerRecipientService::SETTINGS_KEY => ['billing@example.com', '+254722000111'],
+        ],
+    ])->save();
+
+    app(QueueOwnerStatements::class)->handle($organization, 2026, 1);
+
+    $sms = OwnerStatementDelivery::query()->where('channel', 'sms')->firstOrFail();
+    $email = OwnerStatementDelivery::query()->where('channel', 'email')->firstOrFail();
+
+    (new SendOwnerStatementJob($sms->id))->handle(
+        app(OwnerStatementService::class),
+        app(NotificationService::class),
+    );
+
+    expect($fake->sent)->toHaveCount(1)
+        ->and($fake->sent[0]['to'])->toBe('+254722000111')
+        ->and($fake->sent[0]['message'])->toContain('/share/')
+        ->and($sms->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_SENT)
+        ->and($email->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED);
+
+    $sms->fresh()->forceFill(['status' => OwnerStatementDelivery::STATUS_FAILED, 'error' => 'No route.'])->save();
+
+    app(RetryOwnerStatementDelivery::class)->handle($sms->fresh(), $organization);
+
+    expect($sms->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED)
+        ->and($email->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED);
+});
+
+test('recipients can be saved per property and fall back to the owner', function () {
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $this->actingAs($owner)
+        ->put(ownerDeliveryUrl($organization, '/owner-statements/recipients'), [
+            'property_id' => $property->id,
+            'recipients' => "billing@example.com\n+254 722 000 111",
+        ])
+        ->assertRedirect();
+
+    expect($property->fresh()->settings[OwnerRecipientService::SETTINGS_KEY])
+        ->toBe(['billing@example.com', '+254 722 000 111']);
+
+    $this->actingAs($owner)
+        ->put(ownerDeliveryUrl($organization, '/owner-statements/recipients'), [
+            'property_id' => $property->id,
+            'recipients' => '',
+        ])
+        ->assertRedirect();
+
+    $resolved = app(OwnerRecipientService::class)->forProperty($organization, $property->fresh());
+
+    expect($resolved)->toBe([['channel' => 'email', 'address' => $owner->email]]);
+});
+
+test('an invalid recipient line is rejected', function () {
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $this->actingAs($owner)
+        ->put(ownerDeliveryUrl($organization, '/owner-statements/recipients'), [
+            'property_id' => $property->id,
+            'recipients' => 'not-an-email',
+        ])
+        ->assertSessionHasErrors('recipients');
+
+    expect($property->fresh()->settings[OwnerRecipientService::SETTINGS_KEY] ?? null)->toBeNull();
 });
