@@ -503,6 +503,17 @@ cross-property tenant add, move-out, charges.
 - Both scheduled catch-up commands accept `--dry-run` to preview without
   queueing.
 
+## 1m. Phase 2m — bank matching and catch-up preview (landed)
+
+- Bank/M-Pesa CSV lines are imported and fuzzy-matched to paid owner payouts
+  by amount/currency plus reference and date score; unmatched lines can be
+  ignored or rematched.
+- Reconciliation ageing uses the oldest lease due date where available,
+  falling back to month end.
+- Payout import history lists every import with its error CSV.
+- A catch-up preview page shows the combined and per-property months the
+  schedulers would queue, without queueing them.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

@@ -8,7 +8,9 @@ import { formatMoney } from '@/lib/format-money';
 import { useT } from '@/lib/i18n';
 import { index as ownerStatementsIndex } from '@/routes/tenant/owner-statements';
 import {
+    bankLines,
     history,
+    imports as payoutImports,
     importMethod as importPayouts,
     importTemplate,
 } from '@/routes/tenant/owner-statements/payouts';
@@ -130,6 +132,16 @@ export default function OwnerPayoutHistory({
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={payoutImports().url}>
+                                    {t('owner.imports_button')}
+                                </Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={bankLines().url}>
+                                    {t('owner.bank_lines_button')}
+                                </Link>
+                            </Button>
                             <Button asChild variant="outline">
                                 <a
                                     href={

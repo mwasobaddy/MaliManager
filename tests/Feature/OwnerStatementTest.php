@@ -2,6 +2,7 @@
 
 use App\Actions\Statements\CloseStatementPeriod;
 use App\Enums\SubPermissionKey;
+use App\Models\BankStatementLine;
 use App\Models\Expense;
 use App\Models\Lease;
 use App\Models\Occupant;
@@ -797,6 +798,13 @@ test('payout history filters and imports csv rows', function () {
         ->streamedContent();
 
     expect($errors)->toContain('Duplicate payout skipped.');
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/imports'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/owner-payout-imports')
+            ->has('imports', 2));
 });
 
 test('payout history paginates', function () {
@@ -833,4 +841,57 @@ test('payout history paginates', function () {
         ->get(ownerStatementUrl($organization, '/owner-statements/payouts/history?year=2026&page=2'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('payouts', 5));
+});
+
+test('bank statement lines auto-match a paid payout', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property] = ownerStatementProperty($organization, $owner);
+
+    $payout = OwnerPayout::create([
+        'organization_id' => $organization->id,
+        'property_id' => $property->id,
+        'year' => 2026,
+        'month' => 1,
+        'currency' => 'KES',
+        'amount' => '5000.00',
+        'method' => 'bank',
+        'reference' => 'PAY-BANK',
+        'status' => OwnerPayout::STATUS_PAID,
+        'paid_on' => '2026-02-02',
+        'created_by' => $owner->id,
+    ]);
+
+    $csv = "date,description,reference,amount,currency,source\n"
+        ."2026-02-03,Owner payout,PAY-BANK,5000.00,KES,bank\n"
+        ."2026-02-04,Unknown line,OTHER,999.00,KES,bank\n";
+
+    $this->actingAs($owner)
+        ->post(ownerStatementUrl($organization, '/owner-statements/payouts/bank-lines/import'), [
+            'file' => UploadedFile::fake()->createWithContent('bank.csv', $csv),
+        ])
+        ->assertRedirect();
+
+    $line = BankStatementLine::query()->where('reference', 'PAY-BANK')->firstOrFail();
+
+    expect($line->status)->toBe(BankStatementLine::STATUS_MATCHED)
+        ->and($line->matched_payout_id)->toBe($payout->id)
+        ->and($line->match_score)->toBeGreaterThanOrEqual(9)
+        ->and(BankStatementLine::query()->where('reference', 'OTHER')->firstOrFail()->status)
+        ->toBe(BankStatementLine::STATUS_UNMATCHED);
+});
+
+test('reconciliation ages unpaid variance from the lease due date', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$property, $lease] = ownerStatementProperty($organization, $owner);
+
+    ownerStatementPayment($organization, $lease, '1000.00', 'rent', '2026-01-10');
+
+    $this->actingAs($owner)
+        ->get(ownerStatementUrl($organization, '/owner-statements/payouts/reconciliation?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('rows.0.due_date', '2026-01-01')
+            ->where('rows.0.bucket', '90+'));
 });

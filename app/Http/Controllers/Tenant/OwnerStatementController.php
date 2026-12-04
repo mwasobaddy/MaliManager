@@ -12,14 +12,17 @@ use App\Enums\SubPermissionKey;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateOwnerFeeRulesRequest;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
+use App\Models\BankStatementLine;
 use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\OwnerPayout;
 use App\Models\OwnerPayoutImport;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
+use App\Services\BankStatementMatcher;
 use App\Services\CombinedOwnerStatementService;
 use App\Services\DocumentSharing;
+use App\Services\OwnerCatchupPlanner;
 use App\Services\OwnerPayoutReconciliationService;
 use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementService;
@@ -399,6 +402,188 @@ class OwnerStatementController extends Controller
             fclose($handle);
         }, 'owner-payouts-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.csv', [
             'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    public function catchupPreview(Request $request, OwnerCatchupPlanner $planner): Response
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        return Inertia::render('simple/owner-catchup-preview', [
+            'property_plan' => $planner->propertyPlan($organization),
+            'combined_months' => $planner->combinedMonths($organization),
+        ]);
+    }
+
+    public function bankLines(Request $request): Response
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $status = (string) $request->query('status', '');
+        $lines = BankStatementLine::query()
+            ->with('payout:id,reference,amount,property_id')
+            ->where('organization_id', $organization->id)
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->orderByDesc('statement_date')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get();
+
+        return Inertia::render('simple/owner-bank-lines', [
+            'status' => $status,
+            'lines' => $lines->map(fn (BankStatementLine $line): array => [
+                'id' => $line->id,
+                'source' => $line->source,
+                'statement_date' => $line->statement_date->toDateString(),
+                'description' => $line->description,
+                'reference' => $line->reference,
+                'amount' => $line->amount,
+                'currency' => $line->currency,
+                'status' => $line->status,
+                'match_score' => $line->match_score,
+                'payout_reference' => $line->payout?->reference,
+            ])->all(),
+        ]);
+    }
+
+    public function importBankLines(Request $request, BankStatementMatcher $matcher): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
+
+        $handle = fopen((string) $request->file('file')?->getRealPath(), 'r');
+        $header = $handle !== false ? fgetcsv($handle) : false;
+
+        if (! is_array($header)) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => 'The CSV could not be read.']);
+
+            return back();
+        }
+
+        $header = array_map(fn ($column): string => strtolower(trim((string) $column)), $header);
+        $matched = 0;
+        $unmatched = 0;
+        $skipped = 0;
+
+        while ($handle !== false && ($row = fgetcsv($handle)) !== false) {
+            if ($row === [null] || count($row) !== count($header)) {
+                $skipped++;
+
+                continue;
+            }
+
+            $data = array_combine($header, $row) ?: [];
+
+            if (! is_numeric($data['amount'] ?? null)
+                || strlen((string) ($data['currency'] ?? '')) !== 3
+                || ! filled($data['date'] ?? null)) {
+                $skipped++;
+
+                continue;
+            }
+
+            try {
+                $line = BankStatementLine::create([
+                    'organization_id' => $organization->id,
+                    'imported_by' => $request->user()->id,
+                    'source' => in_array((string) ($data['source'] ?? 'bank'), ['bank', 'mpesa'], true)
+                        ? (string) ($data['source'] ?? 'bank')
+                        : 'bank',
+                    'statement_date' => (string) $data['date'],
+                    'description' => filled($data['description'] ?? null) ? (string) $data['description'] : null,
+                    'reference' => filled($data['reference'] ?? null) ? (string) $data['reference'] : null,
+                    'amount' => number_format((float) $data['amount'], 2, '.', ''),
+                    'currency' => strtoupper((string) $data['currency']),
+                ]);
+
+                if ($matcher->match($organization, $line)) {
+                    $matched++;
+                } else {
+                    $unmatched++;
+                }
+            } catch (\Throwable) {
+                $skipped++;
+            }
+        }
+
+        if ($handle !== false) {
+            fclose($handle);
+        }
+
+        Inertia::flash('toast', [
+            'type' => $matched > 0 ? 'success' : 'warning',
+            'message' => $matched.' matched, '.$unmatched.' unmatched'
+                .($skipped > 0 ? ", {$skipped} skipped." : '.'),
+        ]);
+
+        return back();
+    }
+
+    public function rematchBankLines(Request $request, BankStatementMatcher $matcher): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $matched = 0;
+
+        foreach (BankStatementLine::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', BankStatementLine::STATUS_UNMATCHED)
+            ->get() as $line) {
+            if ($matcher->match($organization, $line)) {
+                $matched++;
+            }
+        }
+
+        Inertia::flash('toast', ['type' => $matched > 0 ? 'success' : 'warning', 'message' => $matched.' line'.($matched === 1 ? '' : 's').' matched.']);
+
+        return back();
+    }
+
+    public function ignoreBankLine(Request $request, BankStatementLine $line): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+        abort_unless($line->organization_id === $organization->id, 404);
+
+        $line->forceFill(['status' => BankStatementLine::STATUS_IGNORED])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Bank line ignored.']);
+
+        return back();
+    }
+
+    public function payoutImports(Request $request): Response
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $imports = OwnerPayoutImport::query()
+            ->where('organization_id', $organization->id)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
+        return Inertia::render('simple/owner-payout-imports', [
+            'imports' => $imports->map(fn (OwnerPayoutImport $import): array => [
+                'id' => $import->id,
+                'created_at' => $import->created_at?->toDateTimeString(),
+                'imported' => $import->imported,
+                'duplicates' => $import->duplicates,
+                'skipped' => $import->skipped,
+                'errors' => count($import->errors ?? []),
+                'errors_url' => route('tenant.owner-statements.payouts.import-errors', $import),
+            ])->all(),
         ]);
     }
 

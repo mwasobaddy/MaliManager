@@ -660,3 +660,37 @@ test('combined catch-up supports a dry run', function () {
 
     Queue::assertNothingPushed();
 });
+
+test('the catch-up preview lists months without queueing', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $last = now()->subMonthsNoOverflow(3);
+
+    foreach ([['property', $property->id], ['combined', null]] as [$kind, $propertyId]) {
+        OwnerStatementDelivery::create([
+            'organization_id' => $organization->id,
+            'kind' => $kind,
+            'property_id' => $propertyId,
+            'year' => $last->year,
+            'month' => $last->month,
+            'run_id' => 'legacy',
+            'channel' => 'email',
+            'address' => $owner->email,
+            'status' => OwnerStatementDelivery::STATUS_SENT,
+            'sent_at' => $last,
+        ]);
+    }
+
+    $this->actingAs($owner)
+        ->get(ownerDeliveryUrl($organization, '/owner-statements/catchup-preview'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('simple/owner-catchup-preview')
+            ->has('property_plan', 1)
+            ->has('property_plan.0.months', 2)
+            ->has('combined_months', 2));
+
+    Queue::assertNothingPushed();
+});

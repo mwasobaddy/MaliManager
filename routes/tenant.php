@@ -756,6 +756,9 @@ Route::middleware([
         Route::get('/owner-statements/payouts/history', [OwnerStatementController::class, 'payoutHistory'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts.history');
+        Route::get('/owner-statements/catchup-preview', [OwnerStatementController::class, 'catchupPreview'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.catchup-preview');
         Route::get('/owner-statements/payouts/history.csv', [OwnerStatementController::class, 'payoutHistoryCsv'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.owner-statements.payouts.history.csv');
@@ -769,6 +772,22 @@ Route::middleware([
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('import')
             ->name('tenant.owner-statements.payouts.import-errors');
+        Route::get('/owner-statements/payouts/imports', [OwnerStatementController::class, 'payoutImports'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.imports');
+        Route::get('/owner-statements/payouts/bank-lines', [OwnerStatementController::class, 'bankLines'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.bank-lines');
+        Route::post('/owner-statements/payouts/bank-lines/import', [OwnerStatementController::class, 'importBankLines'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.bank-lines.import');
+        Route::post('/owner-statements/payouts/bank-lines/rematch', [OwnerStatementController::class, 'rematchBankLines'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.owner-statements.payouts.bank-lines.rematch');
+        Route::post('/owner-statements/payouts/bank-lines/{line}/ignore', [OwnerStatementController::class, 'ignoreBankLine'])
+            ->middleware('sub-permission:payment.manage')
+            ->whereNumber('line')
+            ->name('tenant.owner-statements.payouts.bank-lines.ignore');
         Route::post('/owner-statements/deliveries/{delivery}/retry', [OwnerStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Lease;
 use App\Models\Organization;
 use App\Models\OwnerPayout;
 use App\Models\Property;
@@ -16,7 +17,10 @@ use Illuminate\Support\Collection;
  */
 class OwnerPayoutReconciliationService extends Service
 {
-    public function __construct(private OwnerStatementService $statements) {}
+    public function __construct(
+        private OwnerStatementService $statements,
+        private RentArrearsService $arrears,
+    ) {}
 
     /**
      * @param  array<int>  $propertyIds
@@ -64,7 +68,9 @@ class OwnerPayoutReconciliationService extends Service
                 $pending = $this->sumByStatus($group, OwnerPayout::STATUS_PENDING);
                 $variance = bcsub($distribution, $paid, 2);
                 $monthEnd = CarbonImmutable::create($year, max(1, min(12, $month)), 1)->endOfMonth();
-                $ageDays = bccomp($variance, '0', 2) === 1 ? max(0, (int) $monthEnd->startOfDay()->diffInDays(now()->startOfDay())) : 0;
+                $dueDate = $this->oldestDueDate($property->id, $sectionCurrency);
+                $ageFrom = $dueDate ?? $monthEnd;
+                $ageDays = bccomp($variance, '0', 2) === 1 ? max(0, (int) $ageFrom->startOfDay()->diffInDays(now()->startOfDay())) : 0;
                 $bucket = $ageDays <= 0 ? 'current' : ($ageDays <= 30 ? '30' : ($ageDays <= 60 ? '60' : '90+'));
 
                 $rows[] = [
@@ -85,6 +91,7 @@ class OwnerPayoutReconciliationService extends Service
                         'paid_on' => $payout->paid_on?->toDateString(),
                     ])->values()->all(),
                     'age_days' => $ageDays,
+                    'due_date' => $dueDate?->toDateString(),
                     'bucket' => $bucket,
                     'status' => bccomp($variance, '0', 2) === 0 ? 'settled' : (bccomp($variance, '0', 2) === 1 ? 'unpaid' : 'overpaid'),
                 ];
@@ -102,6 +109,21 @@ class OwnerPayoutReconciliationService extends Service
         }
 
         return ['rows' => $rows, 'totals' => $totals, 'ageing' => array_values($ageing)];
+    }
+
+    private function oldestDueDate(int $propertyId, string $currency): ?CarbonImmutable
+    {
+        $dates = Lease::query()
+            ->where('property_id', $propertyId)
+            ->where('status', 'active')
+            ->where('currency', $currency)
+            ->get()
+            ->map(fn (Lease $lease): ?CarbonImmutable => $this->arrears->firstOverdueDate($lease))
+            ->filter()
+            ->sort()
+            ->values();
+
+        return $dates->first();
     }
 
     /**

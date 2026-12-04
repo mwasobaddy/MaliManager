@@ -31,6 +31,7 @@ import {
     send as sendOwnerStatements,
     settings as ownerStatementSettings,
 } from '@/routes/tenant/owner-statements';
+import { catchupPreview } from '@/routes/tenant/owner-statements';
 import {
     send as sendCombinedStatement,
     settings as combinedStatementSettings,
@@ -274,6 +275,13 @@ export default function SimpleOwnerStatements({
                                     }
                                 >
                                     {t('owner.fee_rules_button')}
+                                </Button>
+                            )}
+                            {can_send && (
+                                <Button asChild variant="outline">
+                                    <Link href={catchupPreview().url}>
+                                        {t('owner.catchup_button')}
+                                    </Link>
                                 </Button>
                             )}
                             {can_manage_payouts && (
