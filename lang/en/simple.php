@@ -495,6 +495,7 @@ return [
     'owner.recipients_saving' => 'Saving...',
     'owner.recipients_property' => 'Property',
     'owner.channel' => 'Channel',
+    'owner.whatsapp' => 'WhatsApp',
     'owner.title' => 'Owner statements',
     'owner.subtitle' => 'Monthly collections, expenses, net and arrears for each property.',
     'owner.open' => 'Owner statements',

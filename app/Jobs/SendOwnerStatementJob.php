@@ -7,12 +7,13 @@ use App\Models\Notification;
 use App\Models\OwnerStatementDelivery;
 use App\Services\DocumentSharing;
 use App\Services\NotificationService;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * One owner-statement recipient. Email gets the PDF attachment; SMS gets a
@@ -40,8 +41,11 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
         return [60, 300, 900];
     }
 
-    public function handle(OwnerStatementService $statements, NotificationService $notifications): void
-    {
+    public function handle(
+        OwnerStatementService $statements,
+        OwnerStatementPdfStore $pdfStore,
+        NotificationService $notifications,
+    ): void {
         $delivery = OwnerStatementDelivery::query()
             ->with(['organization', 'property'])
             ->find($this->deliveryId);
@@ -87,7 +91,12 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
                     ],
                 );
             } else {
-                $pdf = Pdf::loadView('documents.owner-statement-pdf', $statement)->output();
+                $pdf = Storage::disk('local')->get($pdfStore->path(
+                    $delivery->organization,
+                    $delivery->property,
+                    $delivery->year,
+                    $delivery->month,
+                ));
 
                 $record = Notification::create([
                     'organization_id' => $delivery->organization_id,

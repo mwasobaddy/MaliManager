@@ -9,6 +9,7 @@ use App\Models\OwnerStatementSnapshot;
 use App\Models\StatementPeriod;
 use App\Models\StatementSnapshot;
 use App\Models\User;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\Service;
 use App\Services\StatementPeriodService;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,8 @@ class ReopenStatementPeriod extends Service
                 ->where('year', $year)
                 ->where('month', $month)
                 ->delete();
+
+            app(OwnerStatementPdfStore::class)->forgetMonth($organization, $year, $month);
 
             $period->fill([
                 'status' => StatementPeriod::STATUS_REOPENED,

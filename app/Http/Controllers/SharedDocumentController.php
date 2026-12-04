@@ -7,6 +7,7 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Services\OwnerStatementService;
+use App\Services\StatementBrandingService;
 use App\Services\TenantStatementService;
 use App\Support\LeaseAgreementTemplate;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -27,7 +28,7 @@ class SharedDocumentController extends Controller
 
         if ($document instanceof Payment) {
             return Inertia::render('organisation/payments/receipt', [
-                ...$this->receiptProps($document),
+                ...$this->receiptProps($document, false),
                 'pdfUrl' => route('shared.documents.pdf', $share->token),
             ]);
         }
@@ -48,7 +49,7 @@ class SharedDocumentController extends Controller
 
         if ($document instanceof Lease) {
             return Inertia::render('shared/agreement', [
-                ...$this->agreementProps($document),
+                ...$this->agreementProps($document, false),
                 'pdfUrl' => route('shared.documents.pdf', $share->token),
             ]);
         }
@@ -62,7 +63,7 @@ class SharedDocumentController extends Controller
         $document = $share->shareable;
 
         if ($document instanceof Payment) {
-            return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document))
+            return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document, true))
                 ->download('receipt-'.$document->id.'.pdf');
         }
 
@@ -85,7 +86,7 @@ class SharedDocumentController extends Controller
         }
 
         if ($document instanceof Lease) {
-            return Pdf::loadView('documents.agreement-pdf', $this->agreementProps($document))
+            return Pdf::loadView('documents.agreement-pdf', $this->agreementProps($document, true))
                 ->download('agreement-'.$document->id.'.pdf');
         }
 
@@ -104,11 +105,17 @@ class SharedDocumentController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function receiptProps(Payment $payment): array
+    private function receiptProps(Payment $payment, bool $withPdfBranding): array
     {
-        $payment->loadMissing(['lease.person', 'lease.occupant', 'lease.property', 'lease.unit']);
+        $payment->loadMissing(['organization', 'lease.person', 'lease.occupant', 'lease.property.organization', 'lease.unit']);
+
+        $organization = $payment->organization ?? $payment->lease?->property?->organization;
+        $branding = $organization !== null
+            ? app(StatementBrandingService::class)->forProperty($organization, $payment->lease?->property, $withPdfBranding)
+            : null;
 
         return [
+            'branding' => $branding,
             'paymentId' => $payment->id,
             'tenantName' => $payment->lease?->person?->full_name
                 ?? $payment->lease?->occupant?->name
@@ -148,11 +155,16 @@ class SharedDocumentController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function agreementProps(Lease $lease): array
+    private function agreementProps(Lease $lease, bool $withPdfBranding): array
     {
         $lease->loadMissing(['person', 'unit', 'property.organization']);
 
+        $organization = $lease->property?->organization;
+
         return [
+            'branding' => $organization !== null
+                ? app(StatementBrandingService::class)->forProperty($organization, $lease->property, $withPdfBranding)
+                : null,
             'agreementHtml' => LeaseAgreementTemplate::render((string) $lease->agreement_text, $lease),
             'tenantName' => $lease->person?->full_name ?? '—',
             'propertyName' => $lease->property?->name,

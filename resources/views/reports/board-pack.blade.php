@@ -18,6 +18,22 @@
     </style>
 </head>
 <body>
+@if($branding)
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+        <tr>
+            <td style="vertical-align: top;">
+                @if($branding['logo_data_uri'])
+                    <img src="{{ $branding['logo_data_uri'] }}" alt="" style="max-height: 46px; margin-bottom: 6px;">
+                @endif
+                <div style="font-size: 18px; font-weight: bold; color: #9A4E2B;">{{ $branding['display_name'] }}</div>
+                @if($branding['address'])
+                    <div style="color: #555;">{{ $branding['address'] }}</div>
+                @endif
+                <div style="color: #555;">{{ collect([$branding['phone'], $branding['email']])->filter()->implode(' · ') }}</div>
+            </td>
+        </tr>
+    </table>
+@endif
 <h1>Board pack — {{ $organizationName }}</h1>
 <p class="meta">{{ $periodLabel }} · generated {{ now()->toDateString() }} · figures never sum across currencies</p>
 
@@ -57,5 +73,8 @@
         <div class="page-break"></div>
     @endif
 @endforeach
+@if($branding && $branding['footer'])
+    <p style="margin-top: 24px; color: #555; font-size: 10px;">{{ $branding['footer'] }}</p>
+@endif
 </body>
 </html>

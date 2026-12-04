@@ -8,33 +8,34 @@ use App\Jobs\SendOwnerStatementJob;
 use App\Models\Organization;
 use App\Models\OwnerStatementDelivery;
 use App\Services\OwnerRecipientService;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\Service;
+use Illuminate\Support\Str;
 
 /**
  * Queue one owner statement per property recipient for a month. A
  * property may name its own emails/phones; otherwise the organization's
- * owner accounts are used. Re-sending replaces the month's delivery rows
- * so the log reflects the current recipient list.
+ * owner accounts are used. Each send gets a run id, so re-sending keeps
+ * the previous attempt history instead of deleting it.
  */
 class QueueOwnerStatements extends Service
 {
-    public function __construct(private OwnerRecipientService $recipients) {}
+    public function __construct(
+        private OwnerRecipientService $recipients,
+        private OwnerStatementPdfStore $pdfs,
+    ) {}
 
     /**
      * @return array{queued: int, skipped: int}
      */
     public function handle(Organization $organization, int $year, int $month): array
     {
+        $runId = (string) Str::ulid();
         $queued = 0;
         $skipped = 0;
 
         foreach ($organization->properties()->orderBy('name')->get() as $property) {
-            OwnerStatementDelivery::query()
-                ->where('organization_id', $organization->id)
-                ->where('property_id', $property->id)
-                ->where('year', $year)
-                ->where('month', $month)
-                ->delete();
+            $this->pdfs->forget($organization, $property, $year, $month);
 
             $recipients = $this->recipients->forProperty($organization, $property);
 
@@ -44,6 +45,7 @@ class QueueOwnerStatements extends Service
                     'property_id' => $property->id,
                     'year' => $year,
                     'month' => $month,
+                    'run_id' => $runId,
                     'channel' => null,
                     'address' => null,
                     'recipients' => null,
@@ -63,6 +65,7 @@ class QueueOwnerStatements extends Service
                     'property_id' => $property->id,
                     'year' => $year,
                     'month' => $month,
+                    'run_id' => $runId,
                     'channel' => $recipient['channel'],
                     'address' => $recipient['address'],
                     'status' => OwnerStatementDelivery::STATUS_QUEUED,

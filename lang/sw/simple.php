@@ -495,6 +495,7 @@ return [
     'owner.recipients_saving' => 'Inahifadhi...',
     'owner.recipients_property' => 'Mali',
     'owner.channel' => 'Njia',
+    'owner.whatsapp' => 'WhatsApp',
     'owner.title' => 'Taarifa za mmiliki',
     'owner.subtitle' => 'Makusanyo, matumizi, faida na madeni ya kila mali kwa mwezi.',
     'owner.open' => 'Taarifa za mmiliki',

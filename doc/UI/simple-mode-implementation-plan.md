@@ -397,6 +397,19 @@ cross-property tenant add, move-out, charges.
 - The owner statements page has a Recipients sheet per property and a
   delivery log showing channel, address, status, attempts and retry.
 
+## 1d. Phase 2d — letterhead parity and delivery runs (landed)
+
+- Receipts, lease agreements and board packs now use the effective
+  letterhead (display name, address, contact, logo and footer), on the
+  shared page and the PDF.
+- Owner statement PDFs are cached per organization/property/month in
+  `storage/app/private/owner-statements`; every email recipient and retry
+  reuses the same file. Close/reopen and each send invalidate it.
+- Every owner-statement send gets a ULID run id. Re-sending keeps the
+  previous delivery rows, so the log is a history rather than a replace.
+- Phone deliveries expose a `wa.me` forwarding link for the manager to
+  send the statement over WhatsApp manually.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

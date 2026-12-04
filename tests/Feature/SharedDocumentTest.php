@@ -213,3 +213,57 @@ test('share urls, pdf urls and revoke urls are exposed where they belong', funct
             ->where('receipts.0.pdf_url', fn ($url) => str_contains($url, '/pdf'))
             ->where('leases.0.agreement_pdf_url', fn ($url) => str_contains($url, '/pdf')));
 });
+
+test('shared receipts and agreements use the property letterhead', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = sharedOrganization($owner);
+    $tenant = User::factory()->create(['onboarded_at' => now()]);
+    $lease = sharedLease($organization, $owner, $tenant);
+
+    $organization->settings = [
+        ...($organization->settings ?? []),
+        'statement_brand' => [
+            'display_name' => 'Shared Lettings',
+            'phone' => '+254700111222',
+            'footer' => 'Thank you for your business.',
+        ],
+    ];
+    $organization->save();
+
+    $payment = Payment::create([
+        'organization_id' => $organization->id,
+        'tenant_id' => $organization->tenant_id,
+        'lease_id' => $lease->id,
+        'occupant_id' => $lease->occupant_id,
+        'amount' => '12000.00',
+        'currency' => 'KES',
+        'paid_on' => '2026-01-10',
+        'method' => 'cash',
+        'status' => 'received',
+        'type' => 'rent',
+    ]);
+
+    $receipt = app(DocumentSharing::class)->for($payment, $owner);
+
+    $this->get(route('shared.documents.show', $receipt->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('organisation/payments/receipt')
+            ->where('branding.display_name', 'Shared Lettings')
+            ->where('branding.phone', '+254700111222'));
+
+    $lease->forceFill(['agreement_text' => '<p>Quiet hours after 10pm.</p>'])->save();
+
+    $agreement = app(DocumentSharing::class)->for($lease->fresh(), $owner);
+
+    $this->get(route('shared.documents.show', $agreement->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('shared/agreement')
+            ->where('branding.display_name', 'Shared Lettings')
+            ->where('branding.footer', 'Thank you for your business.'));
+
+    $this->get(route('shared.documents.pdf', $agreement->token))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});

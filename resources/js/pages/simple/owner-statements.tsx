@@ -59,10 +59,12 @@ type Delivery = {
     property_name: string;
     channel: string | null;
     address: string | null;
+    run_id: string | null;
     status: string;
     error: string | null;
     attempts: number;
     sent_at: string | null;
+    whatsapp_url: string | null;
 };
 
 type Props = {
@@ -405,11 +407,24 @@ export default function SimpleOwnerStatements({
                                             {delivery.sent_at
                                                 ? ` · ${formatDateTime(delivery.sent_at)}`
                                                 : ''}
+                                            {delivery.run_id
+                                                ? ` · #${delivery.run_id.slice(-6)}`
+                                                : ''}
                                         </p>
                                         {delivery.error && (
                                             <p className="truncate text-xs text-status-danger-fg">
                                                 {delivery.error}
                                             </p>
+                                        )}
+                                        {delivery.whatsapp_url && (
+                                            <a
+                                                href={delivery.whatsapp_url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="text-xs font-medium text-status-success-fg underline"
+                                            >
+                                                {t('owner.whatsapp')}
+                                            </a>
                                         )}
                                     </div>
                                     <Badge

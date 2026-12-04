@@ -11,6 +11,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\OwnerRecipientService;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
 use App\Services\SmsClient;
 use App\Services\TenantService;
@@ -19,6 +20,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -95,6 +97,7 @@ test('the job mails the owner, records a notification and marks the delivery sen
 
     (new SendOwnerStatementJob($delivery->id))->handle(
         app(OwnerStatementService::class),
+        app(OwnerStatementPdfStore::class),
         app(NotificationService::class),
     );
 
@@ -231,6 +234,7 @@ test('the sms recipient receives a link and each recipient retries on its own', 
 
     (new SendOwnerStatementJob($sms->id))->handle(
         app(OwnerStatementService::class),
+        app(OwnerStatementPdfStore::class),
         app(NotificationService::class),
     );
 
@@ -284,4 +288,57 @@ test('an invalid recipient line is rejected', function () {
         ->assertSessionHasErrors('recipients');
 
     expect($property->fresh()->settings[OwnerRecipientService::SETTINGS_KEY] ?? null)->toBeNull();
+});
+
+test('one owner pdf is reused across recipients and sends', function () {
+    Storage::fake('local');
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $store = app(OwnerStatementPdfStore::class);
+    $first = $store->path($organization, $property, 2026, 1);
+
+    Storage::disk('local')->put($first, 'cached-pdf');
+
+    $second = $store->path($organization, $property, 2026, 1);
+
+    expect($second)->toBe($first)
+        ->and(Storage::disk('local')->get($second))->toBe('cached-pdf');
+});
+
+test('re-sending keeps delivery history under a new run', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    app(QueueOwnerStatements::class)->handle($organization, 2026, 1);
+    app(QueueOwnerStatements::class)->handle($organization, 2026, 1);
+
+    $deliveries = OwnerStatementDelivery::query()->orderBy('id')->get();
+
+    expect($deliveries)->toHaveCount(2)
+        ->and($deliveries[0]->run_id)->not->toBeNull()
+        ->and($deliveries[0]->run_id)->not->toBe($deliveries[1]->run_id);
+});
+
+test('a phone delivery exposes a whatsapp forwarding link', function () {
+    Queue::fake();
+
+    [$organization, $property, $owner] = ownerDeliverySetup();
+
+    $property->forceFill([
+        'settings' => [
+            OwnerRecipientService::SETTINGS_KEY => ['+254722000111'],
+        ],
+    ])->save();
+
+    app(QueueOwnerStatements::class)->handle($organization, 2026, 1);
+
+    $this->actingAs($owner)
+        ->get(ownerDeliveryUrl($organization, '/owner-statements?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('deliveries.0.channel', 'sms')
+            ->where('deliveries.0.address', '+254722000111')
+            ->where('deliveries.0.whatsapp_url', fn ($url) => str_contains($url, 'https://wa.me/254722000111')));
 });

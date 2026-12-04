@@ -2,7 +2,17 @@ import { Head } from '@inertiajs/react';
 import { Download, Printer } from 'lucide-react';
 import { formatMoney } from '@/lib/format-money';
 
+type Branding = {
+    display_name: string;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    footer: string | null;
+    logo_url: string | null;
+};
+
 type Props = {
+    branding: Branding | null;
     tenantName: string;
     propertyName: string | null;
     unitName: string | null;
@@ -23,6 +33,7 @@ type Props = {
  * "Print" (or Ctrl/Cmd+P) to save as PDF via the browser's print dialog.
  */
 export default function PaymentReceipt({
+    branding,
     tenantName,
     propertyName,
     unitName,
@@ -91,6 +102,30 @@ export default function PaymentReceipt({
 
                 <article className="prose prose-sm max-w-none text-foreground print:text-black">
                     <header className="mb-8">
+                        {branding && (
+                            <div className="mb-4 border-b border-border pb-3">
+                                {branding.logo_url && (
+                                    <img
+                                        src={branding.logo_url}
+                                        alt=""
+                                        className="mb-2 h-12 w-auto object-contain"
+                                    />
+                                )}
+                                <p className="font-semibold">
+                                    {branding.display_name}
+                                </p>
+                                {branding.address && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {branding.address}
+                                    </p>
+                                )}
+                                <p className="text-xs text-muted-foreground">
+                                    {[branding.phone, branding.email]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </p>
+                            </div>
+                        )}
                         <div className="mb-4 grid grid-cols-2 gap-4">
                             <div>
                                 <p className="text-sm text-muted-foreground">
@@ -188,6 +223,12 @@ export default function PaymentReceipt({
                             </div>
                         )}
                     </header>
+
+                    {branding?.footer && (
+                        <p className="mt-8 border-t border-border pt-3 text-xs text-muted-foreground">
+                            {branding.footer}
+                        </p>
+                    )}
                 </article>
             </div>
         </>

@@ -61,6 +61,13 @@ class OwnerStatementController extends Controller
             ];
         }, $payload['statements']);
 
+        $shareUrls = collect($payload['statements'])
+            ->mapWithKeys(fn (array $statement): array => [
+                (int) $statement['property']['id'] => (string) ($statement['share_url'] ?? ''),
+            ])
+            ->all();
+        $periodLabel = (string) ($payload['period']['label'] ?? '');
+
         $isOwner = $request->user()->isOwnerOf($organization);
         $propertyIds = $isOwner
             ? $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all()
@@ -82,16 +89,29 @@ class OwnerStatementController extends Controller
             ->orderByDesc('id')
             ->limit(100)
             ->get()
-            ->map(fn (OwnerStatementDelivery $delivery): array => [
-                'id' => $delivery->id,
-                'property_name' => $delivery->property?->name ?? 'Property',
-                'channel' => $delivery->channel,
-                'address' => $delivery->address,
-                'status' => $delivery->status,
-                'error' => $delivery->error,
-                'attempts' => $delivery->attempts,
-                'sent_at' => $delivery->sent_at?->toDateTimeString(),
-            ])
+            ->map(function (OwnerStatementDelivery $delivery) use ($shareUrls, $periodLabel): array {
+                $whatsapp = null;
+
+                if ($delivery->channel === 'sms' && filled($delivery->address)) {
+                    $text = 'Owner statement — '.($delivery->property?->name ?? 'Property')
+                        .' · '.$periodLabel.': '.($shareUrls[$delivery->property_id] ?? '');
+                    $whatsapp = 'https://wa.me/'.preg_replace('/\D/', '', (string) $delivery->address)
+                        .'?text='.rawurlencode($text);
+                }
+
+                return [
+                    'id' => $delivery->id,
+                    'property_name' => $delivery->property?->name ?? 'Property',
+                    'channel' => $delivery->channel,
+                    'address' => $delivery->address,
+                    'run_id' => $delivery->run_id,
+                    'status' => $delivery->status,
+                    'error' => $delivery->error,
+                    'attempts' => $delivery->attempts,
+                    'sent_at' => $delivery->sent_at?->toDateTimeString(),
+                    'whatsapp_url' => $whatsapp,
+                ];
+            })
             ->all();
 
         $payload['settings'] = [

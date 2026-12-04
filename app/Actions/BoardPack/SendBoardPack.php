@@ -9,6 +9,7 @@ use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Services\Reporting\ReportService;
 use App\Services\Service;
+use App\Services\StatementBrandingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Mail;
  */
 class SendBoardPack extends Service
 {
+    public function __construct(private StatementBrandingService $branding) {}
+
     /**
      * @return array{organization: string, sent: int, period: string}
      */
@@ -44,6 +47,7 @@ class SendBoardPack extends Service
             'organizationName' => $organization->name,
             'periodLabel' => $periodLabel,
             'datasets' => $datasets,
+            'branding' => $this->branding->forProperty($organization, null, true),
         ])->output();
 
         $sent = 0;

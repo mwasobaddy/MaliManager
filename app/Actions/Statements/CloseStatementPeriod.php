@@ -10,6 +10,7 @@ use App\Models\OwnerStatementSnapshot;
 use App\Models\StatementPeriod;
 use App\Models\StatementSnapshot;
 use App\Models\User;
+use App\Services\OwnerStatementPdfStore;
 use App\Services\OwnerStatementService;
 use App\Services\RentArrearsService;
 use App\Services\Service;
@@ -104,6 +105,8 @@ class CloseStatementPeriod extends Service
 
                 $ownerStatements++;
             }
+
+            app(OwnerStatementPdfStore::class)->forgetMonth($organization, $year, $month);
 
             $period = StatementPeriod::query()->updateOrCreate(
                 [
