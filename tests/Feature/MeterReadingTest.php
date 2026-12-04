@@ -16,6 +16,7 @@ use App\Services\TenantService;
 use Database\Seeders\PlansSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -333,4 +334,99 @@ test('service defaults can be edited and deactivated', function () {
     expect($water->fresh()->default_rate)->toBe('50.00')
         ->and($water->fresh()->unit_of_measure)->toBe('m3')
         ->and($gas->fresh()->is_active)->toBeFalse();
+});
+
+test('a property override changes the effective default rate', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+    $water = MeterService::where('organization_id', $organization->id)->where('name', 'Water')->firstOrFail();
+
+    $this->actingAs($owner)
+        ->put(meterRoundUrl($organization, '/meter-services/overrides'), [
+            'property_id' => $property->id,
+            'services' => [[
+                'meter_service_id' => $water->id,
+                'unit_of_measure' => 'm3',
+                'default_rate' => '25',
+            ]],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($owner)
+        ->get(meterRoundUrl($organization, '/meter-readings'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('property_services.'.$property->id, fn ($rows) => collect($rows)
+                ->firstWhere('name', 'Water')['default_rate'] === '25.00'
+                && collect($rows)->firstWhere('name', 'Water')['unit_of_measure'] === 'm3'));
+});
+
+test('the csv template and export use the effective round values', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $template = $this->actingAs($owner)
+        ->get(meterRoundUrl($organization, '/meter-readings/template?name=Water'))
+        ->assertOk()
+        ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+        ->streamedContent();
+
+    expect($template)->toContain('unit_id,lease_id,unit,property')
+        ->and($template)->toContain('M-1');
+
+    $this->actingAs($owner)->post(meterRoundUrl($organization, '/meter-readings'), [
+        'name' => 'Water',
+        'read_on' => now()->toDateString(),
+        'rows' => [['lease_id' => $lease->id, 'unit_id' => $unit->id, 'current_reading' => '30', 'rate' => '10']],
+    ])->assertRedirect();
+
+    $export = $this->actingAs($owner)
+        ->get(meterRoundUrl($organization, '/meter-readings/export?name=Water'))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($export)->toContain('Water')
+        ->and($export)->toContain('30.00');
+});
+
+test('a csv import creates readings and reports row errors', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = meterRoundOrganization($owner);
+    $property = meterRoundProperty($organization, $owner, 'Meter Court');
+    [$unit, $lease] = meterRoundLease($organization, $property, $owner, 'M-1', 'Alice');
+
+    $csv = "unit_id,lease_id,current_reading,rate,is_reset\n{$unit->id},{$lease->id},40,10,0\n";
+    $file = UploadedFile::fake()->createWithContent('round.csv', $csv);
+
+    $this->actingAs($owner)
+        ->post(meterRoundUrl($organization, '/meter-readings/import'), [
+            'name' => 'Water',
+            'read_on' => now()->toDateString(),
+            'file' => $file,
+        ])
+        ->assertRedirect(meterRoundUrl($organization, '/meter-readings'));
+
+    expect(MeterReading::count())->toBe(1);
+
+    $bad = "unit_id,lease_id,current_reading,rate,is_reset\n{$unit->id},{$lease->id},20,10,0\n";
+    $badFile = UploadedFile::fake()->createWithContent('bad.csv', $bad);
+
+    $response = $this->actingAs($owner)
+        ->post(meterRoundUrl($organization, '/meter-readings/import'), [
+            'name' => 'Water',
+            'read_on' => now()->addDay()->toDateString(),
+            'file' => $badFile,
+        ])
+        ->assertRedirect();
+
+    $response->assertSessionHas('inertia.flash_data', fn (array $flash) => str_contains(
+        (string) ($flash['import_errors'][0] ?? ''),
+        'below',
+    ));
+
+    expect(MeterReading::count())->toBe(1);
 });

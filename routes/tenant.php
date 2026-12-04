@@ -161,6 +161,12 @@ Route::middleware([
         Route::middleware('sub-permission:lease.manage')->group(function () {
             Route::get('/meter-readings', [MeterReadingController::class, 'index'])
                 ->name('tenant.meter-readings.index');
+            Route::get('/meter-readings/template', [MeterReadingController::class, 'template'])
+                ->name('tenant.meter-readings.template');
+            Route::post('/meter-readings/import', [MeterReadingController::class, 'import'])
+                ->name('tenant.meter-readings.import');
+            Route::get('/meter-readings/export', [MeterReadingController::class, 'export'])
+                ->name('tenant.meter-readings.export');
             Route::post('/meter-readings', [MeterReadingController::class, 'store'])
                 ->name('tenant.meter-readings.store');
             Route::put('/meter-readings/{reading}', [MeterReadingController::class, 'update'])
@@ -174,6 +180,9 @@ Route::middleware([
         Route::put('/meter-services', [MeterServiceController::class, 'update'])
             ->middleware('sub-permission:payment.manage')
             ->name('tenant.meter-services.update');
+        Route::put('/meter-services/overrides', [MeterServiceController::class, 'updateOverrides'])
+            ->middleware('sub-permission:payment.manage')
+            ->name('tenant.meter-services.overrides.update');
 
         // Owner-created instalment plan for a lease's outstanding balance.
         Route::post('/payment-plans', [PaymentPlanController::class, 'store'])

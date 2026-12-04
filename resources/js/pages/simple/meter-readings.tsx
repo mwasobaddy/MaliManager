@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     ChevronLeft,
@@ -35,13 +35,18 @@ import {
     index as meterIndex,
     store as storeReadings,
 } from '@/routes/tenant/meter-readings';
+import * as meterRoutes from '@/routes/tenant/meter-readings';
+const importRoute = meterRoutes.importMethod;
+const exportRoute = meterRoutes.exportMethod;
 import { update as updateServices } from '@/routes/tenant/meter-services';
+import { update as updateOverrides } from '@/routes/tenant/meter-services/overrides';
 
 type LastReading = { current_reading: string; rate: string };
 
 type UnitRow = {
     lease_id: number;
     unit_id: number;
+    property_id: number;
     unit_name: string | null;
     property_name: string | null;
     tenant_name: string | null;
@@ -59,6 +64,17 @@ type ServiceRow = {
     is_active: boolean;
 };
 
+type PropertyService = ServiceRow & { id: number };
+
+type OverrideRow = {
+    meter_service_id: number;
+    name: string;
+    unit_of_measure: string;
+    default_rate: string;
+};
+
+type PropertyOption = { id: number; name: string };
+
 type Props = {
     organization: { id: number; name: string; slug: string };
     period: { year: number; month: number; label: string };
@@ -67,6 +83,14 @@ type Props = {
     history: HistoryRow[];
     unit_options: Array<{ id: number; label: string }>;
     services: ServiceRow[];
+    properties: PropertyOption[];
+    property_services: Record<string, PropertyService[]>;
+    overrides: Array<{
+        property_id: number;
+        meter_service_id: number;
+        unit_of_measure: string | null;
+        default_rate: string | null;
+    }>;
     filters: { unit_id: number | null };
     can_record: boolean;
     can_manage_services: boolean;
@@ -88,6 +112,27 @@ function rateFor(unit: UnitRow, name: string): string {
     return unit.last_readings[name]?.rate ?? '';
 }
 
+function buildOverrideRows(
+    services: ServiceRow[],
+    overrides: Props['overrides'],
+    propertyId: number,
+): OverrideRow[] {
+    return services.map((row) => {
+        const override = overrides.find(
+            (item) =>
+                item.property_id === propertyId &&
+                item.meter_service_id === row.id,
+        );
+
+        return {
+            meter_service_id: row.id ?? 0,
+            name: row.name,
+            unit_of_measure: override?.unit_of_measure ?? '',
+            default_rate: override?.default_rate ?? '',
+        };
+    });
+}
+
 export default function SimpleMeterReadings({
     period,
     today,
@@ -95,16 +140,40 @@ export default function SimpleMeterReadings({
     history,
     unit_options,
     services,
+    properties,
+    property_services,
+    overrides,
     filters,
     can_record,
     can_manage_services,
 }: Props) {
     const t = useT();
+    const page = usePage<{ flash?: { import_errors?: string[] } }>();
     const { query, setOverlayParam } = useOverlayParam();
-    const activeServices = services.filter((item) => item.is_active);
-    const defaultService = activeServices[0]?.name ?? 'Water';
+    const activeServiceNames = Array.from(
+        new Set(
+            Object.values(property_services)
+                .flat()
+                .filter((item) => item.is_active)
+                .map((item) => item.name),
+        ),
+    );
+    const defaultService = activeServiceNames[0] ?? 'Water';
     const [service, setService] = useState(defaultService);
     const [serviceRows, setServiceRows] = useState<ServiceRow[]>(services);
+    const [overridePropertyId, setOverridePropertyId] = useState(
+        properties[0]?.id ?? 0,
+    );
+    const [overrideRows, setOverrideRows] = useState<OverrideRow[]>(() =>
+        buildOverrideRows(services, overrides, properties[0]?.id ?? 0),
+    );
+
+    function propertyService(propertyId: number, name: string) {
+        return (property_services[String(propertyId)] ?? []).find(
+            (item) => item.name === name,
+        );
+    }
+
     const editing = history.find(
         (reading) => String(reading.id) === query.get('edit'),
     );
@@ -112,8 +181,8 @@ export default function SimpleMeterReadings({
         (reading) => String(reading.id) === query.get('delete'),
     );
 
-    function defaultRateFor(name: string): string {
-        const rate = services.find((item) => item.name === name)?.default_rate;
+    function defaultRateFor(name: string, propertyId: number): string {
+        const rate = propertyService(propertyId, name)?.default_rate;
 
         return rate && Number(rate) > 0 ? rate : '';
     }
@@ -127,7 +196,7 @@ export default function SimpleMeterReadings({
                     current_reading: '',
                     rate:
                         rateFor(unit, defaultService) ||
-                        defaultRateFor(defaultService),
+                        defaultRateFor(defaultService, unit.property_id),
                     is_reset: false,
                 },
             ]),
@@ -139,10 +208,33 @@ export default function SimpleMeterReadings({
         read_on: today,
         rows: [] as ReadingInput[],
     });
+    const importForm = useForm({
+        name: service,
+        read_on: today,
+        file: null as File | null,
+    });
+
+    function submitImport(event: FormEvent) {
+        event.preventDefault();
+        importForm.transform((data) => ({
+            ...data,
+            name: service,
+            read_on: form.data.read_on,
+        }));
+        importForm.post(importRoute().url, {
+            preserveScroll: true,
+            forceFormData: true,
+        });
+    }
+
+    const serviceUnits = units.filter(
+        (unit) =>
+            propertyService(unit.property_id, service)?.is_active ?? false,
+    );
 
     const rows = useMemo(
         () =>
-            units
+            serviceUnits
                 .map((unit) => {
                     const input = inputs[unit.unit_id];
 
@@ -164,7 +256,7 @@ export default function SimpleMeterReadings({
                     };
                 })
                 .filter((row): row is NonNullable<typeof row> => row !== null),
-        [inputs, service, units],
+        [inputs, service, serviceUnits],
     );
 
     function chooseService(value: string) {
@@ -182,7 +274,9 @@ export default function SimpleMeterReadings({
                         }),
                         lease_id: unit.lease_id,
                         unit_id: unit.unit_id,
-                        rate: rateFor(unit, value) || defaultRateFor(value),
+                        rate:
+                            rateFor(unit, value) ||
+                            defaultRateFor(value, unit.property_id),
                     },
                 ]),
             ),
@@ -248,6 +342,29 @@ export default function SimpleMeterReadings({
         );
     }
 
+    function saveOverrides() {
+        router.put(
+            updateOverrides().url,
+            {
+                property_id: overridePropertyId,
+                services: overrideRows
+                    .filter((row) => row.meter_service_id > 0)
+                    .map((row) => ({
+                        meter_service_id: row.meter_service_id,
+                        unit_of_measure: row.unit_of_measure || null,
+                        default_rate: row.default_rate || null,
+                    })),
+            },
+            { preserveScroll: true },
+        );
+    }
+
+    function chooseOverrideProperty(value: string) {
+        const propertyId = Number(value);
+        setOverridePropertyId(propertyId);
+        setOverrideRows(buildOverrideRows(services, overrides, propertyId));
+    }
+
     function filterUnit(value: string) {
         router.get(
             meterIndex().url,
@@ -278,6 +395,36 @@ export default function SimpleMeterReadings({
                     <p className="mt-1 text-sm text-muted-foreground">
                         {t('meter.subtitle')}
                     </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="outline">
+                            <a
+                                href={
+                                    meterRoutes.template({
+                                        query: { name: service },
+                                    }).url
+                                }
+                            >
+                                <ArrowLeft className="size-4 rotate-90" />
+                                {t('meter.download_template')}
+                            </a>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                            <a
+                                href={
+                                    exportRoute({
+                                        query: {
+                                            year: period.year,
+                                            month: period.month,
+                                            unit: filters.unit_id ?? undefined,
+                                        },
+                                    }).url
+                                }
+                            >
+                                <ArrowLeft className="size-4 -rotate-90" />
+                                {t('meter.export_csv')}
+                            </a>
+                        </Button>
+                    </div>
                 </div>
 
                 {can_record && (
@@ -302,14 +449,16 @@ export default function SimpleMeterReadings({
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {activeServices.map((item) => (
-                                                    <SelectItem
-                                                        key={item.id}
-                                                        value={item.name}
-                                                    >
-                                                        {item.name}
-                                                    </SelectItem>
-                                                ))}
+                                                {activeServiceNames.map(
+                                                    (name) => (
+                                                        <SelectItem
+                                                            key={name}
+                                                            value={name}
+                                                        >
+                                                            {name}
+                                                        </SelectItem>
+                                                    ),
+                                                )}
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -335,12 +484,12 @@ export default function SimpleMeterReadings({
                                 </div>
 
                                 <div className="space-y-2">
-                                    {units.length === 0 ? (
+                                    {serviceUnits.length === 0 ? (
                                         <p className="text-sm text-muted-foreground">
                                             {t('meter.no_units')}
                                         </p>
                                     ) : (
-                                        units.map((unit) => {
+                                        serviceUnits.map((unit) => {
                                             const input = inputs[unit.unit_id];
                                             const previous = previousFor(
                                                 unit,
@@ -600,6 +749,168 @@ export default function SimpleMeterReadings({
                             >
                                 {t('meter.save_services')}
                             </Button>
+
+                            <div className="space-y-2 border-t border-border pt-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            {t('meter.property_overrides')}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('meter.override_hint')}
+                                        </p>
+                                    </div>
+                                    <Select
+                                        value={String(overridePropertyId)}
+                                        onValueChange={chooseOverrideProperty}
+                                    >
+                                        <SelectTrigger className="w-44">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {properties.map((property) => (
+                                                <SelectItem
+                                                    key={property.id}
+                                                    value={String(property.id)}
+                                                >
+                                                    {property.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {overrideRows.map((row, index) => (
+                                        <div
+                                            key={row.meter_service_id}
+                                            className="grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-[1fr_1fr_1fr]"
+                                        >
+                                            <p className="flex items-center text-sm font-medium">
+                                                {row.name}
+                                            </p>
+                                            <Input
+                                                aria-label={`${row.name} ${t('meter.unit')}`}
+                                                placeholder={t('meter.inherit')}
+                                                value={row.unit_of_measure}
+                                                onChange={(event) =>
+                                                    setOverrideRows((current) =>
+                                                        current.map(
+                                                            (item, i) =>
+                                                                i === index
+                                                                    ? {
+                                                                          ...item,
+                                                                          unit_of_measure:
+                                                                              event
+                                                                                  .target
+                                                                                  .value,
+                                                                      }
+                                                                    : item,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                            <Input
+                                                aria-label={`${row.name} ${t('meter.default_rate')}`}
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                placeholder={t('meter.inherit')}
+                                                value={row.default_rate}
+                                                onChange={(event) =>
+                                                    setOverrideRows((current) =>
+                                                        current.map(
+                                                            (item, i) =>
+                                                                i === index
+                                                                    ? {
+                                                                          ...item,
+                                                                          default_rate:
+                                                                              event
+                                                                                  .target
+                                                                                  .value,
+                                                                      }
+                                                                    : item,
+                                                        ),
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={saveOverrides}
+                                >
+                                    {t('meter.save_overrides')}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {can_record && (
+                    <Card>
+                        <CardContent className="space-y-3 pt-6">
+                            <div>
+                                <h2 className="text-sm font-semibold">
+                                    {t('meter.import_csv')}
+                                </h2>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {t('meter.import_hint')}
+                                </p>
+                            </div>
+
+                            {page.props.flash?.import_errors && (
+                                <div className="rounded-lg border border-status-danger-bg bg-status-danger-bg p-3 text-xs text-status-danger-fg">
+                                    <p className="font-medium">
+                                        {t('meter.import_errors')}
+                                    </p>
+                                    <ul className="mt-1 list-disc space-y-1 pl-4">
+                                        {page.props.flash.import_errors.map(
+                                            (error) => (
+                                                <li key={error}>{error}</li>
+                                            ),
+                                        )}
+                                    </ul>
+                                </div>
+                            )}
+
+                            <form
+                                onSubmit={submitImport}
+                                className="flex flex-wrap items-end gap-2"
+                            >
+                                <div className="grid gap-1">
+                                    <Label htmlFor="meter-csv">
+                                        {t('meter.import_csv')}
+                                    </Label>
+                                    <Input
+                                        id="meter-csv"
+                                        type="file"
+                                        accept=".csv,text/csv"
+                                        onChange={(event) =>
+                                            importForm.setData(
+                                                'file',
+                                                event.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    disabled={
+                                        importForm.processing ||
+                                        importForm.data.file === null
+                                    }
+                                >
+                                    {importForm.processing
+                                        ? t('meter.saving')
+                                        : t('meter.import_csv')}
+                                </Button>
+                            </form>
                         </CardContent>
                     </Card>
                 )}

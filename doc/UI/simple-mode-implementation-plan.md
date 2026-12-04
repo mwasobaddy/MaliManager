@@ -284,6 +284,16 @@ cross-property tenant add, move-out, charges.
 - `/payments/c2b/validate` answers Daraja's validation hook with an accepted
   result, so unregistered paybills can still enqueue confirmations.
 
+## 0u. Phase 1u — per-property overrides and CSV rounds (landed)
+
+- Organization meter services can be overridden per property: unit and default
+  rate, with blank fields inheriting the organization value. The meter round
+  uses the effective property rate.
+- The round exports a CSV template with each eligible unit, previous reading
+  and effective rate. Filled rows import as one batch; invalid rows are
+  reported together by row and nothing is created until the file is clean.
+- Reading history exports as CSV for the current month/unit filter.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

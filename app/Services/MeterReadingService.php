@@ -6,7 +6,9 @@ use App\Enums\SubPermissionKey;
 use App\Models\Lease;
 use App\Models\MeterReading;
 use App\Models\MeterService;
+use App\Models\MeterServiceOverride;
 use App\Models\Organization;
+use App\Models\Property;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -62,6 +64,7 @@ class MeterReadingService extends Service
             return [
                 'lease_id' => $lease->id,
                 'unit_id' => $lease->unit_id,
+                'property_id' => $lease->property_id,
                 'unit_name' => $lease->unit?->name,
                 'property_name' => $lease->property?->name,
                 'tenant_name' => $lease->person?->full_name,
@@ -86,6 +89,32 @@ class MeterReadingService extends Service
                 'default_rate' => $service->default_rate,
                 'is_active' => $service->is_active,
             ])
+            ->all();
+
+        $properties = Property::query()
+            ->whereIn('id', $propertyIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $overrides = MeterServiceOverride::query()
+            ->whereIn('property_id', $propertyIds)
+            ->get()
+            ->keyBy(fn (MeterServiceOverride $override): string => $override->property_id.'|'.$override->meter_service_id);
+
+        $propertyServices = $properties
+            ->mapWithKeys(function (Property $property) use ($services, $overrides): array {
+                $rows = collect($services)->map(function (array $service) use ($property, $overrides): array {
+                    $override = $overrides->get($property->id.'|'.$service['id']);
+
+                    return [
+                        ...$service,
+                        'unit_of_measure' => $override?->unit_of_measure ?: $service['unit_of_measure'],
+                        'default_rate' => $override?->default_rate ?? $service['default_rate'],
+                    ];
+                })->values()->all();
+
+                return [$property->id => $rows];
+            })
             ->all();
 
         $history = MeterReading::query()
@@ -144,6 +173,17 @@ class MeterReadingService extends Service
             'unit_options' => $unitOptions,
             'service_names' => array_values(array_unique([...$names, 'Water', 'Electricity', 'Gas'])),
             'services' => $services,
+            'properties' => $properties->map(fn (Property $property): array => [
+                'id' => $property->id,
+                'name' => $property->name,
+            ])->all(),
+            'property_services' => $propertyServices,
+            'overrides' => $overrides->map(fn (MeterServiceOverride $override): array => [
+                'property_id' => $override->property_id,
+                'meter_service_id' => $override->meter_service_id,
+                'unit_of_measure' => $override->unit_of_measure,
+                'default_rate' => $override->default_rate,
+            ])->values()->all(),
             'filters' => ['unit_id' => $unitId],
             'can_manage_services' => $user->isOwnerOf($organization)
                 || $user->hasSubPermission($organization, SubPermissionKey::PaymentManage),
