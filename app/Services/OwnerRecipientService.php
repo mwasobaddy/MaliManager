@@ -16,6 +16,8 @@ class OwnerRecipientService extends Service
 {
     public const SETTINGS_KEY = 'owner_recipients';
 
+    public function __construct(private OwnerStatementTermsService $terms) {}
+
     /**
      * @return list<array{channel: string, address: string}>
      */
@@ -46,7 +48,7 @@ class OwnerRecipientService extends Service
 
     /**
      * @param  array<int>  $propertyIds
-     * @return array{organization: list<array{channel: string, address: string}>, properties: list<array{id: int, name: string, raw: list<string>, effective: list<array{channel: string, address: string}>}>}
+     * @return array{organization: list<array{channel: string, address: string}>, properties: list<array{id: int, name: string, raw: list<string>, effective: list<array{channel: string, address: string}>, management_fee_percent: string}>}
      */
     public function optionsFor(Organization $organization, array $propertyIds): array
     {
@@ -63,6 +65,7 @@ class OwnerRecipientService extends Service
                 'name' => $property->name,
                 'raw' => $this->raw($property),
                 'effective' => $this->forProperty($organization, $property),
+                'management_fee_percent' => $this->terms->feePercent($property),
             ])->all(),
         ];
     }

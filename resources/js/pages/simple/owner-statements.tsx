@@ -26,6 +26,7 @@ import {
     settings as ownerStatementSettings,
 } from '@/routes/tenant/owner-statements';
 import { retry as retryOwnerStatement } from '@/routes/tenant/owner-statements/deliveries';
+import { resend as resendOwnerRun } from '@/routes/tenant/owner-statements/runs';
 import { index as statementsIndex } from '@/routes/tenant/statements';
 
 type Section = {
@@ -36,7 +37,18 @@ type Section = {
     collected: string;
     expenses: string;
     net: string;
+    management_fee?: string;
+    distribution?: string;
     outstanding: string;
+};
+
+type Combined = {
+    month_label: string;
+    frozen: boolean;
+    sections: Section[];
+    share_url: string;
+    pdf_url: string;
+    revoke_url: string;
 };
 
 type OwnerStatement = {
@@ -67,6 +79,17 @@ type Delivery = {
     whatsapp_url: string | null;
 };
 
+type DeliveryRun = {
+    run_id: string;
+    created_at: string | null;
+    total: number;
+    sent: number;
+    failed: number;
+    queued: number;
+    skipped: number;
+    deliveries: Delivery[];
+};
+
 type Props = {
     period: { year: number; month: number; label: string };
     statements: OwnerStatement[];
@@ -75,9 +98,11 @@ type Props = {
     can_manage_organization_branding: boolean;
     can_send: boolean;
     deliveries: Delivery[];
+    delivery_runs: DeliveryRun[];
     settings: { auto_send: boolean; send_day: number };
     recipients: OwnerRecipientOptions;
     can_manage_recipients: boolean;
+    combined: Combined;
 };
 
 export default function SimpleOwnerStatements({
@@ -87,10 +112,11 @@ export default function SimpleOwnerStatements({
     can_manage_branding,
     can_manage_organization_branding,
     can_send,
-    deliveries,
+    delivery_runs,
     settings,
     recipients,
     can_manage_recipients,
+    combined,
 }: Props) {
     const t = useT();
     const { query, setOverlayParam } = useOverlayParam();
@@ -218,6 +244,96 @@ export default function SimpleOwnerStatements({
                     </Button>
                 </div>
 
+                {combined.sections.length > 0 && (
+                    <Card>
+                        <CardContent className="space-y-4 pt-6">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <h2 className="text-sm font-semibold">
+                                        {t('owner.combined')}
+                                    </h2>
+                                    <p className="text-xs text-muted-foreground">
+                                        {combined.month_label}
+                                        {combined.frozen
+                                            ? ` · ${t('statement.frozen')}`
+                                            : ''}
+                                    </p>
+                                </div>
+                                <ShareDocumentButton
+                                    url={combined.share_url}
+                                    pdfUrl={combined.pdf_url}
+                                    revokeUrl={combined.revoke_url}
+                                    label={`${t('owner.combined')} · ${combined.month_label}`}
+                                />
+                            </div>
+
+                            {combined.sections.map((section) => (
+                                <div
+                                    key={section.currency}
+                                    className="grid gap-3 sm:grid-cols-5"
+                                >
+                                    <div className="rounded-lg bg-muted/50 p-3">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('owner.collected')}
+                                        </p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {formatMoney(
+                                                section.collected,
+                                                section.currency,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg bg-muted/50 p-3">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('owner.expenses')}
+                                        </p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {formatMoney(
+                                                section.expenses,
+                                                section.currency,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg bg-muted/50 p-3">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('owner.management_fee_amount')}
+                                        </p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {formatMoney(
+                                                section.management_fee ??
+                                                    '0.00',
+                                                section.currency,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg bg-muted/50 p-3">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('owner.distribution')}
+                                        </p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {formatMoney(
+                                                section.distribution ?? '0.00',
+                                                section.currency,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-lg bg-muted/50 p-3">
+                                        <p className="text-xs text-muted-foreground">
+                                            {t('owner.outstanding')}
+                                        </p>
+                                        <p className="mt-1 font-semibold tabular-nums">
+                                            {formatMoney(
+                                                section.outstanding,
+                                                section.currency,
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
+
                 {statements.length === 0 ? (
                     <Card>
                         <CardContent className="py-12 text-center text-sm text-muted-foreground">
@@ -270,7 +386,7 @@ export default function SimpleOwnerStatements({
                                     {statement.sections.map((section) => (
                                         <div
                                             key={section.currency}
-                                            className="grid gap-3 sm:grid-cols-4"
+                                            className="grid gap-3 sm:grid-cols-6"
                                         >
                                             <div className="rounded-lg bg-muted/50 p-3">
                                                 <p className="text-xs text-muted-foreground">
@@ -301,6 +417,32 @@ export default function SimpleOwnerStatements({
                                                 <p className="mt-1 font-semibold tabular-nums">
                                                     {formatMoney(
                                                         section.net,
+                                                        section.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/50 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t(
+                                                        'owner.management_fee_amount',
+                                                    )}
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {formatMoney(
+                                                        section.management_fee ??
+                                                            '0.00',
+                                                        section.currency,
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <div className="rounded-lg bg-muted/50 p-3">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t('owner.distribution')}
+                                                </p>
+                                                <p className="mt-1 font-semibold tabular-nums">
+                                                    {formatMoney(
+                                                        section.distribution ??
+                                                            '0.00',
                                                         section.currency,
                                                     )}
                                                 </p>
@@ -380,78 +522,145 @@ export default function SimpleOwnerStatements({
                     <h2 className="mb-2 text-sm font-semibold">
                         {t('owner.delivery_log')}
                     </h2>
-                    {deliveries.length === 0 ? (
+                    {delivery_runs.length === 0 ? (
                         <Card>
                             <CardContent className="py-8 text-center text-sm text-muted-foreground">
                                 {t('owner.no_deliveries')}
                             </CardContent>
                         </Card>
                     ) : (
-                        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-                            {deliveries.map((delivery) => (
+                        <div className="space-y-3">
+                            {delivery_runs.map((run) => (
                                 <div
-                                    key={delivery.id}
-                                    className="flex items-center gap-3 p-3 text-sm"
+                                    key={run.run_id}
+                                    className="overflow-hidden rounded-xl border border-border bg-card"
                                 >
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-medium">
-                                            {delivery.property_name}
-                                        </p>
-                                        <p className="truncate text-xs text-muted-foreground">
-                                            {delivery.channel
-                                                ? `${t('owner.channel')}: ${delivery.channel} · `
-                                                : ''}
-                                            {delivery.address ?? '—'} ·{' '}
-                                            {t('statement.attempts')}:{' '}
-                                            {delivery.attempts}
-                                            {delivery.sent_at
-                                                ? ` · ${formatDateTime(delivery.sent_at)}`
-                                                : ''}
-                                            {delivery.run_id
-                                                ? ` · #${delivery.run_id.slice(-6)}`
-                                                : ''}
-                                        </p>
-                                        {delivery.error && (
-                                            <p className="truncate text-xs text-status-danger-fg">
-                                                {delivery.error}
+                                    <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-3 py-2">
+                                        <div>
+                                            <p className="text-sm font-medium">
+                                                #{run.run_id.slice(-6)}
+                                                {run.created_at
+                                                    ? ` · ${formatDateTime(run.created_at)}`
+                                                    : ''}
                                             </p>
-                                        )}
-                                        {delivery.whatsapp_url && (
-                                            <a
-                                                href={delivery.whatsapp_url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="text-xs font-medium text-status-success-fg underline"
+                                            <p className="text-xs text-muted-foreground">
+                                                {run.total} · {run.sent}{' '}
+                                                {t(
+                                                    'statement.delivery_status.sent',
+                                                ).toLowerCase()}
+                                                {run.failed > 0
+                                                    ? ` · ${run.failed} ${t('statement.delivery_status.failed').toLowerCase()}`
+                                                    : ''}
+                                                {run.queued > 0
+                                                    ? ` · ${run.queued} ${t('statement.delivery_status.queued').toLowerCase()}`
+                                                    : ''}
+                                                {run.skipped > 0
+                                                    ? ` · ${run.skipped} ${t('statement.delivery_status.skipped').toLowerCase()}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                        {run.failed + run.skipped > 0 && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        resendOwnerRun(
+                                                            run.run_id,
+                                                        ).url,
+                                                        {
+                                                            year: period.year,
+                                                            month: period.month,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
                                             >
-                                                {t('owner.whatsapp')}
-                                            </a>
+                                                {t('owner.resend_failed')}
+                                            </Button>
                                         )}
                                     </div>
-                                    <Badge
-                                        variant={statusVariant(delivery.status)}
-                                    >
-                                        {t(
-                                            `statement.delivery_status.${delivery.status}`,
-                                        )}
-                                    </Badge>
-                                    {delivery.status !== 'sent' && (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                router.post(
-                                                    retryOwnerStatement(
-                                                        delivery.id,
-                                                    ).url,
-                                                    {},
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                        >
-                                            {t('statement.retry')}
-                                        </Button>
-                                    )}
+
+                                    <div className="divide-y divide-border">
+                                        {run.deliveries.map((delivery) => (
+                                            <div
+                                                key={delivery.id}
+                                                className="flex items-center gap-3 p-3 text-sm"
+                                            >
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate font-medium">
+                                                        {delivery.property_name}
+                                                    </p>
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {delivery.channel
+                                                            ? `${t('owner.channel')}: ${delivery.channel} · `
+                                                            : ''}
+                                                        {delivery.address ??
+                                                            '—'}{' '}
+                                                        ·{' '}
+                                                        {t(
+                                                            'statement.attempts',
+                                                        )}
+                                                        : {delivery.attempts}
+                                                        {delivery.sent_at
+                                                            ? ` · ${formatDateTime(delivery.sent_at)}`
+                                                            : ''}
+                                                    </p>
+                                                    {delivery.error && (
+                                                        <p className="truncate text-xs text-status-danger-fg">
+                                                            {delivery.error}
+                                                        </p>
+                                                    )}
+                                                    {delivery.whatsapp_url && (
+                                                        <a
+                                                            href={
+                                                                delivery.whatsapp_url
+                                                            }
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-xs font-medium text-status-success-fg underline"
+                                                        >
+                                                            {t(
+                                                                'owner.whatsapp',
+                                                            )}
+                                                        </a>
+                                                    )}
+                                                </div>
+                                                <Badge
+                                                    variant={statusVariant(
+                                                        delivery.status,
+                                                    )}
+                                                >
+                                                    {t(
+                                                        `statement.delivery_status.${delivery.status}`,
+                                                    )}
+                                                </Badge>
+                                                {delivery.status !== 'sent' && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                retryOwnerStatement(
+                                                                    delivery.id,
+                                                                ).url,
+                                                                {},
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        {t('statement.retry')}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             ))}
                         </div>

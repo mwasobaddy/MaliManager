@@ -12,8 +12,10 @@ use App\Models\Property;
 use App\Models\SubPermission;
 use App\Models\SubRole;
 use App\Models\User;
+use App\Services\CombinedOwnerStatementService;
 use App\Services\DocumentSharing;
 use App\Services\OwnerStatementService;
+use App\Services\OwnerStatementTermsService;
 use App\Services\StatementBrandingService;
 use App\Services\TenantService;
 use App\Services\TenantStatementService;
@@ -284,4 +286,62 @@ test('staff without payment manage cannot open owner statements', function () {
         ->assertRedirect();
 
     assertErrorToast();
+});
+
+test('a combined statement totals fees and distributions across properties', function () {
+    $owner = User::factory()->create(['onboarded_at' => now()]);
+    $organization = ownerStatementOrganization($owner);
+    [$first, $firstLease] = ownerStatementProperty($organization, $owner, 'C-1');
+    [$second, $secondLease] = ownerStatementProperty($organization, $owner, 'C-2');
+
+    $first->forceFill([
+        'settings' => [OwnerStatementTermsService::FEE_PERCENT_KEY => '10'],
+    ])->save();
+    $second->forceFill([
+        'settings' => [OwnerStatementTermsService::FEE_PERCENT_KEY => '5'],
+    ])->save();
+
+    ownerStatementPayment($organization, $firstLease, '10000.00', 'rent', '2026-01-10');
+    ownerStatementPayment($organization, $secondLease, '5000.00', 'rent', '2026-01-10');
+
+    Expense::create([
+        'organization_id' => $organization->id,
+        'expenseable_type' => Property::class,
+        'expenseable_id' => $first->id,
+        'category' => 'maintenance',
+        'amount' => '2000.00',
+        'currency' => 'KES',
+        'spent_on' => '2026-01-20',
+        'status' => 'paid',
+        'created_by' => $owner->id,
+    ]);
+
+    $combined = app(CombinedOwnerStatementService::class)
+        ->forOrganization($organization, 2026, 1, [$first->id, $second->id]);
+
+    expect($combined['sections'])->toHaveCount(1)
+        ->and($combined['sections'][0]['collected'])->toBe('15000.00')
+        ->and($combined['sections'][0]['expenses'])->toBe('2000.00')
+        ->and($combined['sections'][0]['management_fee'])->toBe('1250.00')
+        ->and($combined['sections'][0]['distribution'])->toBe('11750.00')
+        ->and($combined['properties'])->toHaveCount(2);
+
+    $single = app(OwnerStatementService::class)
+        ->forProperty($organization, $first->fresh(), 2026, 1);
+
+    expect($single['sections'][0]['management_fee'])->toBe('1000.00')
+        ->and($single['sections'][0]['distribution'])->toBe('7000.00');
+
+    $share = app(DocumentSharing::class)
+        ->forOwnerStatementCombined($organization, 2026, 1, $owner);
+
+    $this->get(route('shared.documents.show', $share->token))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('shared/owner-statement-combined')
+            ->where('sections.0.distribution', '11750.00'));
+
+    $this->get(route('shared.documents.pdf', $share->token))
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
 });

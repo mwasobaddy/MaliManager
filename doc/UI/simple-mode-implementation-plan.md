@@ -410,6 +410,20 @@ cross-property tenant add, move-out, charges.
 - Phone deliveries expose a `wa.me` forwarding link for the manager to
   send the statement over WhatsApp manually.
 
+## 1e. Phase 2e — combined statements, fees and delivery runs (landed)
+
+- `/owner-statements` shows a combined card for the month with totals across
+  properties, its own revocable share link and a combined PDF that lists
+  per-property totals.
+- A property can set a management fee percentage in the owner settings
+  sheet. Each section now carries management fee and owner distribution
+  (collected − expenses − fee); the combined statement sums them.
+- The delivery log is grouped by send run. Each run shows sent/failed/queued
+  counts and can resend its failed or skipped recipients in one action.
+- Owner statement PDFs use the configured filesystem disk (local or S3) and
+  are generated under a cache lock, so multiple recipients/workers share one
+  file.
+
 ## 1. Recommendation in one paragraph
 
 Do **not** rewrite the data model or fork the product. Keep `Property`, `Unit`,

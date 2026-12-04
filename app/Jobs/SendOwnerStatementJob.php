@@ -13,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * One owner-statement recipient. Email gets the PDF attachment; SMS gets a
@@ -91,7 +90,7 @@ class SendOwnerStatementJob implements ShouldBeUnique, ShouldQueue
                     ],
                 );
             } else {
-                $pdf = Storage::disk('local')->get($pdfStore->path(
+                $pdf = $pdfStore->contents($pdfStore->path(
                     $delivery->organization,
                     $delivery->property,
                     $delivery->year,

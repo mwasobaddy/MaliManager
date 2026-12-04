@@ -6,7 +6,9 @@ namespace App\Services;
 
 use App\Models\Organization;
 use App\Models\Property;
+use App\Support\StorageLayout;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -20,15 +22,21 @@ class OwnerStatementPdfStore extends Service
     public function path(Organization $organization, Property $property, int $year, int $month, bool $refresh = false): string
     {
         $path = $this->pathFor($organization, $property, $year, $month);
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(StorageLayout::disk());
 
         if (! $refresh && $disk->exists($path)) {
             return $path;
         }
 
-        $statement = $this->statements->forProperty($organization, $property, $year, $month, true);
-        $pdf = Pdf::loadView('documents.owner-statement-pdf', $statement)->output();
-        $disk->put($path, $pdf);
+        Cache::lock('owner-statement-pdf:'.$path, 30)->block(15, function () use ($organization, $property, $year, $month, $path, $disk, $refresh): void {
+            if (! $refresh && $disk->exists($path)) {
+                return;
+            }
+
+            $statement = $this->statements->forProperty($organization, $property, $year, $month, true);
+            $pdf = Pdf::loadView('documents.owner-statement-pdf', $statement)->output();
+            $disk->put($path, $pdf);
+        });
 
         return $path;
     }
@@ -38,15 +46,20 @@ class OwnerStatementPdfStore extends Service
         return 'owner-statements/'.$organization->id.'/'.$property->id.'-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf';
     }
 
+    public function contents(string $path): string
+    {
+        return (string) Storage::disk(StorageLayout::disk())->get($path);
+    }
+
     public function forget(Organization $organization, Property $property, int $year, int $month): void
     {
-        Storage::disk('local')->delete($this->pathFor($organization, $property, $year, $month));
+        Storage::disk(StorageLayout::disk())->delete($this->pathFor($organization, $property, $year, $month));
     }
 
     public function forgetMonth(Organization $organization, int $year, int $month): void
     {
         $suffix = '-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.pdf';
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(StorageLayout::disk());
 
         foreach ($disk->files('owner-statements/'.$organization->id) as $file) {
             if (str_ends_with($file, $suffix)) {

@@ -42,6 +42,7 @@ class UpdateOwnerRecipientsRequest extends FormRequest
                 Rule::exists('properties', 'id')->where('organization_id', $organizationId),
             ],
             'recipients' => ['nullable', 'string', 'max:2000'],
+            'management_fee_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
 

@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { OverlayFooter } from '@/components/overlay-footer';
 import { ResponsiveOverlay } from '@/components/responsive-overlay';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -25,6 +26,7 @@ export type OwnerRecipientOptions = {
         name: string;
         raw: string[];
         effective: Recipient[];
+        management_fee_percent: string;
     }>;
 };
 
@@ -39,9 +41,11 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
     const form = useForm<{
         property_id: number;
         recipients: string;
+        management_fee_percent: string;
     }>({
         property_id: options.properties[0]?.id ?? 0,
         recipients: '',
+        management_fee_percent: '0.00',
     });
 
     const selected = options.properties.find(
@@ -56,6 +60,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
         form.setData({
             property_id: selected.id,
             recipients: selected.raw.join('\n'),
+            management_fee_percent: selected.management_fee_percent,
         });
         form.clearErrors();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,8 +86,8 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                     onClose();
                 }
             }}
-            title={t('owner.recipients_title')}
-            description={t('owner.recipients_description')}
+            title={t('owner.settings_title')}
+            description={t('owner.settings_description')}
             footer={
                 <OverlayFooter
                     onCancel={onClose}
@@ -90,7 +95,7 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                         {
                             label: form.processing
                                 ? t('owner.recipients_saving')
-                                : t('owner.recipients_save'),
+                                : t('owner.settings_save'),
                             tone: 'primary',
                             type: 'submit',
                             form: 'owner-recipients-form',
@@ -129,6 +134,31 @@ export function OwnerRecipientsSheet({ open, onClose, options }: Props) {
                             ))}
                         </SelectContent>
                     </Select>
+                </div>
+
+                <div className="grid gap-2">
+                    <Label htmlFor="management-fee">
+                        {t('owner.management_fee')}
+                    </Label>
+                    <Input
+                        id="management-fee"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={form.data.management_fee_percent}
+                        onChange={(event) =>
+                            form.setData(
+                                'management_fee_percent',
+                                event.target.value,
+                            )
+                        }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {t('owner.management_fee_hint')}
+                    </p>
+                    <InputError message={form.errors.management_fee_percent} />
                 </div>
 
                 <div className="grid gap-2">

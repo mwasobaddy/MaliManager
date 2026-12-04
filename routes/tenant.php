@@ -728,6 +728,10 @@ Route::middleware([
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')
             ->name('tenant.owner-statements.deliveries.retry');
+        Route::post('/owner-statements/runs/{run}/resend', [OwnerStatementController::class, 'resendRun'])
+            ->middleware('sub-permission:payment.manage')
+            ->where('run', '[A-Za-z0-9]+')
+            ->name('tenant.owner-statements.runs.resend');
         Route::post('/statements/deliveries/{delivery}/retry', [TenantStatementController::class, 'retry'])
             ->middleware('sub-permission:payment.manage')
             ->whereNumber('delivery')

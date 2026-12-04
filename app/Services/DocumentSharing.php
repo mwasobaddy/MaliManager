@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DocumentShare;
 use App\Models\Lease;
+use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\User;
@@ -20,16 +21,19 @@ class DocumentSharing extends Service
     /**
      * @param  array<string, mixed>  $meta
      */
-    public function for(Payment|Lease|Property $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
+    public function for(Payment|Lease|Property|Organization $document, ?User $actor = null, ?string $kind = null, array $meta = []): DocumentShare
     {
         $kind ??= match (true) {
             $document instanceof Payment => 'receipt',
             $document instanceof Property => 'owner_statement',
+            $document instanceof Organization => 'owner_statement_combined',
             default => 'agreement',
         };
 
+        $organizationId = $document instanceof Organization ? $document->id : $document->organization_id;
+
         $existing = DocumentShare::query()
-            ->where('organization_id', $document->organization_id)
+            ->where('organization_id', $organizationId)
             ->where('shareable_type', $document::class)
             ->where('shareable_id', $document->id)
             ->where('kind', $kind)
@@ -44,7 +48,7 @@ class DocumentSharing extends Service
         }
 
         return $this->save(new DocumentShare([
-            'organization_id' => $document->organization_id,
+            'organization_id' => $organizationId,
             'created_by' => $actor?->id,
             'token' => Str::random(48),
             'kind' => $kind,
@@ -66,6 +70,14 @@ class DocumentSharing extends Service
     public function forOwnerStatement(Property $property, int $year, int $month, ?User $actor = null): DocumentShare
     {
         return $this->for($property, $actor, 'owner_statement', [
+            'year' => $year,
+            'month' => $month,
+        ]);
+    }
+
+    public function forOwnerStatementCombined(Organization $organization, int $year, int $month, ?User $actor = null): DocumentShare
+    {
+        return $this->for($organization, $actor, 'owner_statement_combined', [
             'year' => $year,
             'month' => $month,
         ]);

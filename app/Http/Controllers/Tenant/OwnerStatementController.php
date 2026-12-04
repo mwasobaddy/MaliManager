@@ -11,9 +11,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateOwnerRecipientsRequest;
 use App\Models\OwnerStatementDelivery;
 use App\Models\Property;
+use App\Services\CombinedOwnerStatementService;
 use App\Services\DocumentSharing;
 use App\Services\OwnerRecipientService;
 use App\Services\OwnerStatementService;
+use App\Services\OwnerStatementTermsService;
 use App\Services\StaffService;
 use App\Services\StatementBrandingService;
 use App\Support\TenancyContext;
@@ -73,6 +75,17 @@ class OwnerStatementController extends Controller
             ? $organization->properties()->pluck('id')->map(fn ($id): int => (int) $id)->all()
             : array_values(array_map('intval', app(StaffService::class)->delegatedPropertyIds($request->user()->membershipFor($organization))));
 
+        $combined = app(CombinedOwnerStatementService::class)
+            ->forOrganization($organization, $year, $month, $propertyIds);
+        $combinedShare = $sharing->forOwnerStatementCombined($organization, $year, $month, $request->user());
+
+        $payload['combined'] = [
+            ...$combined,
+            'share_url' => $sharing->url($combinedShare),
+            'pdf_url' => $sharing->pdfUrl($combinedShare),
+            'revoke_url' => route('tenant.document-shares.revoke', $combinedShare),
+        ];
+
         $payload['branding'] = $branding->optionsFor($organization, $propertyIds);
         $payload['recipients'] = app(OwnerRecipientService::class)->optionsFor($organization, $propertyIds);
         $payload['can_manage_branding'] = $isOwner
@@ -81,37 +94,55 @@ class OwnerStatementController extends Controller
         $payload['can_manage_recipients'] = $payload['can_manage_branding'];
         $payload['can_send'] = $isOwner;
 
-        $payload['deliveries'] = OwnerStatementDelivery::query()
+        $deliveryRows = OwnerStatementDelivery::query()
             ->where('organization_id', $organization->id)
             ->where('year', $year)
             ->where('month', $month)
             ->with('property:id,name')
             ->orderByDesc('id')
             ->limit(100)
-            ->get()
-            ->map(function (OwnerStatementDelivery $delivery) use ($shareUrls, $periodLabel): array {
-                $whatsapp = null;
+            ->get();
 
-                if ($delivery->channel === 'sms' && filled($delivery->address)) {
-                    $text = 'Owner statement — '.($delivery->property?->name ?? 'Property')
-                        .' · '.$periodLabel.': '.($shareUrls[$delivery->property_id] ?? '');
-                    $whatsapp = 'https://wa.me/'.preg_replace('/\D/', '', (string) $delivery->address)
-                        .'?text='.rawurlencode($text);
-                }
+        $mapDelivery = function (OwnerStatementDelivery $delivery) use ($shareUrls, $periodLabel): array {
+            $whatsapp = null;
 
+            if ($delivery->channel === 'sms' && filled($delivery->address)) {
+                $text = 'Owner statement — '.($delivery->property?->name ?? 'Property')
+                    .' · '.$periodLabel.': '.($shareUrls[$delivery->property_id] ?? '');
+                $whatsapp = 'https://wa.me/'.preg_replace('/\D/', '', (string) $delivery->address)
+                    .'?text='.rawurlencode($text);
+            }
+
+            return [
+                'id' => $delivery->id,
+                'property_name' => $delivery->property?->name ?? 'Property',
+                'channel' => $delivery->channel,
+                'address' => $delivery->address,
+                'run_id' => $delivery->run_id,
+                'status' => $delivery->status,
+                'error' => $delivery->error,
+                'attempts' => $delivery->attempts,
+                'sent_at' => $delivery->sent_at?->toDateTimeString(),
+                'whatsapp_url' => $whatsapp,
+            ];
+        };
+
+        $payload['deliveries'] = $deliveryRows->map($mapDelivery)->all();
+        $payload['delivery_runs'] = $deliveryRows
+            ->groupBy(fn (OwnerStatementDelivery $delivery): string => (string) ($delivery->run_id ?? 'legacy'))
+            ->map(function ($rows, string $runId) use ($mapDelivery): array {
                 return [
-                    'id' => $delivery->id,
-                    'property_name' => $delivery->property?->name ?? 'Property',
-                    'channel' => $delivery->channel,
-                    'address' => $delivery->address,
-                    'run_id' => $delivery->run_id,
-                    'status' => $delivery->status,
-                    'error' => $delivery->error,
-                    'attempts' => $delivery->attempts,
-                    'sent_at' => $delivery->sent_at?->toDateTimeString(),
-                    'whatsapp_url' => $whatsapp,
+                    'run_id' => $runId,
+                    'created_at' => $rows->min('created_at')?->toDateTimeString(),
+                    'total' => $rows->count(),
+                    'sent' => $rows->where('status', OwnerStatementDelivery::STATUS_SENT)->count(),
+                    'failed' => $rows->where('status', OwnerStatementDelivery::STATUS_FAILED)->count(),
+                    'queued' => $rows->where('status', OwnerStatementDelivery::STATUS_QUEUED)->count(),
+                    'skipped' => $rows->where('status', OwnerStatementDelivery::STATUS_SKIPPED)->count(),
+                    'deliveries' => $rows->map($mapDelivery)->values()->all(),
                 ];
             })
+            ->values()
             ->all();
 
         $payload['settings'] = [
@@ -148,6 +179,37 @@ class OwnerStatementController extends Controller
         return back();
     }
 
+    public function resendRun(Request $request, string $run, RetryOwnerStatementDelivery $retry): RedirectResponse
+    {
+        $organization = TenancyContext::organization();
+        abort_if($organization === null, 404);
+        abort_unless($request->user()->isOwnerOf($organization), 403);
+
+        $validated = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+        ]);
+
+        $deliveries = OwnerStatementDelivery::query()
+            ->where('organization_id', $organization->id)
+            ->where('year', (int) $validated['year'])
+            ->where('month', (int) $validated['month'])
+            ->where('run_id', $run)
+            ->whereIn('status', [OwnerStatementDelivery::STATUS_FAILED, OwnerStatementDelivery::STATUS_SKIPPED])
+            ->get();
+
+        foreach ($deliveries as $delivery) {
+            $retry->handle($delivery, $organization);
+        }
+
+        Inertia::flash('toast', [
+            'type' => $deliveries->isEmpty() ? 'warning' : 'success',
+            'message' => $deliveries->count().' recipient'.($deliveries->count() === 1 ? '' : 's').' queued again.',
+        ]);
+
+        return back();
+    }
+
     public function updateRecipients(UpdateOwnerRecipientsRequest $request): RedirectResponse
     {
         $organization = TenancyContext::organization();
@@ -157,6 +219,12 @@ class OwnerStatementController extends Controller
         $settings = $property->settings ?? [];
         $settings[OwnerRecipientService::SETTINGS_KEY] = app(OwnerRecipientService::class)
             ->parse((string) $request->input('recipients', ''));
+        $settings[OwnerStatementTermsService::FEE_PERCENT_KEY] = number_format(
+            (float) $request->input('management_fee_percent', 0),
+            2,
+            '.',
+            '',
+        );
         $property->settings = $settings;
         $property->save();
 

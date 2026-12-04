@@ -319,6 +319,26 @@ test('re-sending keeps delivery history under a new run', function () {
     expect($deliveries)->toHaveCount(2)
         ->and($deliveries[0]->run_id)->not->toBeNull()
         ->and($deliveries[0]->run_id)->not->toBe($deliveries[1]->run_id);
+
+    $this->actingAs($owner)
+        ->get(ownerDeliveryUrl($organization, '/owner-statements?year=2026&month=1'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('delivery_runs', 2));
+
+    $deliveries[0]->forceFill([
+        'status' => OwnerStatementDelivery::STATUS_FAILED,
+        'error' => 'SMTP rejected.',
+    ])->save();
+
+    $this->actingAs($owner)
+        ->post(ownerDeliveryUrl($organization, '/owner-statements/runs/'.$deliveries[0]->run_id.'/resend'), [
+            'year' => 2026,
+            'month' => 1,
+        ])
+        ->assertRedirect();
+
+    expect($deliveries[0]->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED)
+        ->and($deliveries[1]->fresh()->status)->toBe(OwnerStatementDelivery::STATUS_QUEUED);
 });
 
 test('a phone delivery exposes a whatsapp forwarding link', function () {

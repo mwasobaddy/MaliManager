@@ -26,6 +26,7 @@ class OwnerStatementService extends Service
         private StatementBrandingService $branding,
         private StaffService $staff,
         private StatementPeriodService $periods,
+        private OwnerStatementTermsService $terms,
     ) {}
 
     /**
@@ -188,10 +189,18 @@ class OwnerStatementService extends Service
             $sections[$currency] = $section;
         }
 
+        $feePercent = $this->terms->feePercent($property);
+
         foreach ($sections as $currency => $section) {
             $collected = bcadd(bcadd($section['rent_collected'], $section['utility_collected'], 2), $section['fee_collected'], 2);
             $section['collected'] = $collected;
             $section['net'] = bcsub($collected, $section['expenses'], 2);
+            $section['management_fee'] = $this->terms->fee($collected, $feePercent);
+            $section['distribution'] = $this->terms->distribution(
+                $collected,
+                $section['expenses'],
+                $section['management_fee'],
+            );
             $sections[$currency] = $section;
         }
 
@@ -206,6 +215,7 @@ class OwnerStatementService extends Service
             'month_label' => $start->translatedFormat('F Y'),
             'period' => ['year' => $year, 'month' => (int) $month],
             'branding' => $this->branding->forProperty($organization, $property, $withPdfBranding),
+            'management_fee_percent' => $feePercent,
             'frozen' => $closed,
             'occupancy' => [
                 'units' => $totalUnits,
@@ -280,6 +290,8 @@ class OwnerStatementService extends Service
                 'expenses' => '0.00',
                 'net' => '0.00',
                 'outstanding' => '0.00',
+                'management_fee' => '0.00',
+                'distribution' => '0.00',
                 'expense_categories' => [],
                 'tenants' => [],
             ];

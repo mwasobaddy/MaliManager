@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\DocumentShare;
 use App\Models\Lease;
+use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Services\CombinedOwnerStatementService;
 use App\Services\OwnerStatementService;
 use App\Services\StatementBrandingService;
 use App\Services\TenantStatementService;
@@ -29,6 +31,13 @@ class SharedDocumentController extends Controller
         if ($document instanceof Payment) {
             return Inertia::render('organisation/payments/receipt', [
                 ...$this->receiptProps($document, false),
+                'pdfUrl' => route('shared.documents.pdf', $share->token),
+            ]);
+        }
+
+        if ($document instanceof Organization && $share->kind === 'owner_statement_combined') {
+            return Inertia::render('shared/owner-statement-combined', [
+                ...$this->combinedProps($document, (int) ($share->meta['year'] ?? now()->year), (int) ($share->meta['month'] ?? now()->month), false),
                 'pdfUrl' => route('shared.documents.pdf', $share->token),
             ]);
         }
@@ -65,6 +74,15 @@ class SharedDocumentController extends Controller
         if ($document instanceof Payment) {
             return Pdf::loadView('documents.receipt-pdf', $this->receiptProps($document, true))
                 ->download('receipt-'.$document->id.'.pdf');
+        }
+
+        if ($document instanceof Organization && $share->kind === 'owner_statement_combined') {
+            return Pdf::loadView('documents.owner-statement-combined-pdf', $this->combinedProps(
+                $document,
+                (int) ($share->meta['year'] ?? now()->year),
+                (int) ($share->meta['month'] ?? now()->month),
+                true,
+            ))->download('owner-statement-combined-'.$document->id.'.pdf');
         }
 
         if ($document instanceof Property && $share->kind === 'owner_statement') {
@@ -132,6 +150,20 @@ class SharedDocumentController extends Controller
             'status' => $payment->status,
             'notes' => $payment->notes,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function combinedProps(Organization $organization, int $year, int $month, bool $withPdfBranding): array
+    {
+        return app(CombinedOwnerStatementService::class)->forOrganization(
+            $organization,
+            $year,
+            $month,
+            [],
+            $withPdfBranding,
+        );
     }
 
     /**
